@@ -1,0 +1,16 @@
+**
+!.editorconfig
+!Directory.Build.props
+!Lectory.Server/
+!Lectory.Server/**
+!lectory.client/
+!lectory.client/**
+**/bin
+**/obj
+**/node_modules
+**/dist
+**/coverage
+**/.vs
+**/.env
+**/.env.*
+Lectory.Server/data

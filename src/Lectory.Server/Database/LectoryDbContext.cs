@@ -1,0 +1,24 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Vadim Belov <https://belov.us>
+
+using EasyExtensions.EntityFrameworkCore.Database;
+using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
+
+namespace Lectory.Server.Database
+{
+    public class LectoryDbContext(DbContextOptions<LectoryDbContext> options)
+        : AuditedDbContext(options), IDataProtectionKeyContext
+    {
+        public DbSet<Category> Categories => Set<Category>();
+        public DbSet<Lesson> Lessons => Set<Lesson>();
+        public DbSet<User> Users => Set<User>();
+        public DbSet<AccountSession> AccountSessions => Set<AccountSession>();
+        public DbSet<TrustedProxySetting> TrustedProxySettings => Set<TrustedProxySetting>();
+        public DbSet<OpenIdProvider> OpenIdProviders => Set<OpenIdProvider>();
+        public DbSet<ExternalIdentity> ExternalIdentities => Set<ExternalIdentity>();
+        public DbSet<PushSubscription> PushSubscriptions => Set<PushSubscription>();
+        public DbSet<PushSigningKey> PushSigningKeys => Set<PushSigningKey>();
+        public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
+    }
+}

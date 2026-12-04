@@ -1,0 +1,65 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Vadim Belov <https://belov.us>
+
+using EasyExtensions.Mediator;
+using EasyExtensions.Mediator.Contracts;
+using Lectory.Server.Models;
+using Lectory.Server.Models.Requests;
+using Lectory.Server.Services;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
+
+namespace Lectory.Server.Handlers.Library
+{
+    internal record SaveLesson(Guid? Id, LessonInput Input) : IRequest<LibraryWriteResult>;
+
+    internal class SaveLessonHandler(LectoryDbContext db, MediaLibrary media, ILogger<SaveLessonHandler> logger)
+        : IRequestHandler<SaveLesson, LibraryWriteResult>
+    {
+        public async Task<LibraryWriteResult> Handle(SaveLesson request, CancellationToken ct)
+        {
+            LessonInput input = request.Input;
+            string title = input.Title.Trim();
+            if (title.Contains('\0') || input.Description?.Contains('\0') == true
+                || media.FindFile(input.VideoPath) is null)
+            {
+                return new(LibraryWriteStatus.InvalidInput);
+            }
+
+            if (!await db.Categories.AnyAsync(category => category.Id == input.CategoryId, ct))
+            {
+                return new(LibraryWriteStatus.Missing);
+            }
+
+            Lesson? lesson = request.Id is Guid id
+                ? await db.Lessons.FindAsync([id], ct)
+                : new Lesson();
+            if (lesson is null)
+            {
+                return new(LibraryWriteStatus.Missing);
+            }
+
+            lesson.CategoryId = input.CategoryId;
+            lesson.Title = title;
+            lesson.Description = input.Description?.Trim();
+            lesson.VideoPath = input.VideoPath;
+
+            if (request.Id is null)
+            {
+                db.Lessons.Add(lesson);
+            }
+
+            try
+            {
+                await db.SaveChangesAsync(ct);
+                return new(LibraryWriteStatus.Saved, lesson.Id);
+            }
+            catch (DbUpdateException exception) when (exception is DbUpdateConcurrencyException
+                || exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.ForeignKeyViolation })
+            {
+                logger.LogInformation("The lesson or category was removed while saving lesson {LessonId}", request.Id);
+                return new(LibraryWriteStatus.Missing);
+            }
+        }
+    }
+}

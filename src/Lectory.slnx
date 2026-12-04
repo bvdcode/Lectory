@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="Lectory.Server/Lectory.Server.csproj" />
+  <Project Path="Lectory.Tests/Lectory.Tests.csproj" />
+  <Project Path="lectory.client/lectory.client.esproj" />
+</Solution>
