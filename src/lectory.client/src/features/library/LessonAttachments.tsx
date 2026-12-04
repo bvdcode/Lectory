@@ -2,6 +2,7 @@ import AttachFileOutlinedIcon from "@mui/icons-material/AttachFileOutlined";
 import DeleteOutlinedIcon from "@mui/icons-material/DeleteOutlined";
 import {
   Alert,
+  Box,
   Button,
   IconButton,
   List,
@@ -11,7 +12,6 @@ import {
   ListItemText,
   Stack,
   Tooltip,
-  Typography,
 } from "@mui/material";
 import { useTranslation } from "react-i18next";
 import { apiErrorMessage } from "../../shared/apiErrorMessage";
@@ -45,21 +45,7 @@ export default function LessonAttachments({
       spacing={0.5}
       aria-label={t("library.attachments")}
     >
-      <Stack
-        direction="row"
-        spacing={1}
-        useFlexGap
-        sx={{
-          alignItems: "center",
-          justifyContent: "space-between",
-          flexWrap: "wrap",
-        }}
-      >
-        <Typography variant="subtitle2" component="h2">
-          {t("library.attachments")}
-        </Typography>
-        {addAction}
-      </Stack>
+      {addAction && <Box sx={{ alignSelf: "flex-start" }}>{addAction}</Box>}
       {error && (
         <Alert
           severity="error"

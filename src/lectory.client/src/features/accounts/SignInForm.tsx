@@ -2,6 +2,7 @@ import { Alert, Button, Divider, Stack, TextField } from "@mui/material";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
+import usePageTitle from "../../shared/usePageTitle";
 import { apiErrorMessage } from "../../shared/apiErrorMessage";
 import { ApiError } from "../../shared/apiRequest";
 import OpenIdButton from "./OpenIdButton";
@@ -12,6 +13,7 @@ export default function SignInForm({ session }: { session: SessionStatus }) {
   const queryClient = useQueryClient();
   const { requestToken, openIdEnabled, disablePasswordSignIn, setupRequired } =
     session;
+  usePageTitle(t(setupRequired ? "auth.setupTitle" : "auth.loginTitle"));
   const showPasswordForm = setupRequired || !disablePasswordSignIn;
   const [redirecting, setRedirecting] = useState(false);
 

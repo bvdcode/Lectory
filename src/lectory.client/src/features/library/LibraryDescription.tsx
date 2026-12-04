@@ -37,12 +37,14 @@ export default function LibraryDescription({ text }: { text: string }) {
           fontSize: "1.125em",
         },
         "& pre": {
-          bgcolor: "background.paper",
-          border: 1,
-          borderColor: "divider",
-          borderRadius: 1,
-          overflowX: "auto",
-          p: 1.5,
+          bgcolor: "action.hover",
+          color: "text.primary",
+          borderRadius: 0.5,
+          px: 1.5,
+          py: 1,
+          whiteSpace: "pre-wrap",
+          overflowWrap: "anywhere",
+          textAlign: "start",
         },
         "& table": {
           borderCollapse: "collapse",
@@ -59,6 +61,7 @@ export default function LibraryDescription({ text }: { text: string }) {
         components={{
           a: ({ href, children }) => <Link href={href}>{children}</Link>,
           h1: ({ children }) => <h2>{children}</h2>,
+          pre: ({ children }) => <pre dir="auto">{children}</pre>,
         }}
       >
         {text}

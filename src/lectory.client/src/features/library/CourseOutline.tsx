@@ -5,19 +5,22 @@ import {
   Button,
   Menu,
   MenuItem,
+  Stack,
   Tooltip,
   Typography,
   useMediaQuery,
 } from "@mui/material";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 type OutlineEntry = { id: string; title: string };
 
 export default function CourseOutline({
   entries,
+  children,
 }: {
   entries: OutlineEntry[];
+  children: ReactNode;
 }) {
   const { t } = useTranslation();
   const menuId = useId();
@@ -82,34 +85,56 @@ export default function CourseOutline({
   const label = t("library.courseContents");
   const current = entries.find(({ id }) => id === active);
   return (
-    <Box
+    <Stack
+      direction="row"
+      spacing={1}
+      useFlexGap
       sx={{
         position: "sticky",
         top: (theme) => theme.spacing(1),
         zIndex: 2,
-        alignSelf: "flex-end",
-        maxWidth: "min(100%, 22rem)",
+        alignItems: "center",
+        justifyContent: "flex-end",
+        pointerEvents: "none",
       }}
     >
-      <Tooltip title={current?.title ?? ""} describeChild>
+      {!current && (
+        <Box
+          sx={{ minWidth: 0, marginInlineEnd: "auto", pointerEvents: "auto" }}
+        >
+          {children}
+        </Box>
+      )}
+      <Tooltip title={current?.title ?? label} describeChild>
         <Button
           id={buttonId}
           ref={trigger}
           variant="outlined"
           size="small"
-          startIcon={<ListAltOutlined />}
-          endIcon={<ExpandMoreRounded />}
+          startIcon={current && <ListAltOutlined />}
+          endIcon={current && <ExpandMoreRounded />}
           aria-label={label}
           aria-description={current?.title}
           aria-haspopup="menu"
           aria-expanded={Boolean(anchor)}
           aria-controls={anchor ? menuId : undefined}
           onClick={(event) => setAnchor(event.currentTarget)}
-          sx={{ maxWidth: "100%", bgcolor: "background.paper" }}
+          sx={{
+            maxWidth: "min(100%, 22rem)",
+            minWidth: current ? undefined : 36,
+            px: current ? undefined : 0.75,
+            flexShrink: 0,
+            bgcolor: "background.paper",
+            pointerEvents: "auto",
+          }}
         >
-          <Typography variant="inherit" component="span" noWrap dir="auto">
-            {current?.title ?? label}
-          </Typography>
+          {current ? (
+            <Typography variant="inherit" component="span" noWrap dir="auto">
+              {current.title}
+            </Typography>
+          ) : (
+            <ListAltOutlined fontSize="small" />
+          )}
         </Button>
       </Tooltip>
       <Menu
@@ -148,6 +173,6 @@ export default function CourseOutline({
           </MenuItem>
         ))}
       </Menu>
-    </Box>
+    </Stack>
   );
 }

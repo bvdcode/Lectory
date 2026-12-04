@@ -12,6 +12,7 @@ import { useTranslation } from "react-i18next";
 import { apiErrorMessage } from "../../shared/apiErrorMessage";
 import { ApiError } from "../../shared/apiRequest";
 import { settingsPageSurface } from "../../shared/pageLayout";
+import usePageTitle from "../../shared/usePageTitle";
 import ProviderForm from "./ProviderForm";
 import TrustedProxySettings from "./TrustedProxySettings";
 import {
@@ -25,6 +26,7 @@ const providerKey = ["openid-settings"];
 
 export default function AdminPage({ requestToken }: { requestToken: string }) {
   const { t } = useTranslation();
+  usePageTitle(t("auth.admin"));
   const queryClient = useQueryClient();
   const settings = useQuery({
     queryKey: providerKey,

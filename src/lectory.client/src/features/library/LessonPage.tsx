@@ -7,6 +7,7 @@ import { lazy, Suspense, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router-dom";
 import type { AccountPage } from "../accounts/AccountPageLayout";
+import usePageTitle from "../../shared/usePageTitle";
 import DeleteLibraryItemDialog from "./DeleteLibraryItemDialog";
 import LibraryDescription from "./LibraryDescription";
 import { nextCourseLesson } from "./courseLessonOrder";
@@ -45,6 +46,7 @@ function LessonViewer({ id, user, session }: AccountPage & { id: string }) {
     retry: false,
   });
   const lesson = entry.data;
+  usePageTitle(lesson?.title, lesson?.categoryTitle);
   const files = useLessonAttachments(user.id, id, Boolean(lesson));
   const snapshot = useQuery({
     queryKey: playbackKey(user.id, lesson?.id ?? id),
@@ -151,18 +153,21 @@ function LessonViewer({ id, user, session }: AccountPage & { id: string }) {
                 md: "minmax(0,2.15fr) minmax(0,1fr)",
               },
               gridTemplateAreas: {
-                xs: '"player" "notes" "description"',
-                md: '"player notes" "description notes"',
+                xs: hasDetails
+                  ? '"player" "notes" "description"'
+                  : '"player" "notes"',
+                md: hasDetails
+                  ? '"player notes" "description description"'
+                  : '"player notes"',
               },
-              gridTemplateRows: { md: "auto 1fr" },
               alignItems: "start",
               gap: { xs: 2, md: 3 },
               [`@media (min-width: ${theme.breakpoints.values.lg}px) and (min-height: 56rem)`]:
                 {
                   gridTemplateAreas: hasDetails
-                    ? '"player player" "description notes"'
+                    ? '"player player" "notes notes" "description description"'
                     : '"player player" "notes notes"',
-                  "& > [data-lesson-player], & > [data-standalone-notes]": {
+                  "& > [data-lesson-player], & > [data-lesson-notes]": {
                     width: "100%",
                     maxWidth: "56rem",
                     justifySelf: "center",
@@ -195,10 +200,7 @@ function LessonViewer({ id, user, session }: AccountPage & { id: string }) {
                 />
               </Suspense>
             </Box>
-            <Box
-              data-standalone-notes={hasDetails ? undefined : ""}
-              sx={{ gridArea: "notes", minWidth: 0 }}
-            >
+            <Box data-lesson-notes sx={{ gridArea: "notes", minWidth: 0 }}>
               <LessonNotes
                 user={user.id}
                 lesson={lesson.id}

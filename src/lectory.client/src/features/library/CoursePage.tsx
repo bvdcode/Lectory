@@ -2,11 +2,17 @@ import CourseMetadata from "./CourseMetadata";
 import { useStudyProgress, coursePercent } from "./studyApi";
 import { Box, Divider, Stack } from "@mui/material";
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router-dom";
 import type { AccountPage } from "../accounts/AccountPageLayout";
+import usePageTitle from "../../shared/usePageTitle";
 import CourseLessons from "./CourseLessons";
+import CourseOutline from "./CourseOutline";
+import {
+  groupCourseLessons,
+  unassignedLessonAnchor,
+} from "./courseLessonOrder";
 import DeleteLibraryItemDialog from "./DeleteLibraryItemDialog";
 import LibraryBreadcrumbs from "./LibraryBreadcrumbs";
 import LibraryDescription from "./LibraryDescription";
@@ -31,7 +37,32 @@ function CourseShelf({ id, user, session }: AccountPage & { id: string }) {
     queryFn: ({ signal }) => readCourse(id, signal),
     retry: false,
   });
-  if (!shelf.data) {
+  usePageTitle(shelf.data?.category.title);
+  const unassignedTitle = t("library.unassignedLessons");
+  const groups = useMemo(() => {
+    if (!shelf.data) {
+      return null;
+    }
+    const { unassigned, sections } = groupCourseLessons(
+      shelf.data.lessons,
+      shelf.data.blocks,
+    );
+    const visible = sections
+      .filter(({ lessons }) => lessons.length > 0 || user.isAdmin)
+      .map((section) => ({
+        ...section,
+        anchor: `course-block-${section.block.id}`,
+      }));
+    const outline = visible.map(({ anchor, block }) => ({
+      id: anchor,
+      title: block.title,
+    }));
+    if (unassigned.length > 0 && outline.length > 0) {
+      outline.unshift({ id: unassignedLessonAnchor, title: unassignedTitle });
+    }
+    return { unassigned, sections: visible, outline };
+  }, [shelf.data, user.isAdmin, unassignedTitle]);
+  if (!shelf.data || !groups) {
     return (
       <LibraryLoading error={shelf.error} retry={() => void shelf.refetch()} />
     );
@@ -43,7 +74,13 @@ function CourseShelf({ id, user, session }: AccountPage & { id: string }) {
   const close = () => setDialog(null);
   return (
     <LibrarySurface showScrollTop>
-      <LibraryBreadcrumbs current={category.title} />
+      {groups.outline.length > 1 ? (
+        <CourseOutline entries={groups.outline}>
+          <LibraryBreadcrumbs current={category.title} />
+        </CourseOutline>
+      ) : (
+        <LibraryBreadcrumbs current={category.title} />
+      )}
       <Stack spacing={1.5}>
         <Stack
           direction="row"
@@ -92,6 +129,7 @@ function CourseShelf({ id, user, session }: AccountPage & { id: string }) {
         courseId={id}
         lessons={lessons}
         blocks={shelf.data.blocks}
+        groups={groups}
         progress={progress.data}
         user={user}
         session={session}

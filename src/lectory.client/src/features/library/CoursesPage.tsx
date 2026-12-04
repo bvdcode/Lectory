@@ -6,6 +6,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import type { AccountPage } from "../accounts/AccountPageLayout";
+import usePageTitle from "../../shared/usePageTitle";
 import CourseEditor from "./CourseEditor";
 import LibrarySurface, { LibraryEmpty, LibraryLoading } from "./LibrarySurface";
 import { LibraryTile, LibraryTiles } from "./LibraryTiles";
@@ -14,6 +15,7 @@ import { coursePath } from "./libraryRoutes";
 
 export default function CoursesPage({ user, session }: AccountPage) {
   const { t } = useTranslation();
+  usePageTitle(t("library.heading"));
   const progress = useStudyProgress(user.id);
   const navigate = useNavigate();
   const [adding, setAdding] = useState(false);

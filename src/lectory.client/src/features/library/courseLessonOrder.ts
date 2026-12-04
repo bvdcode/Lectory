@@ -1,5 +1,7 @@
 import type { Block, Lesson } from "./libraryApi";
 
+export const unassignedLessonAnchor = "course-unassigned";
+
 export function groupCourseLessons(lessons: Lesson[], blocks: Block[]) {
   return {
     unassigned: lessons.filter((lesson) => !lesson.blockId),

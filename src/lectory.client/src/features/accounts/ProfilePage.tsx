@@ -2,6 +2,7 @@ import { Avatar, Divider, Paper, Stack, Typography } from "@mui/material";
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import { settingsPageSurface } from "../../shared/pageLayout";
+import usePageTitle from "../../shared/usePageTitle";
 import LanguageSettings from "./LanguageSettings";
 import NotificationSettings from "./NotificationSettings";
 import SecuritySettings from "./SecuritySettings";
@@ -18,6 +19,7 @@ type Props = {
 
 export default function ProfilePage({ session, user, pushPermission }: Props) {
   const { t } = useTranslation();
+  usePageTitle(t("auth.profileSettings"));
   const appearanceId = useId();
   const notificationsId = useId();
   const securityId = useId();

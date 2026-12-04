@@ -29,6 +29,7 @@ test("adding a local video stays in its course with a populated catalog cache", 
         <CourseLessons
           user={user}
           courseId="drawing"
+          groups={{ unassigned: [], sections: [] }}
           blocks={[]}
           lessons={[]}
           session={{
