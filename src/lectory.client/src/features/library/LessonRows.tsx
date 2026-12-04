@@ -104,7 +104,7 @@ export default function LessonRows({
                   sx={{ minWidth: 0, overflowWrap: "anywhere" }}
                   slotProps={{ secondary: { noWrap: true } }}
                 />
-                {progress && <StudyStatus compact percent={percent} />}
+                {percent > 0 && <StudyStatus compact percent={percent} />}
               </ListItemButton>
             </Box>
           );

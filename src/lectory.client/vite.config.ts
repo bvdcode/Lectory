@@ -1,12 +1,11 @@
 import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
+import { loadEnv } from "vite";
 import { defineConfig } from "vitest/config";
 import launchSettings from "../Lectory.Server/Properties/launchSettings.json" with { type: "json" };
 import { brandColors } from "./src/shared/brandColors.ts";
 
-const apiAddress = launchSettings.profiles.http.applicationUrl;
-
-export default defineConfig({
+const config = defineConfig({
   plugins: [
     react(),
     VitePWA({
@@ -53,13 +52,24 @@ export default defineConfig({
       },
     }),
   ],
-  server: {
-    proxy: {
-      "/api": { target: apiAddress, ws: true },
-      "/health": apiAddress,
-    },
-  },
   test: {
     environment: "jsdom",
   },
+});
+
+export default defineConfig(({ mode }) => {
+  const { LECTORY_DEV_API_URL } = loadEnv(mode, process.cwd(), "LECTORY_DEV_");
+  const target =
+    LECTORY_DEV_API_URL || launchSettings.profiles.http.applicationUrl;
+  const upstream = { target, changeOrigin: Boolean(LECTORY_DEV_API_URL) };
+
+  return {
+    ...config,
+    server: {
+      proxy: {
+        "/api": { ...upstream, ws: true },
+        "/health": upstream,
+      },
+    },
+  };
 });

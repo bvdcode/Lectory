@@ -79,6 +79,8 @@ npm ci
 npm run dev
 ```
 
+To point the Vite dev server at an existing Lectory API, set `LECTORY_DEV_API_URL` in `src/lectory.client/.env.development.local` to its base URL. The dev browser uses a separate login session.
+
 Set `LECTORY_TEST_POSTGRES` to a connection string whose login can create and drop isolated test databases. Run `dotnet test src/Lectory.slnx -c Release`. From the client directory run `npm run lint`, `npm test` and `npm run build`.
 
 ```sh

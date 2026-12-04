@@ -21,6 +21,7 @@ export default function StudyStatus({
         alignItems: "center",
         color: percent === 100 ? "success.main" : "text.secondary",
         minWidth: 0,
+        flexShrink: compact ? 0 : undefined,
       }}
     >
       {percent === 100 && <CheckCircleRounded sx={{ fontSize: "1rem" }} />}
@@ -40,6 +41,7 @@ export default function StudyStatus({
             : undefined
         }
         variant="caption"
+        noWrap={compact}
         sx={{ fontWeight: percent === 100 ? 700 : 500 }}
       >
         {percent === 100
