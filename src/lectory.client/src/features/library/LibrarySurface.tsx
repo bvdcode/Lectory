@@ -31,10 +31,12 @@ export default function LibrarySurface({ children }: { children: ReactNode }) {
 
 export function LibraryHeading({
   title,
+  byline,
   description,
   actions,
 }: {
   title: string;
+  byline?: string | null;
   description?: string | null;
   actions?: ReactNode;
 }) {
@@ -58,6 +60,11 @@ export function LibraryHeading({
         >
           {title}
         </Typography>
+        {byline && (
+          <Typography variant="subtitle1" sx={{ overflowWrap: "anywhere" }}>
+            {byline}
+          </Typography>
+        )}
         {description && (
           <Typography
             color="text.secondary"

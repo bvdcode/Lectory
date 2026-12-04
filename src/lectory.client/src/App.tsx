@@ -19,8 +19,8 @@ import ProfilePage from "./features/accounts/ProfilePage";
 import SignInForm from "./features/accounts/SignInForm";
 import useAccountPush from "./features/accounts/useAccountPush";
 import UserPreferencesProvider from "./features/accounts/UserPreferencesProvider";
-import CategoriesPage from "./features/library/CategoriesPage";
-import CategoryPage from "./features/library/CategoryPage";
+import CoursesPage from "./features/library/CoursesPage";
+import CoursePage from "./features/library/CoursePage";
 import LessonPage from "./features/library/LessonPage";
 import { libraryPath } from "./features/library/libraryRoutes";
 import { apiErrorMessage } from "./shared/apiErrorMessage";
@@ -119,10 +119,10 @@ export default function App() {
             </AccountPageLayout>
           }
         >
-          <Route path={libraryPath} element={<CategoriesPage {...account} />} />
+          <Route path={libraryPath} element={<CoursesPage {...account} />} />
           <Route
             path={`${libraryPath}/categories/:id`}
-            element={<CategoryPage {...account} />}
+            element={<CoursePage {...account} />}
           />
           <Route
             path={`${libraryPath}/lessons/:id`}

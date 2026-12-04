@@ -18,7 +18,7 @@ namespace Lectory.Server.Migrations
         // If you encounter a merge conflict in the line below, it means you need to
         // discard one of the migration branches and recreate its migrations on top of
         // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-        public override string LastMigrationId => "20261204032159_CreateLibrary";
+        public override string LastMigrationId => "20261204043100_AddCourseAuthorsAndCovers";
 
         protected override void BuildModel(ModelBuilder modelBuilder)
         {
@@ -71,12 +71,20 @@ namespace Lectory.Server.Migrations
                     b.ToTable("account_sessions");
                 });
 
-            modelBuilder.Entity("Lectory.Server.Database.Category", b =>
+            modelBuilder.Entity("Lectory.Server.Database.Course", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
                         .HasColumnName("id");
+
+                    b.Property<Guid?>("AuthorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("CoverVersion")
+                        .IsConcurrencyToken()
+                        .HasMaxLength(48)
+                        .HasColumnType("character varying(48)");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
@@ -97,7 +105,42 @@ namespace Lectory.Server.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("categories");
+                    b.HasIndex("AuthorId");
+
+                    b.ToTable("courses");
+                });
+
+            modelBuilder.Entity("Lectory.Server.Database.CourseAuthor", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<string>("NormalizedName")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("NormalizedName")
+                        .IsUnique();
+
+                    b.ToTable("course_authors");
                 });
 
             modelBuilder.Entity("Lectory.Server.Database.ExternalIdentity", b =>
@@ -154,7 +197,7 @@ namespace Lectory.Server.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
-                    b.Property<Guid>("CategoryId")
+                    b.Property<Guid>("CourseId")
                         .HasColumnType("uuid");
 
                     b.Property<DateTime>("CreatedAt")
@@ -181,7 +224,7 @@ namespace Lectory.Server.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("CategoryId");
+                    b.HasIndex("CourseId");
 
                     b.ToTable("lessons");
                 });
@@ -423,6 +466,16 @@ namespace Lectory.Server.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("Lectory.Server.Database.Course", b =>
+                {
+                    b.HasOne("Lectory.Server.Database.CourseAuthor", "Author")
+                        .WithMany()
+                        .HasForeignKey("AuthorId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Author");
+                });
+
             modelBuilder.Entity("Lectory.Server.Database.ExternalIdentity", b =>
                 {
                     b.HasOne("Lectory.Server.Database.User", "User")
@@ -436,13 +489,13 @@ namespace Lectory.Server.Migrations
 
             modelBuilder.Entity("Lectory.Server.Database.Lesson", b =>
                 {
-                    b.HasOne("Lectory.Server.Database.Category", "Category")
+                    b.HasOne("Lectory.Server.Database.Course", "Course")
                         .WithMany("Lessons")
-                        .HasForeignKey("CategoryId")
+                        .HasForeignKey("CourseId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.Navigation("Category");
+                    b.Navigation("Course");
                 });
 
             modelBuilder.Entity("Lectory.Server.Database.PushSubscription", b =>
@@ -456,7 +509,7 @@ namespace Lectory.Server.Migrations
                     b.Navigation("User");
                 });
 
-            modelBuilder.Entity("Lectory.Server.Database.Category", b =>
+            modelBuilder.Entity("Lectory.Server.Database.Course", b =>
                 {
                     b.Navigation("Lessons");
                 });

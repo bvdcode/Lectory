@@ -35,9 +35,9 @@ The container prepares the mounted media directory and runs Lectory as an unpriv
 
 Open [localhost:8080](http://localhost:8080) and create the first administrator account. To watch from other devices, serve Lectory over HTTPS. Set the proxy IP address or CIDR in **Administration → Trusted proxy** or initially via `LECTORY_TRUSTED_PROXY_NETWORK`. Have the proxy preserve the public `Host` header and forward the original HTTPS scheme.
 
-## Add video lessons
+## Add courses and video lessons
 
-Put videos into the mounted directory. Subdirectories are supported. Sign in as an administrator, create a category, then choose **Add lesson** and select a file. Signed-in users can browse the same library and seek within videos using the browser player.
+Put videos into the mounted directory. Subdirectories are supported. Sign in as an administrator and choose **Add course**. You can choose or create an author and attach a JPEG, PNG, or WebP cover up to 4 MiB. Open the course, choose **Add lesson**, and select a video from the media directory. Signed-in users can browse the same library and seek within videos using the browser player.
 
 Lectory recognizes MP4, M4V, WebM and Ogg video files. The browser must support the file's video and audio codecs. MP4 with H.264 and AAC works across common browsers. If you move or rename a source file, update the lesson's file selection in Lectory. Deleting a lesson removes its catalog entry and keeps the file in the media directory. Back up the PostgreSQL database and the media directory to preserve your library.
 

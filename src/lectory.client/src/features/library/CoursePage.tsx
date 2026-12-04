@@ -16,22 +16,22 @@ import LibrarySurface, {
   LibraryLoading,
 } from "./LibrarySurface";
 import { LibrarySearch, LibraryTile, LibraryTiles } from "./LibraryTiles";
-import { libraryQueryKey, matchesSearch, readCategory } from "./libraryApi";
+import { libraryQueryKey, matchesSearch, readCourse } from "./libraryApi";
 import { lessonPath, libraryPath } from "./libraryRoutes";
 
-export default function CategoryPage(account: AccountPage) {
+export default function CoursePage(account: AccountPage) {
   const { id = "" } = useParams();
-  return <CategoryShelf key={id} {...account} id={id} />;
+  return <CourseShelf key={id} {...account} id={id} />;
 }
 
-function CategoryShelf({ id, user, session }: AccountPage & { id: string }) {
+function CourseShelf({ id, user, session }: AccountPage & { id: string }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
   const [dialog, setDialog] = useState<"add" | "edit" | "delete" | null>(null);
   const shelf = useQuery({
     queryKey: libraryQueryKey(user.id, "category", id),
-    queryFn: ({ signal }) => readCategory(id, signal),
+    queryFn: ({ signal }) => readCourse(id, signal),
     retry: false,
   });
 
@@ -51,6 +51,7 @@ function CategoryShelf({ id, user, session }: AccountPage & { id: string }) {
       <LibraryBreadcrumbs current={category.title} />
       <LibraryHeading
         title={category.title}
+        byline={category.authorName}
         description={category.description}
         actions={
           user.isAdmin && (
@@ -120,7 +121,7 @@ function CategoryShelf({ id, user, session }: AccountPage & { id: string }) {
       {dialog === "edit" && (
         <LibraryItemEditor
           {...credentials}
-          item={{ kind: "category", category }}
+          item={{ kind: "course", category }}
           onClose={close}
           onSaved={close}
         />

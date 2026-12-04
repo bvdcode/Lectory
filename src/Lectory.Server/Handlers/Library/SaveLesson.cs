@@ -26,7 +26,7 @@ namespace Lectory.Server.Handlers.Library
                 return new(LibraryWriteStatus.InvalidInput);
             }
 
-            if (!await db.Categories.AnyAsync(category => category.Id == input.CategoryId, ct))
+            if (!await db.Courses.AnyAsync(course => course.Id == input.CourseId, ct))
             {
                 return new(LibraryWriteStatus.Missing);
             }
@@ -39,7 +39,7 @@ namespace Lectory.Server.Handlers.Library
                 return new(LibraryWriteStatus.Missing);
             }
 
-            lesson.CategoryId = input.CategoryId;
+            lesson.CourseId = input.CourseId;
             lesson.Title = title;
             lesson.Description = input.Description?.Trim();
             lesson.VideoPath = input.VideoPath;
@@ -57,7 +57,7 @@ namespace Lectory.Server.Handlers.Library
             catch (DbUpdateException exception) when (exception is DbUpdateConcurrencyException
                 || exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.ForeignKeyViolation })
             {
-                logger.LogInformation("The lesson or category was removed while saving lesson {LessonId}", request.Id);
+                logger.LogInformation("The lesson or course was removed while saving lesson {LessonId}", request.Id);
                 return new(LibraryWriteStatus.Missing);
             }
         }

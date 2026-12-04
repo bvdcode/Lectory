@@ -3,12 +3,16 @@
 
 using EasyExtensions.Models.Dto;
 
+using System.Text.Json.Serialization;
+
 namespace Lectory.Server.Models.Dto
 {
     public class LessonDto : BaseDto<Guid>
     {
-        public Guid CategoryId { get; init; }
-        public required string CategoryTitle { get; init; }
+        [JsonPropertyName("categoryId")]
+        public Guid CourseId { get; init; }
+        [JsonPropertyName("categoryTitle")]
+        public required string CourseTitle { get; init; }
         public required string Title { get; init; }
         public string? Description { get; init; }
         public string? VideoPath { get; init; }

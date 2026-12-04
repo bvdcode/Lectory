@@ -3,5 +3,5 @@
 
 namespace Lectory.Server.Models
 {
-    internal record VideoFile(string PhysicalPath, string ContentType);
+    internal record MediaFile(string PhysicalPath, string ContentType);
 }

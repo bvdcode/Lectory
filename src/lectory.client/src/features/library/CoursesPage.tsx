@@ -12,17 +12,22 @@ import LibrarySurface, {
   LibraryLoading,
 } from "./LibrarySurface";
 import { LibrarySearch, LibraryTile, LibraryTiles } from "./LibraryTiles";
-import { libraryQueryKey, matchesSearch, readCategories } from "./libraryApi";
-import { categoryPath } from "./libraryRoutes";
+import {
+  courseCoverUrl,
+  libraryQueryKey,
+  matchesSearch,
+  readCourses,
+} from "./libraryApi";
+import { coursePath } from "./libraryRoutes";
 
-export default function CategoriesPage({ user, session }: AccountPage) {
+export default function CoursesPage({ user, session }: AccountPage) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
   const [adding, setAdding] = useState(false);
   const categories = useQuery({
     queryKey: libraryQueryKey(user.id, "categories"),
-    queryFn: ({ signal }) => readCategories(signal),
+    queryFn: ({ signal }) => readCourses(signal),
   });
   if (!categories.data) {
     return (
@@ -45,7 +50,7 @@ export default function CategoriesPage({ user, session }: AccountPage) {
           <>
             {categories.data.length > 0 && (
               <LibrarySearch
-                label={t("library.searchCategories")}
+                label={t("library.searchCourses")}
                 value={query}
                 onChange={setQuery}
               />
@@ -56,7 +61,7 @@ export default function CategoriesPage({ user, session }: AccountPage) {
                 startIcon={<AddOutlined />}
                 onClick={() => setAdding(true)}
               >
-                {t("library.addCategory")}
+                {t("library.addCourse")}
               </Button>
             )}
           </>
@@ -67,28 +72,30 @@ export default function CategoriesPage({ user, session }: AccountPage) {
           {visible.map((category) => (
             <LibraryTile
               key={category.id}
-              kind="category"
+              kind="course"
               title={category.title}
+              authorName={category.authorName}
+              coverUrl={courseCoverUrl(category)}
               detail={t("library.lessonCount", { count: category.lessonCount })}
               description={category.description}
-              to={categoryPath(category.id)}
+              to={coursePath(category.id)}
             />
           ))}
         </LibraryTiles>
       ) : (
         <LibraryEmpty>
-          {t(filter ? "library.noResults" : "library.emptyCategories")}
+          {t(filter ? "library.noResults" : "library.emptyCourses")}
         </LibraryEmpty>
       )}
       {adding && (
         <LibraryItemEditor
-          item={{ kind: "category" }}
+          item={{ kind: "course" }}
           userId={user.id}
           requestToken={session.requestToken}
           onClose={() => setAdding(false)}
           onSaved={(id) => {
             setAdding(false);
-            void navigate(categoryPath(id));
+            void navigate(coursePath(id));
           }}
         />
       )}

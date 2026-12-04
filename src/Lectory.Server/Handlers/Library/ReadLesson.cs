@@ -18,8 +18,8 @@ namespace Lectory.Server.Handlers.Library
                 .Select(lesson => new LessonDto
                 {
                     Id = lesson.Id,
-                    CategoryId = lesson.CategoryId,
-                    CategoryTitle = lesson.Category.Title,
+                    CourseId = lesson.CourseId,
+                    CourseTitle = lesson.Course.Title,
                     Title = lesson.Title,
                     Description = lesson.Description,
                     VideoPath = request.IncludeVideoPath ? lesson.VideoPath : null,

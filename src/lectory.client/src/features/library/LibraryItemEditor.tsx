@@ -14,17 +14,20 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useId, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { apiErrorMessage } from "../../shared/apiErrorMessage";
+import CourseFields from "./CourseFields";
+import { courseCoverInput, type CourseCoverEdit } from "./courseCoverEdit";
 import {
+  courseCoverUrl,
   libraryQueryKey,
-  readCategories,
+  readCourses,
   readMediaFiles,
   saveItem,
-  type Category,
+  type Course,
   type Lesson,
 } from "./libraryApi";
 
 type Item =
-  | { kind: "category"; category?: Category }
+  | { kind: "course"; category?: Course }
   | { kind: "lesson"; categoryId: string; lesson?: Lesson };
 
 export default function LibraryItemEditor({
@@ -43,8 +46,11 @@ export default function LibraryItemEditor({
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const titleId = useId();
-  const existing = item.kind === "category" ? item.category : item.lesson;
+  const existing = item.kind === "course" ? item.category : item.lesson;
   const isLesson = item.kind === "lesson";
+  const editedCourse = item.kind === "course" ? item.category : undefined;
+  const [author, setAuthor] = useState(editedCourse?.authorName ?? "");
+  const [cover, setCover] = useState<CourseCoverEdit>({ kind: "keep" });
   const [title, setTitle] = useState(existing?.title ?? "");
   const [categoryId, setCategoryId] = useState(
     item.kind === "lesson" ? item.categoryId : "",
@@ -61,25 +67,35 @@ export default function LibraryItemEditor({
   });
   const categories = useQuery({
     queryKey: libraryQueryKey(userId, "categories"),
-    queryFn: ({ signal }) => readCategories(signal),
+    queryFn: ({ signal }) => readCourses(signal),
     enabled: isLesson && existing !== undefined,
   });
 
   const save = useMutation({
-    mutationFn: (description: string) =>
-      isLesson && videoPath
-        ? saveItem(
-            "lessons",
-            requestToken,
-            { title: title.trim(), description, categoryId, videoPath },
-            existing?.id,
-          )
-        : saveItem(
-            "categories",
-            requestToken,
-            { title: title.trim(), description },
-            existing?.id,
-          ),
+    mutationFn: async (description: string) => {
+      const details = { title: title.trim(), description };
+      if (item.kind === "course") {
+        return saveItem(
+          "categories",
+          requestToken,
+          {
+            ...details,
+            authorName: author.trim(),
+            ...(await courseCoverInput(cover)),
+          },
+          item.category?.id,
+        );
+      }
+      if (videoPath === null) {
+        throw new Error("A video file is required for a lesson");
+      }
+      return saveItem(
+        "lessons",
+        requestToken,
+        { ...details, categoryId, videoPath },
+        item.lesson?.id,
+      );
+    },
     onSuccess: async ({ id }) => {
       await queryClient.invalidateQueries({
         queryKey: libraryQueryKey(userId),
@@ -88,10 +104,10 @@ export default function LibraryItemEditor({
     },
   });
   const dialogTitle =
-    item.kind === "category"
+    item.kind === "course"
       ? existing
-        ? "library.editCategory"
-        : "library.addCategory"
+        ? "library.editCourse"
+        : "library.addCourse"
       : existing
         ? "library.editLesson"
         : "library.addLesson";
@@ -147,10 +163,21 @@ export default function LibraryItemEditor({
               disabled={save.isPending}
               slotProps={{ htmlInput: { maxLength: 2000 } }}
             />
+            {!isLesson && (
+              <CourseFields
+                userId={userId}
+                author={author}
+                setAuthor={setAuthor}
+                existingCover={editedCourse && courseCoverUrl(editedCourse)}
+                cover={cover}
+                setCover={setCover}
+                busy={save.isPending}
+              />
+            )}
             {isLesson && categories.data && (
               <TextField
                 select
-                label={t("library.category")}
+                label={t("library.course")}
                 value={categoryId}
                 onChange={(event) => setCategoryId(event.target.value)}
                 disabled={save.isPending}

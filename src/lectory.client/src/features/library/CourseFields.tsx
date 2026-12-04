@@ -1,0 +1,153 @@
+import AddPhotoAlternateOutlined from "@mui/icons-material/AddPhotoAlternateOutlined";
+import {
+  Alert,
+  Autocomplete,
+  Box,
+  Button,
+  Stack,
+  TextField,
+} from "@mui/material";
+import { useQuery } from "@tanstack/react-query";
+import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { apiErrorMessage } from "../../shared/apiErrorMessage";
+import {
+  coverTypes,
+  maximumCoverBytes,
+  type CourseCoverEdit,
+} from "./courseCoverEdit";
+import { libraryQueryKey, readAuthorNames } from "./libraryApi";
+
+export default function CourseFields({
+  userId,
+  author,
+  setAuthor,
+  existingCover,
+  cover,
+  setCover,
+  busy,
+}: {
+  userId: string;
+  author: string;
+  setAuthor: (name: string) => void;
+  existingCover?: string;
+  cover: CourseCoverEdit;
+  setCover: (cover: CourseCoverEdit) => void;
+  busy: boolean;
+}) {
+  const { t } = useTranslation();
+  const [invalidCover, setInvalidCover] = useState(false);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const authors = useQuery({
+    queryKey: libraryQueryKey(userId, "authors"),
+    queryFn: ({ signal }) => readAuthorNames(signal),
+    retry: false,
+  });
+  const preview = coverPreview(cover, existingCover);
+
+  useEffect(() => {
+    if (cover.kind === "replace") {
+      return () => URL.revokeObjectURL(cover.preview);
+    }
+  }, [cover]);
+
+  function select(file?: File) {
+    if (!file) {
+      return;
+    }
+    if (
+      !coverTypes.includes(file.type) ||
+      file.size === 0 ||
+      file.size > maximumCoverBytes
+    ) {
+      setInvalidCover(true);
+      return;
+    }
+    setInvalidCover(false);
+    setCover({ kind: "replace", file, preview: URL.createObjectURL(file) });
+  }
+
+  return (
+    <>
+      <Autocomplete
+        freeSolo
+        options={authors.data ?? []}
+        inputValue={author}
+        onInputChange={(_, value) => setAuthor(value)}
+        disabled={busy}
+        renderInput={(params) => (
+          <TextField
+            {...params}
+            label={t("library.author")}
+            helperText={
+              authors.isError ? apiErrorMessage(authors.error, t) : undefined
+            }
+            slotProps={{
+              ...params.slotProps,
+              htmlInput: { ...params.slotProps.htmlInput, maxLength: 120 },
+            }}
+          />
+        )}
+      />
+      {invalidCover && (
+        <Alert severity="error">{t("library.invalidCover")}</Alert>
+      )}
+      {preview && (
+        <Box
+          component="img"
+          src={preview}
+          alt=""
+          sx={{
+            width: "100%",
+            maxHeight: 180,
+            objectFit: "contain",
+            bgcolor: "background.default",
+            borderRadius: 1,
+          }}
+        />
+      )}
+      <Stack direction="row" useFlexGap spacing={1} sx={{ flexWrap: "wrap" }}>
+        <Button
+          variant="outlined"
+          startIcon={<AddPhotoAlternateOutlined />}
+          onClick={() => fileInput.current?.click()}
+          disabled={busy}
+        >
+          {t(preview ? "library.replaceCover" : "library.selectCover")}
+        </Button>
+        {preview && (
+          <Button
+            onClick={() => {
+              setInvalidCover(false);
+              setCover({ kind: "remove" });
+            }}
+            disabled={busy}
+          >
+            {t("library.removeCover")}
+          </Button>
+        )}
+        <input
+          ref={fileInput}
+          type="file"
+          accept={coverTypes.join(",")}
+          onChange={(event) => {
+            select(event.currentTarget.files?.[0]);
+            event.currentTarget.value = "";
+          }}
+          hidden
+        />
+      </Stack>
+    </>
+  );
+}
+
+function coverPreview(cover: CourseCoverEdit, existing?: string) {
+  switch (cover.kind) {
+    case "keep":
+      return existing;
+    case "replace":
+      return cover.preview;
+    case "remove":
+      return undefined;
+  }
+}

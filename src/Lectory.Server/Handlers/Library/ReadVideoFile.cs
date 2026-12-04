@@ -9,11 +9,11 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Lectory.Server.Handlers.Library
 {
-    internal record ReadVideoFile(Guid LessonId) : IRequest<VideoFile?>;
+    internal record ReadVideoFile(Guid LessonId) : IRequest<MediaFile?>;
 
-    internal class ReadVideoFileHandler(LectoryDbContext db, MediaLibrary media) : IRequestHandler<ReadVideoFile, VideoFile?>
+    internal class ReadVideoFileHandler(LectoryDbContext db, MediaLibrary media) : IRequestHandler<ReadVideoFile, MediaFile?>
     {
-        public async Task<VideoFile?> Handle(ReadVideoFile request, CancellationToken ct)
+        public async Task<MediaFile?> Handle(ReadVideoFile request, CancellationToken ct)
         {
             string? path = await db.Lessons.Where(lesson => lesson.Id == request.LessonId)
                 .Select(lesson => lesson.VideoPath).SingleOrDefaultAsync(ct);

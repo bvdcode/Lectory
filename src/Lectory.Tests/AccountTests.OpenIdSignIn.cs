@@ -37,7 +37,7 @@ namespace Lectory.Tests
                 Assert.That(user.GetProperty("hasPassword").GetBoolean(), Is.False);
                 Assert.That(user.GetProperty("openIdLinked").GetBoolean(), Is.True);
             });
-            CategoryDto[]? shelf = await browser.GetFromJsonAsync<CategoryDto[]>("/api/library/categories");
+            CourseDto[]? shelf = await browser.GetFromJsonAsync<CourseDto[]>("/api/library/categories");
             Assert.That(shelf!.Single().Id, Is.EqualTo(categoryId));
             using HttpResponseMessage forbidden = await SendAsync(browser, session, HttpMethod.Delete,
                 $"/api/library/categories/{categoryId}");

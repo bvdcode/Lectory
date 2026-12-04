@@ -64,8 +64,8 @@ namespace Lectory.Tests
                 using HttpResponseMessage anonymous = await member.GetAsync(lessonUrl + "/video");
                 Assert.That(anonymous.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized));
                 await CompleteOpenIdAsync(member, provider, "library-reader", "reader");
-                CategoryShelfDto? shelf = await member.GetFromJsonAsync<CategoryShelfDto>(categoryUrl);
-                Assert.That(shelf!.Category.Title, Is.EqualTo("Photography"));
+                CourseShelfDto? shelf = await member.GetFromJsonAsync<CourseShelfDto>(categoryUrl);
+                Assert.That(shelf!.Course.Title, Is.EqualTo("Photography"));
                 Assert.That(shelf.Lessons.Single().Id, Is.EqualTo(lessonId));
                 LessonDto? visible = await member.GetFromJsonAsync<LessonDto>(lessonUrl);
                 Assert.That(visible!.VideoPath, Is.Null);

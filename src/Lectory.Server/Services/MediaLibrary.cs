@@ -7,38 +7,45 @@ namespace Lectory.Server.Services
 {
     internal class MediaLibrary(IConfiguration configuration, IHostEnvironment environment)
     {
-        private readonly string _root = Path.GetFullPath(configuration["LECTORY_MEDIA_ROOT"] ?? "data/media",
+        internal string Root { get; } = Path.GetFullPath(configuration["LECTORY_MEDIA_ROOT"] ?? "data/media",
             environment.ContentRootPath);
 
         public string[] ListFiles()
         {
-            if (!Directory.Exists(_root))
+            if (!Directory.Exists(Root))
             {
                 return [];
             }
 
-            return Directory.EnumerateFiles(_root, "*", new EnumerationOptions
+            return Directory.EnumerateFiles(Root, "*", new EnumerationOptions
             {
                 RecurseSubdirectories = true,
                 IgnoreInaccessible = true,
                 AttributesToSkip = FileAttributes.ReparsePoint,
             })
                 .Where(path => ContentType(path) is not null)
-                .Select(path => Path.GetRelativePath(_root, path).Replace(Path.DirectorySeparatorChar, '/'))
+                .Select(path => Path.GetRelativePath(Root, path).Replace(Path.DirectorySeparatorChar, '/'))
                 .Where(path => path.Length <= 1024 && !path.Contains('\\'))
                 .Order(StringComparer.OrdinalIgnoreCase)
                 .ToArray();
         }
 
-        public VideoFile? FindFile(string path)
+        public MediaFile? FindFile(string path)
         {
             string? contentType = ContentType(path);
-            if (contentType is null || path.Contains('\\') || path.Contains('\0') || Path.IsPathRooted(path))
+            return contentType is not null && ResolveFile(path) is string file
+                ? new MediaFile(file, contentType)
+                : null;
+        }
+
+        internal string? ResolveFile(string path)
+        {
+            if (path.Contains('\\') || path.Contains('\0') || Path.IsPathRooted(path))
             {
                 return null;
             }
 
-            string fullPath = _root;
+            string fullPath = Root;
             string[] segments = path.Split('/');
             for (int index = 0; index < segments.Length; index++)
             {
@@ -56,7 +63,7 @@ namespace Lectory.Server.Services
                 }
             }
 
-            return new VideoFile(fullPath, contentType);
+            return fullPath;
         }
 
         private static string? ContentType(string path) => Path.GetExtension(path).ToLowerInvariant() switch

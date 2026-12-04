@@ -7,7 +7,9 @@ namespace Lectory.Server.Models
     {
         Saved,
         Missing,
-        CategoryNotEmpty,
+        CourseNotEmpty,
         InvalidInput,
+        Changed,
+        StorageUnavailable,
     }
 }

@@ -11,10 +11,10 @@ namespace Lectory.Server.Database
     [Table("lessons")]
     public class Lesson : BaseEntity<Guid>
     {
-        public Guid CategoryId { get; set; }
+        public Guid CourseId { get; set; }
 
-        [ForeignKey(nameof(CategoryId)), DeleteBehavior(DeleteBehavior.Restrict)]
-        public Category Category { get; set; } = null!;
+        [ForeignKey(nameof(CourseId)), DeleteBehavior(DeleteBehavior.Restrict)]
+        public Course Course { get; set; } = null!;
 
         [MaxLength(120)]
         public string Title { get; set; } = null!;

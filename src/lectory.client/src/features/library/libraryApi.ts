@@ -1,11 +1,13 @@
 import { fetchApi } from "../../shared/apiRequest";
 import { changeAccount } from "../accounts/accountsApi";
 
-export type Category = {
+export type Course = {
   id: string;
   title: string;
   description: string | null;
   lessonCount: number;
+  authorName: string | null;
+  coverVersion: string | null;
 };
 
 export type Lesson = {
@@ -17,14 +19,20 @@ export type Lesson = {
   videoPath: string | null;
 };
 
-type CategoryShelf = { category: Category; lessons: Lesson[] };
+type CourseShelf = { category: Course; lessons: Lesson[] };
 
-export type CategoryInput = {
+type LibraryTextInput = {
   title: string;
   description: string;
 };
 
-export type LessonInput = CategoryInput & {
+export type CourseInput = LibraryTextInput & {
+  authorName: string;
+  coverData?: string;
+  removeCover?: boolean;
+};
+
+export type LessonInput = LibraryTextInput & {
   categoryId: string;
   videoPath: string;
 };
@@ -41,14 +49,22 @@ async function read<T>(path: string, signal: AbortSignal): Promise<T> {
   return (await fetchApi(`${api}/${path}`, { signal })).json();
 }
 
-export const readCategories = (signal: AbortSignal) =>
-  read<Category[]>("categories", signal);
+export const readCourses = (signal: AbortSignal) =>
+  read<Course[]>("categories", signal);
 
-export const readCategory = (id: string, signal: AbortSignal) =>
-  read<CategoryShelf>(`categories/${id}`, signal);
+export const readCourse = (id: string, signal: AbortSignal) =>
+  read<CourseShelf>(`categories/${id}`, signal);
 
 export const readLesson = (id: string, signal: AbortSignal) =>
   read<Lesson>(`lessons/${id}`, signal);
+
+export const readAuthorNames = (signal: AbortSignal) =>
+  read<string[]>("authors", signal);
+
+export const courseCoverUrl = (course: Course) =>
+  course.coverVersion
+    ? `${api}/categories/${course.id}/cover?v=${encodeURIComponent(course.coverVersion)}`
+    : undefined;
 
 export const readMediaFiles = (signal: AbortSignal) =>
   read<string[]>("files", signal);
@@ -58,7 +74,7 @@ export const videoUrl = (id: string) => `${api}/lessons/${id}/video`;
 export async function saveItem(
   collection: "categories" | "lessons",
   token: string,
-  input: CategoryInput | LessonInput,
+  input: CourseInput | LessonInput,
   id?: string,
 ): Promise<{ id: string }> {
   const response = await fetchApi(`${api}/${collection}${id ? `/${id}` : ""}`, {
@@ -76,10 +92,14 @@ export const deleteItem = (
 ) => changeAccount(`${api}/${collection}/${id}`, token, "DELETE");
 
 export function matchesSearch(
-  item: { title: string; description: string | null },
+  item: {
+    title: string;
+    description: string | null;
+    authorName?: string | null;
+  },
   filter: string,
 ) {
-  return [item.title, item.description].some((text) =>
+  return [item.title, item.description, item.authorName].some((text) =>
     text?.toLocaleLowerCase().includes(filter),
   );
 }

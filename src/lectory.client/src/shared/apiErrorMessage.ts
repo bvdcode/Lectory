@@ -13,6 +13,7 @@ function statusReason(status: number) {
     case 404:
       return "errors.notFound";
     case 409:
+    case 412:
       return "errors.conflict";
     case 413:
       return "errors.tooLarge";

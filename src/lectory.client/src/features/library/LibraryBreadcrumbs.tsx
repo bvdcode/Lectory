@@ -1,7 +1,7 @@
 import { Breadcrumbs, Link, Typography } from "@mui/material";
 import { useTranslation } from "react-i18next";
 import { Link as RouterLink } from "react-router-dom";
-import { categoryPath, libraryPath } from "./libraryRoutes";
+import { coursePath, libraryPath } from "./libraryRoutes";
 
 export default function LibraryBreadcrumbs({
   current,
@@ -22,7 +22,7 @@ export default function LibraryBreadcrumbs({
       {category && (
         <Link
           component={RouterLink}
-          to={categoryPath(category.id)}
+          to={coursePath(category.id)}
           underline="hover"
         >
           {category.title}

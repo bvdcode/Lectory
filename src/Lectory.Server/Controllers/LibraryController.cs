@@ -20,12 +20,29 @@ namespace Lectory.Server.Controllers
     public class LibraryController(IMediator mediator) : ControllerBase
     {
         [HttpGet("categories")]
-        public Task<CategoryDto[]> ReadCategoriesAsync(CancellationToken ct)
-            => mediator.Send(new ReadCategories(), ct);
+        public Task<CourseDto[]> ReadCoursesAsync(CancellationToken ct)
+            => mediator.Send(new ReadCourses(), ct);
 
         [HttpGet("categories/{id:guid}")]
-        public async Task<ActionResult<CategoryShelfDto>> ReadCategoryAsync(Guid id, CancellationToken ct)
-            => await mediator.Send(new ReadCategory(id), ct) is { } category ? Ok(category) : NotFound();
+        public async Task<ActionResult<CourseShelfDto>> ReadCourseAsync(Guid id, CancellationToken ct)
+            => await mediator.Send(new ReadCourse(id), ct) is { } course ? Ok(course) : NotFound();
+
+        [HttpGet("categories/{id:guid}/cover")]
+        public async Task<IActionResult> ReadCourseCoverAsync(Guid id, CancellationToken ct)
+        {
+            MediaFile? cover = await mediator.Send(new ReadCourseCover(id), ct);
+            if (cover is null)
+            {
+                return NotFound();
+            }
+            Response.Headers.XContentTypeOptions = "nosniff";
+            return PhysicalFile(cover.PhysicalPath, cover.ContentType);
+        }
+
+        [Authorize(Roles = Session.AdminRole)]
+        [HttpGet("authors")]
+        public Task<string[]> ReadAuthorNamesAsync(CancellationToken ct)
+            => mediator.Send(new ReadAuthorNames(), ct);
 
         [HttpGet("lessons/{id:guid}")]
         public async Task<ActionResult<LessonDto>> ReadLessonAsync(Guid id, CancellationToken ct)
@@ -44,19 +61,21 @@ namespace Lectory.Server.Controllers
             => mediator.Send(new ReadMediaFiles(), ct);
 
         [Authorize(Roles = Session.AdminRole)]
+        [RequestSizeLimit(CourseInput.MaximumRequestBytes)]
         [HttpPost("categories")]
-        public async Task<IActionResult> CreateCategoryAsync(CategoryInput input, CancellationToken ct)
-            => WriteResult(await mediator.Send(new SaveCategory(null, input), ct));
+        public async Task<IActionResult> CreateCourseAsync(CourseInput input, CancellationToken ct)
+            => WriteResult(await mediator.Send(new SaveCourse(null, input), ct));
 
         [Authorize(Roles = Session.AdminRole)]
+        [RequestSizeLimit(CourseInput.MaximumRequestBytes)]
         [HttpPut("categories/{id:guid}")]
-        public async Task<IActionResult> UpdateCategoryAsync(Guid id, CategoryInput input, CancellationToken ct)
-            => WriteResult(await mediator.Send(new SaveCategory(id, input), ct));
+        public async Task<IActionResult> UpdateCourseAsync(Guid id, CourseInput input, CancellationToken ct)
+            => WriteResult(await mediator.Send(new SaveCourse(id, input), ct));
 
         [Authorize(Roles = Session.AdminRole)]
         [HttpDelete("categories/{id:guid}")]
-        public async Task<IActionResult> DeleteCategoryAsync(Guid id, CancellationToken ct)
-            => WriteResult(new(await mediator.Send(new DeleteCategory(id), ct)));
+        public async Task<IActionResult> DeleteCourseAsync(Guid id, CancellationToken ct)
+            => WriteResult(new(await mediator.Send(new DeleteCourse(id), ct)));
 
         [Authorize(Roles = Session.AdminRole)]
         [HttpPost("lessons")]
@@ -77,8 +96,10 @@ namespace Lectory.Server.Controllers
         {
             LibraryWriteStatus.Saved => result.Id is Guid id ? Ok(new { id }) : NoContent(),
             LibraryWriteStatus.Missing => NotFound(),
-            LibraryWriteStatus.CategoryNotEmpty => Conflict(),
+            LibraryWriteStatus.CourseNotEmpty => Conflict(),
+            LibraryWriteStatus.Changed => StatusCode(StatusCodes.Status412PreconditionFailed),
             LibraryWriteStatus.InvalidInput => BadRequest(),
+            LibraryWriteStatus.StorageUnavailable => StatusCode(StatusCodes.Status503ServiceUnavailable),
             _ => throw new InvalidOperationException($"Unexpected library write status: {result.Status}"),
         };
     }

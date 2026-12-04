@@ -4,17 +4,26 @@
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 using EasyExtensions.EntityFrameworkCore.Abstractions;
+using Microsoft.EntityFrameworkCore;
 
 namespace Lectory.Server.Database
 {
-    [Table("categories")]
-    public class Category : BaseEntity<Guid>
+    [Table("courses")]
+    public class Course : BaseEntity<Guid>
     {
         [MaxLength(120)]
         public string Title { get; set; } = null!;
 
         [MaxLength(2000)]
         public string? Description { get; set; }
+
+        public Guid? AuthorId { get; set; }
+
+        [ForeignKey(nameof(AuthorId)), DeleteBehavior(DeleteBehavior.Restrict)]
+        public CourseAuthor? Author { get; set; }
+
+        [MaxLength(48), ConcurrencyCheck]
+        public string? CoverVersion { get; set; }
 
         public ICollection<Lesson> Lessons { get; set; } = [];
     }

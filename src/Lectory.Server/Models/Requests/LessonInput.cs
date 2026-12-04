@@ -3,10 +3,12 @@
 
 using System.ComponentModel.DataAnnotations;
 
+using System.Text.Json.Serialization;
+
 namespace Lectory.Server.Models.Requests
 {
     public record LessonInput(
-        Guid CategoryId,
+        [property: JsonPropertyName("categoryId")] Guid CourseId,
         [Required, StringLength(120)] string Title,
         [StringLength(2000)] string? Description,
         [Required, StringLength(1024)] string VideoPath);

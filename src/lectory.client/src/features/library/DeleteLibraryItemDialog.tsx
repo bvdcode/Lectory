@@ -52,7 +52,7 @@ export default function DeleteLibraryItemDialog({
       <DialogTitle id={titleId}>
         {t(
           collection === "categories"
-            ? "library.deleteCategory"
+            ? "library.deleteCourse"
             : "library.deleteLesson",
         )}
       </DialogTitle>
@@ -61,7 +61,7 @@ export default function DeleteLibraryItemDialog({
         {deletion.isError && (
           <Alert severity="error" sx={{ mt: 1.5 }}>
             {conflict
-              ? t("library.categoryNotEmpty")
+              ? t("library.courseNotEmpty")
               : apiErrorMessage(deletion.error, t)}
           </Alert>
         )}

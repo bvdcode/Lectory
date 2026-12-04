@@ -14,7 +14,7 @@ import LibrarySurface, {
   LibraryLoading,
 } from "./LibrarySurface";
 import { libraryQueryKey, readLesson, videoUrl } from "./libraryApi";
-import { categoryPath } from "./libraryRoutes";
+import { coursePath } from "./libraryRoutes";
 
 export default function LessonPage(account: AccountPage) {
   const { id = "" } = useParams();
@@ -98,7 +98,7 @@ function LessonViewer({ id, session, user }: AccountPage & { id: string }) {
           item={lesson}
           collection="lessons"
           onClose={close}
-          onDeleted={() => void navigate(categoryPath(lesson.categoryId))}
+          onDeleted={() => void navigate(coursePath(lesson.categoryId))}
         />
       )}
     </LibrarySurface>

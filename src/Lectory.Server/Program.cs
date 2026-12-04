@@ -17,6 +17,7 @@ namespace Lectory.Server
             builder.Services.AddMediator();
             builder.Services.AddClientAddressForwarding();
             builder.Services.AddSingleton<MediaLibrary>();
+            builder.Services.AddSingleton<CourseCoverStorage>();
 
             WebApplication app = builder.Build();
             app.UseClientAddressForwarding();

@@ -37,16 +37,20 @@ export function LibraryTile({
   title,
   description,
   detail,
+  authorName,
+  coverUrl,
   kind,
 }: {
   to: string;
   title: string;
   description: string | null;
   detail?: string;
-  kind: "category" | "lesson";
+  authorName?: string | null;
+  coverUrl?: string;
+  kind: "course" | "lesson";
 }) {
   const ShelfIcon =
-    kind === "category" ? AutoStoriesOutlined : PlayCircleOutlined;
+    kind === "course" ? AutoStoriesOutlined : PlayCircleOutlined;
   return (
     <Card
       variant="outlined"
@@ -72,7 +76,7 @@ export function LibraryTile({
             display: "grid",
             placeItems: "center",
             bgcolor: "brand.main",
-            color: kind === "category" ? "primary.main" : "secondary.main",
+            color: kind === "course" ? "primary.main" : "secondary.main",
             "&::before, &::after": {
               content: '""',
               position: "absolute",
@@ -87,7 +91,24 @@ export function LibraryTile({
             "&::after": { insetInlineEnd: "-19%", bottom: "28%" },
           }}
         >
-          <ShelfIcon sx={{ fontSize: 44 }} />
+          {coverUrl ? (
+            <Box
+              component="img"
+              src={coverUrl}
+              alt=""
+              loading="lazy"
+              sx={{
+                position: "absolute",
+                inset: 0,
+                width: "100%",
+                height: "100%",
+                objectFit: "cover",
+                zIndex: 1,
+              }}
+            />
+          ) : (
+            <ShelfIcon sx={{ fontSize: 44 }} />
+          )}
         </Box>
         <CardContent sx={{ width: "100%", minWidth: 0, pb: 2 }}>
           <Typography
@@ -97,6 +118,11 @@ export function LibraryTile({
           >
             {title}
           </Typography>
+          {authorName && (
+            <Typography variant="body2" sx={{ overflowWrap: "anywhere" }}>
+              {authorName}
+            </Typography>
+          )}
           {detail && (
             <Typography variant="body2" color="text.secondary">
               {detail}
