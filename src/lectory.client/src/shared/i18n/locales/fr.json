@@ -39,6 +39,7 @@
   },
   "auth": {
     "setupTitle": "Créer votre compte administrateur",
+    "brandedLoginTitle": "Connexion à {{appName}}",
     "loginTitle": "Connexion",
     "username": "Nom d’utilisateur",
     "password": "Mot de passe",

@@ -39,6 +39,7 @@
   },
   "auth": {
     "setupTitle": "أنشئ حساب المسؤول",
+    "brandedLoginTitle": "تسجيل الدخول إلى {{appName}}",
     "loginTitle": "تسجيل الدخول",
     "username": "اسم المستخدم",
     "password": "كلمة المرور",

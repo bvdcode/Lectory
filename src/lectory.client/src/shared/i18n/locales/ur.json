@@ -39,6 +39,7 @@
   },
   "auth": {
     "setupTitle": "منتظم کا اکاؤنٹ بنائیں",
+    "brandedLoginTitle": "{{appName}} میں سائن ان کریں",
     "loginTitle": "سائن ان کریں",
     "username": "صارف کا نام",
     "password": "پاس ورڈ",

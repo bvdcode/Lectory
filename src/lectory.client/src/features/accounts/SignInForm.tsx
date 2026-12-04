@@ -1,11 +1,4 @@
-import {
-  Alert,
-  Button,
-  Divider,
-  Stack,
-  TextField,
-  Typography,
-} from "@mui/material";
+import { Alert, Button, Divider, Stack, TextField } from "@mui/material";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
@@ -60,11 +53,6 @@ export default function SignInForm({ session }: { session: SessionStatus }) {
 
   return (
     <Stack spacing={3}>
-      <Stack spacing={1}>
-        <Typography component="h1" variant="h4">
-          {t(setupRequired ? "auth.setupTitle" : "auth.loginTitle")}
-        </Typography>
-      </Stack>
       {signIn.isError && (
         <Alert severity="error">{errorMessage(signIn.error)}</Alert>
       )}

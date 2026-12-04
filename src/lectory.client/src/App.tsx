@@ -96,7 +96,7 @@ export default function App() {
   const { user, requestToken, setupRequired } = session.data;
   if (!user) {
     return (
-      <AccountLayout>
+      <AccountLayout session={session.data}>
         {notice}
         <SignInForm key={String(setupRequired)} session={session.data} />
       </AccountLayout>

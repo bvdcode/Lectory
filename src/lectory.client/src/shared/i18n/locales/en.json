@@ -39,6 +39,7 @@
   },
   "auth": {
     "setupTitle": "Create your admin account",
+    "brandedLoginTitle": "Sign in to {{appName}}",
     "loginTitle": "Sign in",
     "username": "Username",
     "password": "Password",

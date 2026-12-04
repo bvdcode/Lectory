@@ -39,6 +39,7 @@
   },
   "auth": {
     "setupTitle": "Создайте учётную запись администратора",
+    "brandedLoginTitle": "Вход в {{appName}}",
     "loginTitle": "Вход",
     "username": "Имя пользователя",
     "password": "Пароль",

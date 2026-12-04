@@ -39,6 +39,7 @@
   },
   "auth": {
     "setupTitle": "创建管理员账号",
+    "brandedLoginTitle": "登录 {{appName}}",
     "loginTitle": "登录",
     "username": "用户名",
     "password": "密码",

@@ -1,12 +1,24 @@
 import { Box, Container, Paper, Stack, Typography } from "@mui/material";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import type { SessionStatus } from "./accountsApi";
 import Brand from "../../shared/Brand";
 import logo from "../../shared/assets/lectory.svg";
 import { pageMaxWidth, pagePadding } from "../../shared/pageLayout";
 
-export default function AccountLayout({ children }: { children: ReactNode }) {
+export default function AccountLayout({
+  session,
+  children,
+}: {
+  session: SessionStatus;
+  children: ReactNode;
+}) {
   const { t } = useTranslation();
+  const compact =
+    !session.setupRequired &&
+    session.openIdEnabled &&
+    session.disablePasswordSignIn;
+  const compactPadding = { xs: 3, sm: 4 };
 
   return (
     <Container
@@ -27,69 +39,88 @@ export default function AccountLayout({ children }: { children: ReactNode }) {
           overflow: "hidden",
           borderRadius: { xs: 2, md: 2.5 },
           display: "flex",
-          minHeight: { md: 476 },
+          minHeight: compact ? undefined : { md: 476 },
+          maxWidth: compact ? 400 : undefined,
+          mx: "auto",
         }}
       >
-        <Stack
-          aria-hidden="true"
-          sx={{
-            display: { xs: "none", md: "flex" },
-            flexBasis: "43%",
-            flexShrink: 0,
-            alignItems: "center",
-            justifyContent: "center",
-            bgcolor: "brand.main",
-            color: "brand.contrastText",
-            position: "relative",
-            overflow: "hidden",
-          }}
-        >
-          <Box
+        {!compact && (
+          <Stack
+            aria-hidden="true"
             sx={{
-              width: "82%",
-              aspectRatio: 1,
-              borderRadius: "50%",
-              position: "absolute",
-              border: 1,
-              borderColor: "brand.ring",
-              boxShadow: (theme) =>
-                `0 0 0 34px ${theme.vars?.palette.brand.ring}, 0 0 0 68px ${theme.vars?.palette.brand.ring}`,
+              display: { xs: "none", md: "flex" },
+              flexBasis: "43%",
+              flexShrink: 0,
+              alignItems: "center",
+              justifyContent: "center",
+              bgcolor: "brand.main",
+              color: "brand.contrastText",
+              position: "relative",
+              overflow: "hidden",
             }}
-          />
-          <Stack sx={{ alignItems: "center", position: "relative", gap: 1 }}>
+          >
             <Box
-              component="img"
-              src={logo}
-              alt=""
               sx={{
-                width: 160,
-                height: 160,
+                width: "82%",
+                aspectRatio: 1,
+                borderRadius: "50%",
+                position: "absolute",
+                border: 1,
+                borderColor: "brand.ring",
+                boxShadow: (theme) =>
+                  `0 0 0 34px ${theme.vars?.palette.brand.ring}, 0 0 0 68px ${theme.vars?.palette.brand.ring}`,
               }}
             />
-            <Typography
-              sx={{
-                fontSize: 43,
-                fontWeight: 800,
-                letterSpacing: "-0.06em",
-                lineHeight: 1,
-              }}
-            >
-              {t("appName")}
-            </Typography>
+            <Stack sx={{ alignItems: "center", position: "relative", gap: 1 }}>
+              <Box
+                component="img"
+                src={logo}
+                alt=""
+                sx={{
+                  width: 160,
+                  height: 160,
+                }}
+              />
+              <Typography
+                sx={{
+                  fontSize: 43,
+                  fontWeight: 800,
+                  letterSpacing: "-0.06em",
+                  lineHeight: 1,
+                }}
+              >
+                {t("appName")}
+              </Typography>
+            </Stack>
           </Stack>
-        </Stack>
+        )}
         <Stack
           sx={{
             width: "100%",
             minWidth: 0,
             justifyContent: "center",
-            px: { xs: 3, sm: 5, md: 5.5 },
-            py: { xs: 4, sm: 6 },
+            px: compact ? compactPadding : { xs: 3, sm: 5, md: 5.5 },
+            py: compact ? compactPadding : { xs: 4, sm: 6 },
           }}
         >
-          <Box sx={{ display: { xs: "block", md: "none" }, mb: 3 }}>
-            <Brand />
-          </Box>
+          {compact ? (
+            <Box sx={{ mb: 3 }}>
+              <Brand
+                heading={t("auth.brandedLoginTitle", { appName: t("appName") })}
+              />
+            </Box>
+          ) : (
+            <>
+              <Box sx={{ display: { xs: "block", md: "none" }, mb: 3 }}>
+                <Brand />
+              </Box>
+              <Typography component="h1" variant="h4" sx={{ mb: 3 }}>
+                {t(
+                  session.setupRequired ? "auth.setupTitle" : "auth.loginTitle",
+                )}
+              </Typography>
+            </>
+          )}
           {children}
         </Stack>
       </Paper>

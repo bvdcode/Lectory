@@ -2,7 +2,7 @@ import { Box, Stack, Typography } from "@mui/material";
 import { useTranslation } from "react-i18next";
 import logo from "./assets/lectory.svg";
 
-export default function Brand() {
+export default function Brand({ heading }: { heading?: string }) {
   const { t } = useTranslation();
 
   return (
@@ -18,10 +18,10 @@ export default function Brand() {
         }}
       />
       <Typography
-        component="span"
+        component={heading ? "h1" : "span"}
         sx={{ fontSize: 22, fontWeight: 800, letterSpacing: "-0.055em" }}
       >
-        {t("appName")}
+        {heading ?? t("appName")}
       </Typography>
     </Stack>
   );

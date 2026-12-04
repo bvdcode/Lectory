@@ -39,6 +39,7 @@
   },
   "auth": {
     "setupTitle": "Buat akun administrator",
+    "brandedLoginTitle": "Masuk ke {{appName}}",
     "loginTitle": "Masuk",
     "username": "Nama pengguna",
     "password": "Kata sandi",

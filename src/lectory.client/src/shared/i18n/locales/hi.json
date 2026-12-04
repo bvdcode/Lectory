@@ -39,6 +39,7 @@
   },
   "auth": {
     "setupTitle": "व्यवस्थापक खाता बनाएँ",
+    "brandedLoginTitle": "{{appName}} में साइन इन करें",
     "loginTitle": "साइन इन करें",
     "username": "उपयोगकर्ता नाम",
     "password": "पासवर्ड",

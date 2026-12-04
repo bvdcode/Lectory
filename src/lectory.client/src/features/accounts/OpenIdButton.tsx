@@ -74,6 +74,11 @@ export default function OpenIdButton({
         type="submit"
         variant={variant}
         size={buttonSizes[action]}
+        sx={
+          action === "login" && variant === "contained"
+            ? { minHeight: 44 }
+            : undefined
+        }
         fullWidth
         startIcon={<KeyOutlined />}
         loading={redirecting}

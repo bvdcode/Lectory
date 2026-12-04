@@ -39,6 +39,7 @@
   },
   "auth": {
     "setupTitle": "প্রশাসক অ্যাকাউন্ট তৈরি করুন",
+    "brandedLoginTitle": "{{appName}}-এ সাইন ইন করুন",
     "loginTitle": "সাইন ইন করুন",
     "username": "ব্যবহারকারীর নাম",
     "password": "পাসওয়ার্ড",
