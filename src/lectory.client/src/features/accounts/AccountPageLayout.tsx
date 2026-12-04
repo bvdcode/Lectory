@@ -1,3 +1,4 @@
+import { useStudyLive } from "../library/useStudyLive";
 import { Box, Container, Stack } from "@mui/material";
 import type { ReactNode } from "react";
 import { pageMaxWidth, pagePadding } from "../../shared/pageLayout";
@@ -22,6 +23,7 @@ export default function AccountPageLayout({
   expanded?: boolean;
   children: ReactNode;
 }) {
+  useStudyLive(user.id);
   return (
     <Stack sx={{ position: "fixed", inset: 0 }}>
       <AccountHeader

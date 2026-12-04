@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Vadim Belov <https://belov.us>
 
 using Lectory.Server.Extensions;
+using Lectory.Server.Hubs;
 using Lectory.Server.Services;
 
 namespace Lectory.Server
@@ -15,6 +16,7 @@ namespace Lectory.Server
             builder.Services.AddControllersWithViews();
             builder.Services.AddHealthChecks();
             builder.Services.AddMediator();
+            builder.Services.AddSignalR();
             builder.Services.AddClientAddressForwarding();
             builder.Services.AddSingleton<MediaLibrary>();
             builder.Services.AddSingleton<CourseCoverStorage>();
@@ -28,6 +30,7 @@ namespace Lectory.Server
             app.UseRateLimiter();
             app.UseAuthorization();
             app.MapControllers();
+            app.MapHub<StudyHub>("/api/library/live", options => options.CloseOnAuthenticationExpiration = true);
             app.MapHealthChecks("/health");
             app.MapFallbackToFile("/library", "index.html");
             app.MapFallbackToFile("/library/categories/{id:guid}", "index.html");

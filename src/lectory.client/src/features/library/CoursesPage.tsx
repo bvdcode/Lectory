@@ -1,5 +1,5 @@
-import AddOutlined from "@mui/icons-material/AddOutlined";
-import { Button } from "@mui/material";
+import { coursePercent, useStudyProgress } from "./studyApi";
+import { Typography } from "@mui/material";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -22,6 +22,7 @@ import { coursePath } from "./libraryRoutes";
 
 export default function CoursesPage({ user, session }: AccountPage) {
   const { t } = useTranslation();
+  const progress = useStudyProgress(user.id);
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
   const [adding, setAdding] = useState(false);
@@ -45,27 +46,22 @@ export default function CoursesPage({ user, session }: AccountPage) {
   return (
     <LibrarySurface>
       <LibraryHeading
-        title={t("library.heading")}
-        actions={
-          <>
-            {categories.data.length > 0 && (
-              <LibrarySearch
-                label={t("library.searchCourses")}
-                value={query}
-                onChange={setQuery}
-              />
-            )}
-            {user.isAdmin && (
-              <Button
-                variant="contained"
-                startIcon={<AddOutlined />}
-                onClick={() => setAdding(true)}
-              >
-                {t("library.addCourse")}
-              </Button>
-            )}
-          </>
+        heading={
+          <Typography component="h1" variant="h4" sx={{ fontWeight: 700 }}>
+            {t("library.heading")}
+          </Typography>
         }
+        search={
+          categories.data.length > 0 && (
+            <LibrarySearch
+              label={t("library.searchCourses")}
+              value={query}
+              onChange={setQuery}
+            />
+          )
+        }
+        addLabel={t("library.addCourse")}
+        onAdd={user.isAdmin ? () => setAdding(true) : undefined}
       />
       {visible.length ? (
         <LibraryTiles>
@@ -75,6 +71,15 @@ export default function CoursesPage({ user, session }: AccountPage) {
               title={category.title}
               authorName={category.authorName}
               coverUrl={courseCoverUrl(category)}
+              percent={
+                progress.data
+                  ? coursePercent(
+                      progress.data,
+                      category.id,
+                      category.lessonCount,
+                    )
+                  : undefined
+              }
               detail={t("library.lessonCount", { count: category.lessonCount })}
               description={category.description}
               to={coursePath(category.id)}

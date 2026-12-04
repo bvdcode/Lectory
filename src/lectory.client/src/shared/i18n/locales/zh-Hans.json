@@ -168,5 +168,17 @@
     "invalidVideo": "请选择非空的 MP4、M4V、WebM 或 OGV 视频文件。",
     "pauseUpload": "暂停",
     "resumeUpload": "继续上传"
+  },
+  "study": {
+    "notStarted": "未开始",
+    "completed": "已完成 · {{percent}}",
+    "progress": "学习进度",
+    "lessons": "课程视频",
+    "notes": "我的笔记",
+    "addNote": "添加笔记",
+    "note": "笔记",
+    "editNote": "编辑笔记",
+    "deleteNote": "删除笔记",
+    "confirmDeleteNote": "确认删除"
   }
 }

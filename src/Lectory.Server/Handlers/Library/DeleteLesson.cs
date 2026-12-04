@@ -4,32 +4,41 @@
 using EasyExtensions.Mediator;
 using EasyExtensions.Mediator.Contracts;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
+using Lectory.Server.Models;
 
 namespace Lectory.Server.Handlers.Library
 {
-    internal record DeleteLesson(Guid Id) : IRequest<bool>;
+    internal record DeleteLesson(Guid Id) : IRequest<LibraryWriteStatus>;
 
-    internal class DeleteLessonHandler(LectoryDbContext db, ILogger<DeleteLessonHandler> logger) : IRequestHandler<DeleteLesson, bool>
+    internal class DeleteLessonHandler(LectoryDbContext db, ILogger<DeleteLessonHandler> logger) : IRequestHandler<DeleteLesson, LibraryWriteStatus>
     {
-        public async Task<bool> Handle(DeleteLesson request, CancellationToken ct)
+        public async Task<LibraryWriteStatus> Handle(DeleteLesson request, CancellationToken ct)
         {
-            Lesson? lesson = await db.Lessons.FindAsync([request.Id], ct);
-            if (lesson is null)
+            for (int attempt = 0; attempt < 3; attempt++)
             {
-                return false;
-            }
+                Lesson? lesson = await db.Lessons.FindAsync([request.Id], ct);
+                if (lesson is null)
+                {
+                    return LibraryWriteStatus.Missing;
+                }
 
-            db.Lessons.Remove(lesson);
-            try
-            {
-                await db.SaveChangesAsync(ct);
-                return true;
+                db.LessonPlaybacks.RemoveRange(await db.LessonPlaybacks.Where(p => p.LessonId == lesson.Id).ToArrayAsync(ct));
+                db.LessonNotes.RemoveRange(await db.LessonNotes.Where(n => n.LessonId == lesson.Id).ToArrayAsync(ct));
+                db.Lessons.Remove(lesson);
+                try
+                {
+                    await db.SaveChangesAsync(ct);
+                    return LibraryWriteStatus.Saved;
+                }
+                catch (DbUpdateException exception) when (exception is DbUpdateConcurrencyException ||
+                    exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.ForeignKeyViolation })
+                {
+                    logger.LogInformation(exception, "Lesson {LessonId} changed during removal", request.Id);
+                    db.ChangeTracker.Clear();
+                }
             }
-            catch (DbUpdateConcurrencyException)
-            {
-                logger.LogInformation("Lesson {LessonId} was already removed", request.Id);
-                return false;
-            }
+            return LibraryWriteStatus.Changed;
         }
     }
 }

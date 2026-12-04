@@ -43,6 +43,8 @@ Sign in as an administrator and choose **Add course**. Add a title, an optional 
 
 Videos upload in 8 MiB requests. Pause and resume in the form. After reloading the page, select the same file in the same browser to continue from the last saved byte. Course covers are stored under `/media/courses/<course-id>/covers`, and uploaded videos under `/media/courses/<course-id>/lessons/<upload-id>`. Existing catalog entries keep their original paths. Deleting a lesson removes its catalog entry and keeps its media file.
 
+Each account has its own viewing history and timestamped lesson notes. Lectory remembers the playback position and counts distinct watched intervals. Watching 90% completes a lesson. Course progress averages all its lessons, including partial views. Signed-in devices receive live progress updates.
+
 Supported file types are MP4, M4V, WebM and OGV. Playback requires a browser that supports the video's codecs. Back up the PostgreSQL database and the media directory to preserve your library.
 
 ## OpenID Connect

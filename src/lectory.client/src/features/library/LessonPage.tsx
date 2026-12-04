@@ -1,155 +1,147 @@
-import DeleteOutlined from "@mui/icons-material/DeleteOutlined";
 import EditOutlined from "@mui/icons-material/EditOutlined";
-import { Alert, Box, Button, Stack, Typography } from "@mui/material";
+import { Box, IconButton, Stack, Tooltip, Typography } from "@mui/material";
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router-dom";
 import type { AccountPage } from "../accounts/AccountPageLayout";
 import DeleteLibraryItemDialog from "./DeleteLibraryItemDialog";
 import LibraryBreadcrumbs from "./LibraryBreadcrumbs";
 import LessonEditor from "./LessonEditor";
-import LibrarySurface, {
-  LibraryHeading,
-  LibraryLoading,
-} from "./LibrarySurface";
-import { libraryQueryKey, readLesson, videoUrl } from "./libraryApi";
+import LibrarySurface, { LibraryLoading } from "./LibrarySurface";
+import { libraryQueryKey, readLesson } from "./libraryApi";
 import { coursePath } from "./libraryRoutes";
+import { playbackKey, readPlayback, useStudyProgress } from "./studyApi";
+import LessonPlayer from "./LessonPlayer";
+import LessonNotes from "./LessonNotes";
+import StudyStatus from "./StudyStatus";
 
 export default function LessonPage(account: AccountPage) {
   const { id = "" } = useParams();
   return <LessonViewer key={id} {...account} id={id} />;
 }
-
-function LessonViewer({ id, session, user }: AccountPage & { id: string }) {
+function LessonViewer({ id, user, session }: AccountPage & { id: string }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const [dialog, setDialog] = useState<"edit" | "delete" | null>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const [editing, setEditing] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const entry = useQuery({
     queryKey: libraryQueryKey(user.id, "lesson", id),
     queryFn: ({ signal }) => readLesson(id, signal),
     retry: false,
   });
-  if (!entry.data) {
+  const lesson = entry.data;
+  const snapshot = useQuery({
+    queryKey: playbackKey(user.id, lesson?.id ?? id),
+    queryFn: ({ signal }) => readPlayback(id, signal),
+    enabled: !!lesson,
+  });
+  const progress = useStudyProgress(user.id);
+  if (!lesson || !snapshot.data) {
     return (
-      <LibraryLoading error={entry.error} retry={() => void entry.refetch()} />
+      <LibraryLoading
+        error={entry.error ?? snapshot.error ?? undefined}
+        retry={() => {
+          void entry.refetch();
+          void snapshot.refetch();
+        }}
+      />
     );
   }
-
-  const lesson = entry.data;
-  const close = () => setDialog(null);
-  const credentials = { userId: user.id, requestToken: session.requestToken };
-
+  const state = snapshot.data;
   return (
     <LibrarySurface>
       <LibraryBreadcrumbs
         current={lesson.title}
         category={{ id: lesson.categoryId, title: lesson.categoryTitle }}
       />
-      <LibraryHeading
-        title={lesson.title}
-        actions={
-          user.isAdmin && dialog !== "edit" && (
-            <>
-              <Button
-                variant="outlined"
-                startIcon={<EditOutlined />}
-                onClick={() => setDialog("edit")}
-              >
-                {t("library.edit")}
-              </Button>
-              <Button
-                color="error"
-                startIcon={<DeleteOutlined />}
-                onClick={() => setDialog("delete")}
-              >
-                {t("library.delete")}
-              </Button>
-            </>
-          )
-        }
-      />
-      {dialog !== "edit" && (
-        <Stack spacing={2} sx={{ width: "100%" }}>
-          <VideoPlayer
-            key={lesson.videoPath ?? lesson.id}
-            id={lesson.id}
-            title={lesson.title}
+      <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
+        <Stack sx={{ minWidth: 0, flex: 1 }} spacing={0.25}>
+          <Typography
+            component="h1"
+            variant="h4"
+            sx={{ fontWeight: 700, overflowWrap: "anywhere" }}
+          >
+            <bdi>{lesson.title}</bdi>
+          </Typography>
+          <StudyStatus
+            percent={Math.max(
+              state.percent,
+              progress.data?.find((x) => x.lessonId === lesson.id)?.percent ??
+                0,
+            )}
           />
-          {lesson.description && (
-            <Typography
-              color="text.secondary"
-              sx={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}
-            >
-              {lesson.description}
-            </Typography>
-          )}
         </Stack>
-      )}
-      {dialog === "edit" && (
+        {user.isAdmin && !editing && (
+          <Tooltip title={t("library.editLesson")}>
+            <IconButton
+              aria-label={t("library.editLesson")}
+              onClick={() => setEditing(true)}
+            >
+              <EditOutlined fontSize="small" />
+            </IconButton>
+          </Tooltip>
+        )}
+      </Stack>
+      {editing ? (
         <LessonEditor
           userId={user.id}
           token={session.requestToken}
           courseId={lesson.categoryId}
           lesson={lesson}
-          onClose={close}
-          onSaved={close}
+          onClose={() => setEditing(false)}
+          onSaved={() => setEditing(false)}
+          onDelete={() => setDeleting(true)}
         />
+      ) : (
+        <Box
+          sx={{
+            display: "grid",
+            gridTemplateColumns: {
+              xs: "minmax(0,1fr)",
+              md: "minmax(0,2.15fr) minmax(0,1fr)",
+            },
+            alignItems: "start",
+            gap: { xs: 2, md: 3 },
+          }}
+        >
+          <Stack spacing={1.5}>
+            <LessonPlayer
+              key={state.videoKey}
+              lesson={lesson}
+              user={user.id}
+              token={session.requestToken}
+              initial={state}
+              videoRef={videoRef}
+            />
+            {lesson.description && (
+              <Typography
+                color="text.secondary"
+                sx={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}
+              >
+                {lesson.description}
+              </Typography>
+            )}
+          </Stack>
+          <LessonNotes
+            user={user.id}
+            lesson={lesson.id}
+            token={session.requestToken}
+            videoRef={videoRef}
+          />
+        </Box>
       )}
-      {dialog === "delete" && (
+      {deleting && (
         <DeleteLibraryItemDialog
-          {...credentials}
+          userId={user.id}
+          requestToken={session.requestToken}
           item={lesson}
           collection="lessons"
-          onClose={close}
+          onClose={() => setDeleting(false)}
           onDeleted={() => void navigate(coursePath(lesson.categoryId))}
         />
       )}
     </LibrarySurface>
-  );
-}
-
-function VideoPlayer({ id, title }: { id: string; title: string }) {
-  const { t } = useTranslation();
-  const [hasError, setHasError] = useState(false);
-  const [attempt, setAttempt] = useState(0);
-  return (
-    <>
-      <Box
-        key={attempt}
-        component="video"
-        src={videoUrl(id)}
-        controls
-        playsInline
-        preload="metadata"
-        aria-label={title}
-        onError={() => setHasError(true)}
-        sx={{
-          display: "block",
-          width: "100%",
-          aspectRatio: "16 / 9",
-          bgcolor: "brand.video",
-          borderRadius: 2,
-        }}
-      />
-      {hasError && (
-        <Alert
-          severity="error"
-          action={
-            <Button
-              color="inherit"
-              onClick={() => {
-                setHasError(false);
-                setAttempt((value) => value + 1);
-              }}
-            >
-              {t("common.retry")}
-            </Button>
-          }
-        >
-          {t("library.videoError")}
-        </Alert>
-      )}
-    </>
   );
 }

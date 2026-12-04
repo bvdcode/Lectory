@@ -168,5 +168,17 @@
     "invalidVideo": "Choisissez une vidéo MP4, M4V, WebM ou OGV non vide.",
     "pauseUpload": "Mettre en pause",
     "resumeUpload": "Reprendre l’importation"
+  },
+  "study": {
+    "notStarted": "À commencer",
+    "completed": "Terminé · {{percent}}",
+    "progress": "Progression",
+    "lessons": "Leçons",
+    "notes": "Mes notes",
+    "addNote": "Ajouter une note",
+    "note": "Note",
+    "editNote": "Modifier la note",
+    "deleteNote": "Supprimer la note",
+    "confirmDeleteNote": "Confirmer la suppression"
   }
 }

@@ -168,5 +168,17 @@
     "invalidVideo": "খালি নয় এমন MP4, M4V, WebM বা OGV ভিডিও বাছুন।",
     "pauseUpload": "বিরতি",
     "resumeUpload": "আপলোড চালিয়ে যান"
+  },
+  "study": {
+    "notStarted": "শুরু হয়নি",
+    "completed": "সম্পন্ন · {{percent}}",
+    "progress": "অগ্রগতি",
+    "lessons": "পাঠ",
+    "notes": "আমার নোট",
+    "addNote": "নোট যোগ করুন",
+    "note": "নোট",
+    "editNote": "নোট সম্পাদনা",
+    "deleteNote": "নোট মুছুন",
+    "confirmDeleteNote": "মুছে ফেলা নিশ্চিত করুন"
   }
 }

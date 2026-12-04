@@ -4,22 +4,17 @@ import {
   Box,
   Button,
   LinearProgress,
-  MenuItem,
+  Divider,
   Paper,
   Stack,
   TextField,
   Typography,
 } from "@mui/material";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { apiErrorMessage } from "../../shared/apiErrorMessage";
-import {
-  libraryQueryKey,
-  readCourses,
-  saveItem,
-  type Lesson,
-} from "./libraryApi";
+import { libraryQueryKey, saveItem, type Lesson } from "./libraryApi";
 import { uploadLesson, validVideo, videoAccept } from "./uploadLesson";
 
 type Props = {
@@ -30,6 +25,7 @@ type Props = {
   initialFile?: File;
   onClose: () => void;
   onSaved: (id: string) => void;
+  onDelete?: () => void;
 };
 
 function fileTitle(file?: File) {
@@ -50,24 +46,19 @@ export default function LessonEditor({
   initialFile,
   onClose,
   onSaved,
+  onDelete,
 }: Props) {
   const { t, i18n } = useTranslation();
   const queryClient = useQueryClient();
   const [file, setFile] = useState(initialFile);
   const [title, setTitle] = useState(lesson?.title ?? fileTitle(initialFile));
   const [description, setDescription] = useState(lesson?.description ?? "");
-  const [destination, setDestination] = useState(courseId);
   const [error, setError] = useState("");
   const [offset, setOffset] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [paused, setPaused] = useState(false);
   const controller = useRef<AbortController | null>(null);
   const input = useRef<HTMLInputElement>(null);
-  const courses = useQuery({
-    queryKey: libraryQueryKey(userId, "categories"),
-    queryFn: ({ signal }) => readCourses(signal),
-    enabled: Boolean(lesson),
-  });
   useEffect(() => () => controller.current?.abort(), []);
 
   function select(next?: File) {
@@ -104,7 +95,7 @@ export default function LessonEditor({
           file,
           title,
           description,
-          courseId: destination,
+          courseId,
           userId,
           token,
           lessonId: lesson?.id,
@@ -119,7 +110,7 @@ export default function LessonEditor({
           {
             title: title.trim(),
             description: description.trim(),
-            categoryId: destination,
+            categoryId: courseId,
             videoPath: lesson.videoPath,
           },
           lesson.id,
@@ -210,21 +201,6 @@ export default function LessonEditor({
           onChange={(event) => setDescription(event.target.value)}
           slotProps={{ htmlInput: { maxLength: 2000 } }}
         />
-        {lesson && courses.data && courses.data.length > 1 && (
-          <TextField
-            select
-            label={t("library.course")}
-            value={destination}
-            onChange={(event) => setDestination(event.target.value)}
-            disabled={busy}
-          >
-            {courses.data.map((course) => (
-              <MenuItem key={course.id} value={course.id}>
-                {course.title}
-              </MenuItem>
-            ))}
-          </TextField>
-        )}
         {error && <Alert severity="error">{error}</Alert>}
         {offset !== null && file && (
           <Stack direction="row" spacing={2} sx={{ alignItems: "center" }}>
@@ -266,6 +242,20 @@ export default function LessonEditor({
             </Button>
           )}
         </Stack>
+        {onDelete && (
+          <>
+            <Divider />
+            <Button
+              size="small"
+              color="error"
+              sx={{ alignSelf: "flex-start" }}
+              disabled={busy}
+              onClick={onDelete}
+            >
+              {t("library.delete")}
+            </Button>
+          </>
+        )}
       </Stack>
     </Paper>
   );

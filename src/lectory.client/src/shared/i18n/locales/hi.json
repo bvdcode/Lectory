@@ -168,5 +168,17 @@
     "invalidVideo": "MP4, M4V, WebM या OGV की कोई गैर-रिक्त वीडियो फ़ाइल चुनें।",
     "pauseUpload": "रोकें",
     "resumeUpload": "अपलोड जारी रखें"
+  },
+  "study": {
+    "notStarted": "शुरू नहीं हुआ",
+    "completed": "पूरा हुआ · {{percent}}",
+    "progress": "प्रगति",
+    "lessons": "पाठ",
+    "notes": "मेरे नोट्स",
+    "addNote": "नोट जोड़ें",
+    "note": "नोट",
+    "editNote": "नोट संपादित करें",
+    "deleteNote": "नोट हटाएँ",
+    "confirmDeleteNote": "हटाने की पुष्टि करें"
   }
 }

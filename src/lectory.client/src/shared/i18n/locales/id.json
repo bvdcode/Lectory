@@ -168,5 +168,17 @@
     "invalidVideo": "Pilih video MP4, M4V, WebM, atau OGV yang tidak kosong.",
     "pauseUpload": "Jeda",
     "resumeUpload": "Lanjutkan unggahan"
+  },
+  "study": {
+    "notStarted": "Belum dimulai",
+    "completed": "Selesai · {{percent}}",
+    "progress": "Kemajuan",
+    "lessons": "Pelajaran",
+    "notes": "Catatan saya",
+    "addNote": "Tambah catatan",
+    "note": "Catatan",
+    "editNote": "Edit catatan",
+    "deleteNote": "Hapus catatan",
+    "confirmDeleteNote": "Konfirmasi penghapusan"
   }
 }

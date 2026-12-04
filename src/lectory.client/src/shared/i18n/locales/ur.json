@@ -168,5 +168,17 @@
     "invalidVideo": "MP4، M4V، WebM یا OGV فارمیٹ کی غیر خالی ویڈیو منتخب کریں۔",
     "pauseUpload": "وقفہ دیں",
     "resumeUpload": "اپ لوڈ جاری رکھیں"
+  },
+  "study": {
+    "notStarted": "شروع نہیں ہوا",
+    "completed": "مکمل · {{percent}}",
+    "progress": "پیش رفت",
+    "lessons": "اسباق",
+    "notes": "میرے نوٹس",
+    "addNote": "نوٹ شامل کریں",
+    "note": "نوٹ",
+    "editNote": "نوٹ میں ترمیم کریں",
+    "deleteNote": "نوٹ حذف کریں",
+    "confirmDeleteNote": "حذف کرنے کی تصدیق کریں"
   }
 }

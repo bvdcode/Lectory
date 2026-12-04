@@ -1,6 +1,7 @@
 import {
   Alert,
   Button,
+  Divider,
   Dialog,
   DialogActions,
   DialogContent,
@@ -24,12 +25,14 @@ import {
 export default function CourseEditor({
   course,
   onClose,
+  onDelete,
   onSaved,
   userId,
   requestToken,
 }: {
   course?: Course;
   onClose: () => void;
+  onDelete?: () => void;
   onSaved: (id: string) => void;
   userId: string;
   requestToken: string;
@@ -119,6 +122,20 @@ export default function CourseEditor({
               setCover={setCover}
               busy={save.isPending}
             />
+            {onDelete && (
+              <>
+                <Divider />
+                <Button
+                  sx={{ alignSelf: "flex-start" }}
+                  size="small"
+                  color="error"
+                  disabled={save.isPending}
+                  onClick={onDelete}
+                >
+                  {t("library.delete")}
+                </Button>
+              </>
+            )}
           </Stack>
         </DialogContent>
         <DialogActions>

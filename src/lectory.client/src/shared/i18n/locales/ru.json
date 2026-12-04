@@ -168,5 +168,17 @@
     "invalidVideo": "Выберите непустой видеофайл MP4, M4V, WebM или OGV.",
     "pauseUpload": "Приостановить",
     "resumeUpload": "Продолжить загрузку"
+  },
+  "study": {
+    "notStarted": "Не начат",
+    "completed": "Пройдено · {{percent}}",
+    "progress": "Прогресс",
+    "lessons": "Уроки",
+    "notes": "Мои заметки",
+    "addNote": "Добавить заметку",
+    "note": "Заметка",
+    "editNote": "Редактировать заметку",
+    "deleteNote": "Удалить заметку",
+    "confirmDeleteNote": "Подтвердить удаление"
   }
 }

@@ -1,14 +1,12 @@
-import DeleteOutlined from "@mui/icons-material/DeleteOutlined";
+import StudyStatus from "./StudyStatus";
+import { useStudyProgress, coursePercent } from "./studyApi";
 import EditOutlined from "@mui/icons-material/EditOutlined";
-import MoreHoriz from "@mui/icons-material/MoreHoriz";
 import SchoolOutlined from "@mui/icons-material/SchoolOutlined";
 import {
   Box,
   Divider,
   IconButton,
-  ListItemIcon,
-  Menu,
-  MenuItem,
+  Tooltip,
   Stack,
   Typography,
 } from "@mui/material";
@@ -33,7 +31,7 @@ export default function CoursePage(account: AccountPage) {
 function CourseShelf({ id, user, session }: AccountPage & { id: string }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+  const progress = useStudyProgress(user.id);
   const [dialog, setDialog] = useState<"edit" | "delete" | null>(null);
   const shelf = useQuery({
     queryKey: libraryQueryKey(user.id, "category", id),
@@ -64,7 +62,7 @@ function CourseShelf({ id, user, session }: AccountPage & { id: string }) {
               alt=""
               src={cover}
               sx={{
-                width: { xs: 72, sm: 128 },
+                width: { xs: 64, sm: 104 },
                 aspectRatio: "4 / 3",
                 objectFit: "cover",
                 borderRadius: 1.5,
@@ -77,7 +75,7 @@ function CourseShelf({ id, user, session }: AccountPage & { id: string }) {
               component="h1"
               variant="h3"
               sx={{
-                fontSize: { xs: "1.75rem", sm: "2.45rem" },
+                fontSize: { xs: "1.5rem", sm: "2rem" },
                 overflowWrap: "anywhere",
               }}
             >
@@ -95,16 +93,25 @@ function CourseShelf({ id, user, session }: AccountPage & { id: string }) {
                 </Typography>
               </Stack>
             )}
+            {progress.data && (
+              <StudyStatus
+                percent={coursePercent(
+                  progress.data,
+                  category.id,
+                  lessons.length,
+                )}
+              />
+            )}
           </Stack>
           {user.isAdmin && (
-            <IconButton
-              aria-label={t("library.courseActions")}
-              aria-haspopup="menu"
-              aria-expanded={Boolean(anchor)}
-              onClick={(event) => setAnchor(event.currentTarget)}
-            >
-              <MoreHoriz />
-            </IconButton>
+            <Tooltip title={t("library.editCourse")}>
+              <IconButton
+                aria-label={t("library.editCourse")}
+                onClick={() => setDialog("edit")}
+              >
+                <EditOutlined fontSize="small" />
+              </IconButton>
+            </Tooltip>
           )}
         </Stack>
         {category.description && (
@@ -120,43 +127,17 @@ function CourseShelf({ id, user, session }: AccountPage & { id: string }) {
       <CourseLessons
         courseId={id}
         lessons={lessons}
+        progress={progress.data}
         user={user}
         session={session}
       />
-      <Menu
-        open={Boolean(anchor)}
-        anchorEl={anchor}
-        onClose={() => setAnchor(null)}
-      >
-        <MenuItem
-          onClick={() => {
-            setAnchor(null);
-            setDialog("edit");
-          }}
-        >
-          <ListItemIcon>
-            <EditOutlined fontSize="small" />
-          </ListItemIcon>
-          {t("library.editCourse")}
-        </MenuItem>
-        {lessons.length === 0 && (
-          <MenuItem
-            onClick={() => {
-              setAnchor(null);
-              setDialog("delete");
-            }}
-          >
-            <ListItemIcon>
-              <DeleteOutlined fontSize="small" />
-            </ListItemIcon>
-            {t("library.delete")}
-          </MenuItem>
-        )}
-      </Menu>
       {dialog === "edit" && (
         <CourseEditor
           {...credentials}
           course={category}
+          onDelete={
+            lessons.length === 0 ? () => setDialog("delete") : undefined
+          }
           onClose={close}
           onSaved={close}
         />

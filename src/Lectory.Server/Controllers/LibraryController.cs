@@ -90,7 +90,7 @@ namespace Lectory.Server.Controllers
         [Authorize(Roles = Session.AdminRole)]
         [HttpDelete("lessons/{id:guid}")]
         public async Task<IActionResult> DeleteLessonAsync(Guid id, CancellationToken ct)
-            => await mediator.Send(new DeleteLesson(id), ct) ? NoContent() : NotFound();
+            => WriteResult(new(await mediator.Send(new DeleteLesson(id), ct)));
 
         private IActionResult WriteResult(LibraryWriteResult result) => result.Status switch
         {

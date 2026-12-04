@@ -1,3 +1,4 @@
+import StudyStatus from "./StudyStatus";
 import AutoStoriesOutlined from "@mui/icons-material/AutoStoriesOutlined";
 import SchoolOutlined from "@mui/icons-material/SchoolOutlined";
 import SearchOutlined from "@mui/icons-material/SearchOutlined";
@@ -35,6 +36,7 @@ export function LibraryTile({
   title,
   description,
   detail,
+  percent,
   authorName,
   coverUrl,
 }: {
@@ -42,6 +44,7 @@ export function LibraryTile({
   title: string;
   description: string | null;
   detail?: string;
+  percent?: number;
   authorName?: string | null;
   coverUrl?: string;
 }) {
@@ -156,7 +159,13 @@ export function LibraryTile({
               </Typography>
             </Stack>
           )}
-          <Typography variant="body2">{detail}</Typography>
+          <Stack
+            spacing={0.25}
+            sx={{ alignItems: "flex-end", marginInlineStart: "auto" }}
+          >
+            {percent !== undefined && <StudyStatus percent={percent} />}
+            <Typography variant="caption">{detail}</Typography>
+          </Stack>
         </Stack>
       </CardActionArea>
     </Card>

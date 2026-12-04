@@ -168,5 +168,17 @@
     "invalidVideo": "اختر ملف فيديو غير فارغ بصيغة MP4 أو M4V أو WebM أو OGV.",
     "pauseUpload": "إيقاف مؤقت",
     "resumeUpload": "استئناف الرفع"
+  },
+  "study": {
+    "notStarted": "لم يبدأ",
+    "completed": "مكتمل · {{percent}}",
+    "progress": "التقدم",
+    "lessons": "الدروس",
+    "notes": "ملاحظاتي",
+    "addNote": "إضافة ملاحظة",
+    "note": "ملاحظة",
+    "editNote": "تعديل الملاحظة",
+    "deleteNote": "حذف الملاحظة",
+    "confirmDeleteNote": "تأكيد الحذف"
   }
 }

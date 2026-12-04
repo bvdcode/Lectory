@@ -1,9 +1,12 @@
+import AddOutlined from "@mui/icons-material/AddOutlined";
 import VideoLibraryOutlined from "@mui/icons-material/VideoLibraryOutlined";
 import {
   Alert,
   Box,
   Button,
   Container,
+  IconButton,
+  Tooltip,
   Paper,
   Stack,
   Typography,
@@ -27,52 +30,45 @@ export default function LibrarySurface({ children }: { children: ReactNode }) {
 }
 
 export function LibraryHeading({
-  title,
-  description,
-  actions,
+  heading,
+  search,
+  addLabel,
+  onAdd,
 }: {
-  title: string;
-  description?: string | null;
-  actions?: ReactNode;
+  heading: ReactNode;
+  search?: ReactNode;
+  addLabel: string;
+  onAdd?: () => void;
 }) {
   return (
     <Stack
-      direction={{ xs: "column", md: "row" }}
-      sx={{
-        justifyContent: "space-between",
-        alignItems: { xs: "stretch", md: "flex-start" },
-        gap: 2,
-      }}
+      direction="row"
+      useFlexGap
+      spacing={1}
+      sx={{ alignItems: "center", flexWrap: "wrap" }}
     >
-      <Stack spacing={0.75} sx={{ minWidth: 0 }}>
-        <Typography
-          component="h1"
-          variant="h3"
-          sx={{
-            fontSize: { xs: "2rem", sm: "2.45rem" },
-            overflowWrap: "anywhere",
-          }}
+      <Box sx={{ minWidth: 0, flex: "1 1 0" }}>{heading}</Box>
+      {search && (
+        <Box
+          sx={{ width: { xs: "100%", sm: "auto" }, order: { xs: 2, sm: 0 } }}
         >
-          <bdi>{title}</bdi>
-        </Typography>
-        {description && (
-          <Typography
-            color="text.secondary"
-            sx={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}
+          {search}
+        </Box>
+      )}
+      {onAdd && (
+        <Tooltip title={addLabel}>
+          <IconButton
+            aria-label={addLabel}
+            onClick={onAdd}
+            sx={{
+              bgcolor: "primary.main",
+              color: "primary.contrastText",
+              "&:hover": { bgcolor: "primary.dark" },
+            }}
           >
-            {description}
-          </Typography>
-        )}
-      </Stack>
-      {actions && (
-        <Stack
-          direction="row"
-          useFlexGap
-          spacing={1}
-          sx={{ flexWrap: "wrap", flexShrink: 0, pt: { md: 0.5 } }}
-        >
-          {actions}
-        </Stack>
+            <AddOutlined />
+          </IconButton>
+        </Tooltip>
       )}
     </Stack>
   );

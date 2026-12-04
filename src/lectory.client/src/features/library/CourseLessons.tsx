@@ -1,3 +1,6 @@
+import { LibraryHeading } from "./LibrarySurface";
+import StudyStatus from "./StudyStatus";
+import type { LessonProgress } from "./studyApi";
 import AddOutlined from "@mui/icons-material/AddOutlined";
 import FileUploadOutlined from "@mui/icons-material/FileUploadOutlined";
 import PlayCircleOutlined from "@mui/icons-material/PlayCircleOutlined";
@@ -27,11 +30,13 @@ import { validVideo, videoAccept } from "./uploadLesson";
 export default function CourseLessons({
   courseId,
   lessons,
+  progress,
   user,
   session,
 }: Pick<AccountPage, "user" | "session"> & {
   courseId: string;
   lessons: Lesson[];
+  progress?: LessonProgress[];
 }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -91,35 +96,40 @@ export default function CourseLessons({
           : undefined
       }
     >
-      <Stack
-        direction={{ xs: "column", sm: "row" }}
-        spacing={1.5}
-        sx={{ alignItems: { sm: "center" }, justifyContent: "space-between" }}
-      >
-        <Typography component="h2" variant="h5">
-          {t("library.lessonCount", { count: lessons.length })}
-        </Typography>
-        {lessons.length > 0 && !file && (
-          <Stack direction={{ xs: "column", sm: "row" }} spacing={1}>
-            {lessons.length > 1 && (
-              <LibrarySearch
-                label={t("library.searchLessons")}
-                value={query}
-                onChange={setQuery}
-              />
-            )}
-            {user.isAdmin && (
-              <Button
-                variant="contained"
-                startIcon={<AddOutlined />}
-                onClick={() => input.current?.click()}
-              >
-                {t("library.addLesson")}
-              </Button>
-            )}
-          </Stack>
-        )}
-      </Stack>
+      <LibraryHeading
+        heading={
+          <Typography
+            component="h2"
+            variant="subtitle1"
+            sx={{ fontWeight: 700 }}
+          >
+            {t("study.lessons")}{" "}
+            <Typography
+              component="span"
+              variant="caption"
+              color="text.secondary"
+            >
+              {lessons.length}
+            </Typography>
+          </Typography>
+        }
+        search={
+          lessons.length > 1 &&
+          !file && (
+            <LibrarySearch
+              label={t("library.searchLessons")}
+              value={query}
+              onChange={setQuery}
+            />
+          )
+        }
+        addLabel={t("library.addLesson")}
+        onAdd={
+          user.isAdmin && lessons.length > 0 && !file
+            ? () => input.current?.click()
+            : undefined
+        }
+      />
       {user.isAdmin && (
         <input
           type="file"
@@ -201,6 +211,14 @@ export default function CourseLessons({
                       sx={{ overflowWrap: "anywhere" }}
                       slotProps={{ secondary: { noWrap: true } }}
                     />
+                    {progress && (
+                      <StudyStatus
+                        percent={
+                          progress.find((p) => p.lessonId === lesson.id)
+                            ?.percent ?? 0
+                        }
+                      />
+                    )}
                   </ListItemButton>
                 </Box>
               ))}
