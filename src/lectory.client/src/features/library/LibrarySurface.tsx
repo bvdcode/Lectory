@@ -1,14 +1,19 @@
+import ArrowUpwardRounded from "@mui/icons-material/ArrowUpwardRounded";
 import VideoLibraryOutlined from "@mui/icons-material/VideoLibraryOutlined";
 import {
   Alert,
   Box,
   Button,
   Container,
+  Fab,
+  Fade,
   Paper,
   Stack,
+  Tooltip,
+  useMediaQuery,
   Typography,
 } from "@mui/material";
-import type { ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useLocation, useNavigationType } from "react-router-dom";
 import { apiErrorMessage } from "../../shared/apiErrorMessage";
@@ -19,11 +24,19 @@ import { libraryPath } from "./libraryRoutes";
 export default function LibrarySurface({
   children,
   hasFloatingAction = false,
+  showScrollTop = false,
 }: {
   children: ReactNode;
   hasFloatingAction?: boolean;
+  showScrollTop?: boolean;
 }) {
+  const { t } = useTranslation();
   const { pathname } = useLocation();
+  const surface = useRef<HTMLDivElement>(null);
+  const [scrolled, setScrolled] = useState(false);
+  const reducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
+  const backToTop = t("common.backToTop");
+  const showButton = showScrollTop && scrolled;
   const navigation = useNavigationType();
   const movement =
     navigation === "POP"
@@ -32,22 +45,63 @@ export default function LibrarySurface({
         ? "library-lesson"
         : "library-enter";
   return (
-    <Box
-      key={pathname}
-      className={movement}
-      sx={(theme) => ({ ...pageScrollSurface(theme), flex: 1 })}
-    >
-      <Container
-        maxWidth="lg"
-        sx={{
-          px: pagePadding,
-          py: { xs: 2, sm: 3 },
-          pb: hasFloatingAction ? 10 : undefined,
-        }}
+    <>
+      <Box
+        key={pathname}
+        ref={surface}
+        className={movement}
+        tabIndex={showScrollTop ? -1 : undefined}
+        onScroll={
+          showScrollTop
+            ? ({ currentTarget }) =>
+                setScrolled(
+                  currentTarget.scrollTop >= currentTarget.clientHeight / 2,
+                )
+            : undefined
+        }
+        sx={(theme) => ({ ...pageScrollSurface(theme), flex: 1 })}
       >
-        <Stack spacing={{ xs: 2, md: 2.5 }}>{children}</Stack>
-      </Container>
-    </Box>
+        <Container
+          maxWidth="lg"
+          sx={{
+            px: pagePadding,
+            pt: { xs: 2, sm: 3 },
+            pb: hasFloatingAction || showScrollTop ? 10 : { xs: 2, sm: 3 },
+          }}
+        >
+          <Stack spacing={{ xs: 2, md: 2.5 }}>{children}</Stack>
+        </Container>
+      </Box>
+      <Fade
+        in={showButton}
+        timeout={reducedMotion ? 0 : undefined}
+        mountOnEnter
+        unmountOnExit
+      >
+        <Tooltip title={backToTop}>
+          <Fab
+            size="small"
+            color="primary"
+            aria-label={backToTop}
+            onClick={() => {
+              surface.current?.focus({ preventScroll: true });
+              surface.current?.scrollTo({
+                top: 0,
+                behavior: reducedMotion ? "instant" : "smooth",
+              });
+            }}
+            sx={(theme) => ({
+              position: "fixed",
+              insetInlineEnd: { xs: theme.spacing(2), sm: theme.spacing(3) },
+              bottom: `calc(env(safe-area-inset-bottom) + ${theme.spacing(2)})`,
+              zIndex: 2,
+            })}
+          >
+            <ArrowUpwardRounded fontSize="small" />
+          </Fab>
+        </Tooltip>
+      </Fade>
+    </>
   );
 }
 

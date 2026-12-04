@@ -42,7 +42,7 @@ function CourseShelf({ id, user, session }: AccountPage & { id: string }) {
   const credentials = { userId: user.id, requestToken: session.requestToken };
   const close = () => setDialog(null);
   return (
-    <LibrarySurface>
+    <LibrarySurface showScrollTop>
       <LibraryBreadcrumbs current={category.title} />
       <Stack spacing={1.5}>
         <Stack
