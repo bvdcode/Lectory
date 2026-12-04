@@ -9,6 +9,7 @@ using Lectory.Server.Models.Dto;
 using Lectory.Server.Models.Requests;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.ComponentModel.DataAnnotations;
 
 namespace Lectory.Server.Controllers
 {
@@ -19,6 +20,11 @@ namespace Lectory.Server.Controllers
     [Route("api/library")]
     public class LibraryController(IMediator mediator) : ControllerBase
     {
+        [HttpGet("search")]
+        public Task<LibrarySearchHitDto[]> SearchAsync(
+            [FromQuery, MaxLength(SearchLibraryHandler.MaxQueryLength)] string? q, CancellationToken ct)
+            => mediator.Send(new SearchLibrary(Session.GetUserId(User)!.Value, q), ct);
+
         [HttpGet("categories")]
         public Task<CourseDto[]> ReadCoursesAsync(CancellationToken ct)
             => mediator.Send(new ReadCourses(), ct);

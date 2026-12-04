@@ -82,6 +82,21 @@ export const readLesson = (id: string, signal: AbortSignal) =>
 export const readVideoInfo = (id: string, signal: AbortSignal) =>
   read<VideoInfo>(`lessons/${id}/video-info`, signal);
 
+export type LibrarySearchHit = {
+  courseId: string;
+  lessonId: string | null;
+  noteId: string | null;
+  title: string;
+  context: string | null;
+  match: string | null;
+};
+
+export const searchLibrary = (query: string, signal: AbortSignal) =>
+  read<LibrarySearchHit[]>(
+    `search?${new URLSearchParams({ q: query })}`,
+    signal,
+  );
+
 export const readAuthorNames = (signal: AbortSignal) =>
   read<string[]>("authors", signal);
 
@@ -111,16 +126,3 @@ export const deleteItem = (
   id: string,
   token: string,
 ) => changeAccount(`${api}/${collection}/${id}`, token, "DELETE");
-
-export function matchesSearch(
-  item: {
-    title: string;
-    description: string | null;
-    authorName?: string | null;
-  },
-  filter: string,
-) {
-  return [item.title, item.description, item.authorName].some((text) =>
-    text?.toLocaleLowerCase().includes(filter),
-  );
-}

@@ -1,30 +1,21 @@
 import { coursePercent, useStudyProgress } from "./studyApi";
-import { Typography } from "@mui/material";
+import AddOutlined from "@mui/icons-material/AddOutlined";
+import { Fab, Tooltip } from "@mui/material";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import type { AccountPage } from "../accounts/AccountPageLayout";
 import CourseEditor from "./CourseEditor";
-import LibrarySurface, {
-  LibraryEmpty,
-  LibraryHeading,
-  LibraryLoading,
-} from "./LibrarySurface";
-import { LibrarySearch, LibraryTile, LibraryTiles } from "./LibraryTiles";
-import {
-  courseCoverUrl,
-  libraryQueryKey,
-  matchesSearch,
-  readCourses,
-} from "./libraryApi";
+import LibrarySurface, { LibraryEmpty, LibraryLoading } from "./LibrarySurface";
+import { LibraryTile, LibraryTiles } from "./LibraryTiles";
+import { courseCoverUrl, libraryQueryKey, readCourses } from "./libraryApi";
 import { coursePath } from "./libraryRoutes";
 
 export default function CoursesPage({ user, session }: AccountPage) {
   const { t } = useTranslation();
   const progress = useStudyProgress(user.id);
   const navigate = useNavigate();
-  const [query, setQuery] = useState("");
   const [adding, setAdding] = useState(false);
   const categories = useQuery({
     queryKey: libraryQueryKey(user.id, "categories"),
@@ -39,33 +30,11 @@ export default function CoursesPage({ user, session }: AccountPage) {
     );
   }
 
-  const filter = query.trim().toLocaleLowerCase();
-  const visible = categories.data.filter((category) =>
-    matchesSearch(category, filter),
-  );
   return (
-    <LibrarySurface>
-      <LibraryHeading
-        heading={
-          <Typography component="h1" variant="h4" sx={{ fontWeight: 700 }}>
-            {t("library.heading")}
-          </Typography>
-        }
-        search={
-          categories.data.length > 0 && (
-            <LibrarySearch
-              label={t("library.searchCourses")}
-              value={query}
-              onChange={setQuery}
-            />
-          )
-        }
-        addLabel={t("library.addCourse")}
-        onAdd={user.isAdmin ? () => setAdding(true) : undefined}
-      />
-      {visible.length ? (
+    <LibrarySurface hasFloatingAction={user.isAdmin}>
+      {categories.data.length ? (
         <LibraryTiles>
-          {visible.map((category) => (
+          {categories.data.map((category) => (
             <LibraryTile
               key={category.id}
               title={category.title}
@@ -87,11 +56,26 @@ export default function CoursesPage({ user, session }: AccountPage) {
           ))}
         </LibraryTiles>
       ) : (
-        <LibraryEmpty>
-          {t(filter ? "library.noResults" : "library.emptyCourses")}
-        </LibraryEmpty>
+        <LibraryEmpty>{t("library.emptyCourses")}</LibraryEmpty>
       )}
-      {adding && (
+      {user.isAdmin && (
+        <Tooltip title={t("library.addCourse")}>
+          <Fab
+            color="primary"
+            aria-label={t("library.addCourse")}
+            onClick={() => setAdding(true)}
+            sx={(theme) => ({
+              position: "fixed",
+              insetInlineEnd: { xs: theme.spacing(2), sm: theme.spacing(3) },
+              bottom: `calc(env(safe-area-inset-bottom) + ${theme.spacing(2)})`,
+              zIndex: 2,
+            })}
+          >
+            <AddOutlined />
+          </Fab>
+        </Tooltip>
+      )}
+      {user.isAdmin && adding && (
         <CourseEditor
           userId={user.id}
           requestToken={session.requestToken}

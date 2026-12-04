@@ -135,8 +135,7 @@
   },
   "library": {
     "heading": "Курсы",
-    "searchCourses": "Поиск по курсам",
-    "searchLessons": "Поиск по урокам",
+    "searchLibrary": "Поиск по библиотеке",
     "addCourse": "Добавить курс",
     "editCourse": "Редактировать курс",
     "nextLesson": "Следующий урок",

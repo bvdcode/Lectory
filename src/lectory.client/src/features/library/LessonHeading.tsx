@@ -74,7 +74,7 @@ export default function LessonHeading({
           data-lesson-toolbar-title
           sx={(theme) => ({
             position: "absolute",
-            insetInline: { xs: theme.spacing(11.5), sm: theme.spacing(17) },
+            insetInline: { xs: theme.spacing(11.5), sm: theme.spacing(22) },
             insetBlock: 0,
             justifyContent: "center",
             gap: 0.25,

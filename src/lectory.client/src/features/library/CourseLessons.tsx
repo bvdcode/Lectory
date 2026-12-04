@@ -13,9 +13,8 @@ import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import type { AccountPage } from "../accounts/AccountPageLayout";
 import LessonEditor from "./LessonEditor";
-import { LibrarySearch } from "./LibraryTiles";
 import LibraryTitle from "./LibraryTitle";
-import { matchesSearch, type Lesson } from "./libraryApi";
+import type { Lesson } from "./libraryApi";
 import { lessonPath } from "./libraryRoutes";
 import { validVideo, videoAccept } from "./uploadLesson";
 
@@ -44,11 +43,7 @@ export default function CourseLessons({
   const [file, setFile] = useState<File>();
   const [invalid, setInvalid] = useState(false);
   const [over, setOver] = useState(false);
-  const [query, setQuery] = useState("");
-  const filtered = lessons.filter((lesson) =>
-    matchesSearch(lesson, query.trim().toLocaleLowerCase()),
-  );
-  const { unassigned, sections } = groupCourseLessons(filtered, blocks);
+  const { unassigned, sections } = groupCourseLessons(lessons, blocks);
 
   function choose(next?: File) {
     if (!next) {
@@ -98,13 +93,6 @@ export default function CourseLessons({
           : undefined
       }
     >
-      {lessons.length > 1 && !file && (
-        <LibrarySearch
-          label={t("library.searchLessons")}
-          value={query}
-          onChange={setQuery}
-        />
-      )}
       {user.isAdmin && (
         <input
           type="file"
@@ -143,7 +131,7 @@ export default function CourseLessons({
         <LessonRows lessons={unassigned} progress={progress} />
       )}
       {sections.map(({ block, lessons: rows }) => {
-        if (!rows.length && (query || !user.isAdmin)) {
+        if (!rows.length && !user.isAdmin) {
           return null;
         }
         return (
@@ -167,9 +155,6 @@ export default function CourseLessons({
           </Stack>
         );
       })}
-      {query && !filtered.length && (
-        <Typography color="text.secondary">{t("library.noResults")}</Typography>
-      )}
       <Stack
         direction="row"
         sx={{ alignItems: "center", justifyContent: "space-between", gap: 1 }}

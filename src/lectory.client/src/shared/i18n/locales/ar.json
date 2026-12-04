@@ -135,8 +135,7 @@
   },
   "library": {
     "heading": "الدورات",
-    "searchCourses": "البحث في الدورات",
-    "searchLessons": "البحث في الدروس",
+    "searchLibrary": "البحث في المكتبة",
     "addCourse": "إضافة دورة",
     "editCourse": "تعديل الدورة",
     "nextLesson": "الدرس التالي",

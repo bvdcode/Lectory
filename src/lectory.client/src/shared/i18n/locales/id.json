@@ -135,8 +135,7 @@
   },
   "library": {
     "heading": "Kursus",
-    "searchCourses": "Cari kursus",
-    "searchLessons": "Cari pelajaran",
+    "searchLibrary": "Cari di pustaka",
     "addCourse": "Tambah kursus",
     "editCourse": "Edit kursus",
     "nextLesson": "Pelajaran berikutnya",

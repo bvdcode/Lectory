@@ -135,8 +135,7 @@
   },
   "library": {
     "heading": "কোর্স",
-    "searchCourses": "কোর্স খুঁজুন",
-    "searchLessons": "পাঠ খুঁজুন",
+    "searchLibrary": "লাইব্রেরিতে খুঁজুন",
     "addCourse": "কোর্স যোগ করুন",
     "editCourse": "কোর্স সম্পাদনা করুন",
     "nextLesson": "পরবর্তী পাঠ",

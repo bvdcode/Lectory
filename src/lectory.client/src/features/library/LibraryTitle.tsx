@@ -63,7 +63,9 @@ export default function LibraryTitle({
             component="span"
             sx={(theme) => ({
               position: "absolute",
-              insetInlineStart: `min(100%, calc(100cqi - ${theme.spacing(4)}))`,
+              insetInlineStart: centered
+                ? `min(100%, calc((100cqi + 100%) / 2 - ${theme.spacing(4)}))`
+                : `min(100%, calc(100cqi - ${theme.spacing(4)}))`,
               insetBlockStart: "50%",
               transform: "translateY(-50%)",
               display: "flex",

@@ -135,8 +135,7 @@
   },
   "library": {
     "heading": "کورسز",
-    "searchCourses": "کورسز تلاش کریں",
-    "searchLessons": "اسباق تلاش کریں",
+    "searchLibrary": "لائبریری میں تلاش کریں",
     "addCourse": "کورس شامل کریں",
     "editCourse": "کورس میں ترمیم کریں",
     "nextLesson": "اگلا سبق",

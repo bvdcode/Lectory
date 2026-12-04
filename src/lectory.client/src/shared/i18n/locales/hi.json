@@ -135,8 +135,7 @@
   },
   "library": {
     "heading": "पाठ्यक्रम",
-    "searchCourses": "पाठ्यक्रम खोजें",
-    "searchLessons": "पाठ खोजें",
+    "searchLibrary": "लाइब्रेरी में खोजें",
     "addCourse": "पाठ्यक्रम जोड़ें",
     "editCourse": "पाठ्यक्रम संपादित करें",
     "nextLesson": "अगला पाठ",

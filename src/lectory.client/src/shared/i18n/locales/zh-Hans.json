@@ -135,8 +135,7 @@
   },
   "library": {
     "heading": "课程",
-    "searchCourses": "搜索课程",
-    "searchLessons": "搜索课时",
+    "searchLibrary": "搜索资料库",
     "addCourse": "添加课程",
     "editCourse": "编辑课程",
     "nextLesson": "下一课",

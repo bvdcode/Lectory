@@ -25,6 +25,7 @@ import { Link, useNavigate } from "react-router-dom";
 import Brand from "../../shared/Brand";
 import { pageMaxWidth, pagePadding } from "../../shared/pageLayout";
 import { libraryApiKey } from "../library/libraryApi";
+import LibraryToolbarSearch from "../library/LibraryToolbarSearch";
 import { libraryPath } from "../library/libraryRoutes";
 import {
   changeAccount,
@@ -117,22 +118,25 @@ export default function AccountHeader({
             },
           }}
         >
-          <Box
-            component={Link}
-            to={libraryPath}
-            aria-label={t("appName")}
-            data-toolbar-brand
-            sx={{
-              color: "inherit",
-              textDecoration: "none",
-              WebkitTapHighlightColor: "transparent",
-              borderRadius: 1,
-              flexShrink: 0,
-              justifySelf: "start",
-            }}
-          >
-            <Brand />
-          </Box>
+          <Stack direction="row" spacing={0.75} sx={{ alignItems: "center" }}>
+            <Box
+              component={Link}
+              to={libraryPath}
+              aria-label={t("appName")}
+              data-toolbar-brand
+              sx={{
+                color: "inherit",
+                textDecoration: "none",
+                WebkitTapHighlightColor: "transparent",
+                borderRadius: 1,
+                flexShrink: 0,
+                justifySelf: "start",
+              }}
+            >
+              <Brand />
+            </Box>
+            {expanded && <LibraryToolbarSearch userId={user.id} />}
+          </Stack>
 
           <Box
             ref={pageToolbarRef}

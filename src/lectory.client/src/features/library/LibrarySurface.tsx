@@ -1,12 +1,9 @@
-import AddOutlined from "@mui/icons-material/AddOutlined";
 import VideoLibraryOutlined from "@mui/icons-material/VideoLibraryOutlined";
 import {
   Alert,
   Box,
   Button,
   Container,
-  IconButton,
-  Tooltip,
   Paper,
   Stack,
   Typography,
@@ -19,7 +16,13 @@ import PageProgress from "../../shared/PageProgress";
 import { pagePadding, pageScrollSurface } from "../../shared/pageLayout";
 import { libraryPath } from "./libraryRoutes";
 
-export default function LibrarySurface({ children }: { children: ReactNode }) {
+export default function LibrarySurface({
+  children,
+  hasFloatingAction = false,
+}: {
+  children: ReactNode;
+  hasFloatingAction?: boolean;
+}) {
   const { pathname } = useLocation();
   const navigation = useNavigationType();
   const movement =
@@ -34,55 +37,17 @@ export default function LibrarySurface({ children }: { children: ReactNode }) {
       className={movement}
       sx={(theme) => ({ ...pageScrollSurface(theme), flex: 1 })}
     >
-      <Container maxWidth="lg" sx={{ px: pagePadding, py: { xs: 2, sm: 3 } }}>
+      <Container
+        maxWidth="lg"
+        sx={{
+          px: pagePadding,
+          py: { xs: 2, sm: 3 },
+          pb: hasFloatingAction ? 10 : undefined,
+        }}
+      >
         <Stack spacing={{ xs: 2, md: 2.5 }}>{children}</Stack>
       </Container>
     </Box>
-  );
-}
-
-export function LibraryHeading({
-  heading,
-  search,
-  addLabel,
-  onAdd,
-}: {
-  heading: ReactNode;
-  search?: ReactNode;
-  addLabel: string;
-  onAdd?: () => void;
-}) {
-  return (
-    <Stack
-      direction="row"
-      useFlexGap
-      spacing={1}
-      sx={{ alignItems: "center", flexWrap: "wrap" }}
-    >
-      <Box sx={{ minWidth: 0, flex: "1 1 0" }}>{heading}</Box>
-      {search && (
-        <Box
-          sx={{ width: { xs: "100%", sm: "auto" }, order: { xs: 2, sm: 0 } }}
-        >
-          {search}
-        </Box>
-      )}
-      {onAdd && (
-        <Tooltip title={addLabel}>
-          <IconButton
-            aria-label={addLabel}
-            onClick={onAdd}
-            sx={{
-              bgcolor: "primary.main",
-              color: "primary.contrastText",
-              "&:hover": { bgcolor: "primary.dark" },
-            }}
-          >
-            <AddOutlined />
-          </IconButton>
-        </Tooltip>
-      )}
-    </Stack>
   );
 }
 

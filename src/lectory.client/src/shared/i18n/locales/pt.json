@@ -135,8 +135,7 @@
   },
   "library": {
     "heading": "Cursos",
-    "searchCourses": "Buscar cursos",
-    "searchLessons": "Buscar aulas",
+    "searchLibrary": "Pesquisar na biblioteca",
     "addCourse": "Adicionar curso",
     "editCourse": "Editar curso",
     "nextLesson": "Próxima aula",

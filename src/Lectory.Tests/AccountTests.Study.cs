@@ -24,10 +24,10 @@ namespace Lectory.Tests
                 using HttpClient admin = factory.CreateBrowser();
                 await ConfigureOpenIdAsync(admin, allowRegistration: true);
                 JsonElement owner = await SessionAsync(admin);
-                using HttpResponseMessage course = await SendAsync(admin, owner, HttpMethod.Post, "/api/library/categories", new { title = "Course" });
+                using HttpResponseMessage course = await SendAsync(admin, owner, HttpMethod.Post, "/api/library/categories", new { title = "Course", authorName = "Purple School", description = "Applied painting" });
                 Guid categoryId = (await course.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
                 using HttpResponseMessage lesson = await SendAsync(admin, owner, HttpMethod.Post, "/api/library/lessons",
-                    new { categoryId, title = "Lesson", videoPath = "ink.mp4" });
+                    new { categoryId, title = "Lesson", description = "Brush technique at 100% opacity", videoPath = "ink.mp4" });
                 Guid id = (await lesson.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
                 string url = $"/api/library/lessons/{id}";
                 using HttpClient member = factory.CreateBrowser();
@@ -59,6 +59,18 @@ namespace Lectory.Tests
                 Assert.That(first.Text, Is.EqualTo("My idea"));
                 Assert.That(first.AtMs, Is.EqualTo(3200));
                 Assert.That(await admin.GetFromJsonAsync<LessonNoteDto[]>(notes), Is.Empty);
+                const string search = "/api/library/search?q=";
+                LibrarySearchHitDto personal = (await member.GetFromJsonAsync<LibrarySearchHitDto[]>(search + "IDEA"))!.Single();
+                Assert.That(personal.NoteId, Is.EqualTo(first.Id));
+                Assert.That(personal.LessonId, Is.EqualTo(id));
+                Assert.That(await admin.GetFromJsonAsync<LibrarySearchHitDto[]>(search + "IDEA"), Is.Empty);
+                Assert.That((await member.GetFromJsonAsync<LibrarySearchHitDto[]>(search + "purple"))!.Single().CourseId, Is.EqualTo(categoryId));
+                Assert.That((await member.GetFromJsonAsync<LibrarySearchHitDto[]>(search + "painting"))!.Single().CourseId, Is.EqualTo(categoryId));
+                Assert.That((await member.GetFromJsonAsync<LibrarySearchHitDto[]>(search + "brush"))!.Single().LessonId, Is.EqualTo(id));
+                Assert.That((await member.GetFromJsonAsync<LibrarySearchHitDto[]>(search + "%25"))!.Single().LessonId, Is.EqualTo(id));
+                using HttpClient anonymous = factory.CreateBrowser();
+                using HttpResponseMessage privateSearch = await anonymous.GetAsync(search + "idea");
+                Assert.That(privateSearch.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized));
                 using HttpResponseMessage denied = await SendAsync(admin, owner, HttpMethod.Delete, note + "?revision=" + first.Revision);
                 Assert.That(denied.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
                 using HttpResponseMessage edit = await SendAsync(member, viewer, HttpMethod.Put, note, new { text = "Second draft", first.AtMs, first.Revision });

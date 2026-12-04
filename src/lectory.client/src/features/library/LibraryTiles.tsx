@@ -1,7 +1,6 @@
 import StudyStatus from "./StudyStatus";
 import AutoStoriesOutlined from "@mui/icons-material/AutoStoriesOutlined";
 import CourseMetadata from "./CourseMetadata";
-import SearchOutlined from "@mui/icons-material/SearchOutlined";
 import {
   Box,
   Card,
@@ -9,8 +8,6 @@ import {
   CardContent,
   Divider,
   Stack,
-  InputAdornment,
-  TextField,
   Typography,
 } from "@mui/material";
 import type { ReactNode } from "react";
@@ -176,39 +173,5 @@ export function LibraryTile({
         </Stack>
       </CardActionArea>
     </Card>
-  );
-}
-
-export function LibrarySearch({
-  label,
-  value,
-  onChange,
-}: {
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-}) {
-  return (
-    <TextField
-      type="search"
-      size="small"
-      label={label}
-      value={value}
-      onChange={(event) => onChange(event.target.value)}
-      sx={{
-        width: { xs: "100%", sm: 260 },
-        bgcolor: "background.paper",
-        borderRadius: 1,
-      }}
-      slotProps={{
-        input: {
-          startAdornment: (
-            <InputAdornment position="start">
-              <SearchOutlined fontSize="small" />
-            </InputAdornment>
-          ),
-        },
-      }}
-    />
   );
 }

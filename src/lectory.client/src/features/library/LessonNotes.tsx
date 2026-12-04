@@ -9,14 +9,16 @@ import {
   Typography,
 } from "@mui/material";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useRef, useState, type RefObject } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
+import { useLocation } from "react-router-dom";
 import { apiErrorMessage } from "../../shared/apiErrorMessage";
 import { newGuid } from "../../shared/newGuid";
 import { formatVideoTime } from "./formatVideoTime";
 import LessonNoteActions from "./LessonNoteActions";
 import NoteField from "./LessonNoteField";
 import { noteActionPosition, revealEditAction } from "./libraryEditAction";
+import { noteHash } from "./libraryRoutes";
 import {
   deleteNote,
   notesKey,
@@ -44,6 +46,8 @@ export default function LessonNotes({
 }) {
   const { t } = useTranslation();
   const client = useQueryClient();
+  const { hash } = useLocation();
+  const focusedHash = useRef("");
   const composer = useRef<HTMLTextAreaElement>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
   const key = notesKey(user, lesson);
@@ -51,6 +55,20 @@ export default function LessonNotes({
     queryKey: key,
     queryFn: ({ signal }) => readNotes(lesson, signal),
   });
+  useEffect(() => {
+    if (!hash) {
+      focusedHash.current = "";
+    }
+    if (
+      hash !== focusedHash.current &&
+      notes.data?.some((note) => noteHash(note.id) === hash)
+    ) {
+      focusedHash.current = hash;
+      const note = document.getElementById(hash.slice(1));
+      note?.scrollIntoView({ block: "nearest" });
+      note?.focus({ preventScroll: true });
+    }
+  }, [hash, notes.data]);
   const change = useMutation({
     mutationFn: async (data: { save: Draft } | { remove: LessonNote }) => {
       if ("save" in data) {
@@ -157,11 +175,14 @@ export default function LessonNotes({
       {notes.data?.map((note) => (
         <Stack
           key={note.id}
+          id={noteHash(note.id).slice(1)}
+          tabIndex={-1}
           sx={(theme) => ({
             position: "relative",
             borderTop: 1,
             borderColor: "divider",
             pt: 1,
+            "&:target": { borderColor: "primary.main" },
             ...revealEditAction(theme),
           })}
         >
