@@ -1,15 +1,8 @@
 import QuizEditor from "./QuizEditor";
 import QuizRunner from "./QuizRunner";
 import { quizPath } from "./quizApi";
-import EditOutlined from "@mui/icons-material/EditOutlined";
-import {
-  Box,
-  Button,
-  IconButton,
-  Stack,
-  Tooltip,
-  Typography,
-} from "@mui/material";
+import ArrowForwardRounded from "@mui/icons-material/ArrowForwardRounded";
+import { Box, Button, Stack, Tooltip } from "@mui/material";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -18,6 +11,7 @@ import type { AccountPage } from "../accounts/AccountPageLayout";
 import DeleteLibraryItemDialog from "./DeleteLibraryItemDialog";
 import LibraryBreadcrumbs from "./LibraryBreadcrumbs";
 import LibraryDescription from "./LibraryDescription";
+import LibraryTitle from "./LibraryTitle";
 import { nextCourseLesson } from "./courseLessonOrder";
 import LessonEditor from "./LessonEditor";
 import LibrarySurface, { LibraryLoading } from "./LibrarySurface";
@@ -64,7 +58,7 @@ function LessonViewer({ id, user, session }: AccountPage & { id: string }) {
   const shelf = useQuery({
     queryKey: courseShelfKey(user.id, courseId),
     queryFn: ({ signal }) => readCourse(courseId, signal),
-    enabled: Boolean(courseId) && percent === 100 && !editing,
+    enabled: Boolean(courseId) && !editing,
   });
   if (!lesson || (!lesson.quizVersion && !snapshot.data)) {
     return (
@@ -78,47 +72,65 @@ function LessonViewer({ id, user, session }: AccountPage & { id: string }) {
     );
   }
   const state = snapshot.data;
-  const next =
-    percent === 100 && shelf.data
-      ? nextCourseLesson(id, shelf.data.lessons, shelf.data.blocks)
-      : undefined;
-  const nextLesson = next && (
-    <Button
-      component={Link}
-      to={lessonPath(next.id)}
-      variant="contained"
-      sx={{ alignSelf: "flex-start" }}
-    >
-      {t("library.nextLesson")}
-    </Button>
-  );
+  const next = shelf.data
+    ? nextCourseLesson(id, shelf.data.lessons, shelf.data.blocks)
+    : undefined;
   return (
     <LibrarySurface>
       <LibraryBreadcrumbs
         current={lesson.title}
         category={{ id: lesson.categoryId, title: lesson.categoryTitle }}
       />
-      <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
-        <Stack sx={{ minWidth: 0, flex: 1 }} spacing={0.25}>
-          <Typography
-            component="h1"
-            variant="h4"
-            sx={{ fontWeight: 700, overflowWrap: "anywhere" }}
-          >
-            <bdi>{lesson.title}</bdi>
-          </Typography>
-          <StudyStatus percent={percent} />
+      <Stack
+        direction="row"
+        spacing={1}
+        sx={{ alignItems: "center", justifyContent: "space-between" }}
+      >
+        <LibraryTitle
+          title={lesson.title}
+          variant="h4"
+          edit={
+            user.isAdmin && !editing
+              ? {
+                  label: t("library.editLesson"),
+                  onClick: () => setEditing(true),
+                }
+              : undefined
+          }
+        />
+        <Stack
+          direction="row"
+          spacing={1.5}
+          sx={{ alignItems: "center", flexShrink: 0 }}
+        >
+          {percent > 0 && <StudyStatus percent={percent} compact />}
+          {next && !editing && (
+            <Tooltip title={next.title}>
+              <Button
+                component={Link}
+                to={lessonPath(next.id)}
+                aria-label={t("library.nextLesson")}
+                size="small"
+                variant={percent === 100 ? "contained" : "outlined"}
+                sx={{ minWidth: { xs: 36, sm: 64 }, gap: 0.75 }}
+              >
+                <Box
+                  component="span"
+                  sx={{ display: { xs: "none", sm: "inline" } }}
+                >
+                  {t("library.nextLesson")}
+                </Box>
+                <ArrowForwardRounded
+                  fontSize="small"
+                  sx={(theme) => ({
+                    transform:
+                      theme.direction === "rtl" ? "scaleX(-1)" : undefined,
+                  })}
+                />
+              </Button>
+            </Tooltip>
+          )}
         </Stack>
-        {user.isAdmin && !editing && (
-          <Tooltip title={t("library.editLesson")}>
-            <IconButton
-              aria-label={t("library.editLesson")}
-              onClick={() => setEditing(true)}
-            >
-              <EditOutlined fontSize="small" />
-            </IconButton>
-          </Tooltip>
-        )}
       </Stack>
       {lesson.quizVersion ? (
         editing ? (
@@ -136,17 +148,14 @@ function LessonViewer({ id, user, session }: AccountPage & { id: string }) {
             onDelete={() => setDeleting(true)}
           />
         ) : (
-          <>
-            <QuizRunner
-              key={lesson.quizVersion}
-              base={quizPath(id, lesson.quizVersion)}
-              user={user.id}
-              id={id}
-              course={lesson.categoryId}
-              token={session.requestToken}
-            />
-            {nextLesson}
-          </>
+          <QuizRunner
+            key={lesson.quizVersion}
+            base={quizPath(id, lesson.quizVersion)}
+            user={user.id}
+            id={id}
+            course={lesson.categoryId}
+            token={session.requestToken}
+          />
         )
       ) : editing ? (
         <LessonEditor
@@ -167,11 +176,16 @@ function LessonViewer({ id, user, session }: AccountPage & { id: string }) {
                 xs: "minmax(0,1fr)",
                 md: "minmax(0,2.15fr) minmax(0,1fr)",
               },
+              gridTemplateAreas: {
+                xs: '"player" "notes" "description"',
+                md: '"player notes" "description notes"',
+              },
+              gridTemplateRows: { md: "auto 1fr" },
               alignItems: "start",
               gap: { xs: 2, md: 3 },
             }}
           >
-            <Stack spacing={1.5}>
+            <Box sx={{ gridArea: "player", minWidth: 0 }}>
               <LessonPlayer
                 key={state.videoKey}
                 lesson={lesson}
@@ -180,17 +194,20 @@ function LessonViewer({ id, user, session }: AccountPage & { id: string }) {
                 initial={state}
                 videoRef={videoRef}
               />
-              {nextLesson}
-              {lesson.description && (
+            </Box>
+            <Box sx={{ gridArea: "notes", minWidth: 0 }}>
+              <LessonNotes
+                user={user.id}
+                lesson={lesson.id}
+                token={session.requestToken}
+                videoRef={videoRef}
+              />
+            </Box>
+            {lesson.description && (
+              <Box sx={{ gridArea: "description", minWidth: 0 }}>
                 <LibraryDescription text={lesson.description} />
-              )}
-            </Stack>
-            <LessonNotes
-              user={user.id}
-              lesson={lesson.id}
-              token={session.requestToken}
-              videoRef={videoRef}
-            />
+              </Box>
+            )}
           </Box>
         )
       )}

@@ -1,15 +1,7 @@
 import StudyStatus from "./StudyStatus";
 import { useStudyProgress, coursePercent } from "./studyApi";
-import EditOutlined from "@mui/icons-material/EditOutlined";
 import SchoolOutlined from "@mui/icons-material/SchoolOutlined";
-import {
-  Box,
-  Divider,
-  IconButton,
-  Tooltip,
-  Stack,
-  Typography,
-} from "@mui/material";
+import { Box, Divider, Stack, Typography } from "@mui/material";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -19,6 +11,7 @@ import CourseLessons from "./CourseLessons";
 import DeleteLibraryItemDialog from "./DeleteLibraryItemDialog";
 import LibraryBreadcrumbs from "./LibraryBreadcrumbs";
 import LibraryDescription from "./LibraryDescription";
+import LibraryTitle from "./LibraryTitle";
 import CourseEditor from "./CourseEditor";
 import LibrarySurface, { LibraryLoading } from "./LibrarySurface";
 import { courseCoverUrl, courseShelfKey, readCourse } from "./libraryApi";
@@ -46,6 +39,7 @@ function CourseShelf({ id, user, session }: AccountPage & { id: string }) {
   }
   const { category, lessons } = shelf.data;
   const cover = courseCoverUrl(category);
+  const percent = coursePercent(progress.data, category.id, lessons.length);
   const credentials = { userId: user.id, requestToken: session.requestToken };
   const close = () => setDialog(null);
   return (
@@ -72,17 +66,19 @@ function CourseShelf({ id, user, session }: AccountPage & { id: string }) {
             />
           )}
           <Stack spacing={0.75} sx={{ minWidth: 0, flex: 1 }}>
-            <Typography
-              component="h1"
+            <LibraryTitle
+              title={category.title}
               variant="h3"
-              sx={{
-                fontSize: { xs: "1.5rem", sm: "2rem" },
-                overflowWrap: "anywhere",
-              }}
-            >
-              <bdi>{category.title}</bdi>
-            </Typography>
-            {(category.authorName || progress.data) && (
+              edit={
+                user.isAdmin
+                  ? {
+                      label: t("library.editCourse"),
+                      onClick: () => setDialog("edit"),
+                    }
+                  : undefined
+              }
+            />
+            {(category.authorName || percent > 0) && (
               <Stack
                 direction="row"
                 useFlexGap
@@ -108,28 +104,10 @@ function CourseShelf({ id, user, session }: AccountPage & { id: string }) {
                     </Typography>
                   </Stack>
                 )}
-                {progress.data && (
-                  <StudyStatus
-                    percent={coursePercent(
-                      progress.data,
-                      category.id,
-                      lessons.length,
-                    )}
-                  />
-                )}
+                {percent > 0 && <StudyStatus percent={percent} />}
               </Stack>
             )}
           </Stack>
-          {user.isAdmin && (
-            <Tooltip title={t("library.editCourse")}>
-              <IconButton
-                aria-label={t("library.editCourse")}
-                onClick={() => setDialog("edit")}
-              >
-                <EditOutlined fontSize="small" />
-              </IconButton>
-            </Tooltip>
-          )}
         </Stack>
         {category.description && (
           <LibraryDescription text={category.description} />
