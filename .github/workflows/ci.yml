@@ -56,6 +56,21 @@ jobs:
           tags: lectory:smoke
           build-args: BUILD_VERSION=0.0.0-smoke
           cache-from: type=gha,scope=docker-${{ github.ref_name }}
+      - name: Verify bind mount permissions
+        shell: bash
+        run: |
+          media_dir="$(mktemp -d)"
+          trap 'rm -rf -- "$media_dir"' EXIT
+          chmod 755 "$media_dir"
+          printf 'existing lesson' > "$media_dir/lesson.mp4"
+          existing_owner="$(stat -c '%u:%g' "$media_dir/lesson.mp4")"
+          docker run --rm --mount "type=bind,src=$media_dir,dst=/media" lectory:smoke sh -eu -c '
+            test "$(id -u)" = "$APP_UID"
+            printf "uploaded lesson" > "$LECTORY_MEDIA_ROOT/upload-test.mp4"
+          '
+          test "$(cat "$media_dir/upload-test.mp4")" = 'uploaded lesson'
+          test "$(stat -c '%u:%g' "$media_dir/lesson.mp4")" = "$existing_owner"
+
       - name: Verify the application from the container
         shell: bash
         run: |

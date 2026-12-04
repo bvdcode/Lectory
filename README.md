@@ -25,11 +25,13 @@ docker run -d --name lectory --restart unless-stopped \
   -p 127.0.0.1:8080:8080 \
   -e LECTORY_PG_HOST -e LECTORY_PG_DATABASE \
   -e LECTORY_PG_USERNAME -e LECTORY_PG_PASSWORD \
-  --mount 'type=bind,src=/absolute/path/to/videos,dst=/media,readonly' \
+  --mount 'type=bind,src=/absolute/path/to/videos,dst=/media' \
   bvdcode/lectory:latest
 ```
 
 Set `LECTORY_PG_PORT` if PostgreSQL uses a port other than 5432. Releases publish Linux amd64 and arm64 images to [Docker Hub](https://hub.docker.com/r/bvdcode/lectory) and [GHCR](https://github.com/bvdcode/Lectory/pkgs/container/lectory). To pull from GHCR, use `ghcr.io/bvdcode/lectory:latest`. Use a versioned tag from [GitHub Releases](https://github.com/bvdcode/Lectory/releases) to pin an installation.
+
+The container prepares the mounted media directory and runs Lectory as an unprivileged user.
 
 Open [localhost:8080](http://localhost:8080) and create the first administrator account. To watch from other devices, serve Lectory over HTTPS. Set the proxy IP address or CIDR in **Administration → Trusted proxy** or initially via `LECTORY_TRUSTED_PROXY_NETWORK`. Have the proxy preserve the public `Host` header and forward the original HTTPS scheme.
 

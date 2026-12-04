@@ -26,6 +26,11 @@ LABEL org.opencontainers.image.title="Lectory" \
       org.opencontainers.image.licenses="MIT"
 EXPOSE 8080
 ENV ASPNETCORE_HTTP_PORTS=8080 LECTORY_MEDIA_ROOT=/media
+USER root
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends gosu util-linux \
+    && rm -rf /var/lib/apt/lists/*
 COPY --from=build /app/publish/ ./
-USER $APP_UID
-ENTRYPOINT ["dotnet", "Lectory.Server.dll"]
+COPY --chmod=0755 Lectory.Server/docker-entrypoint.sh /usr/local/bin/lectory-entrypoint
+ENTRYPOINT ["/usr/local/bin/lectory-entrypoint"]
+CMD ["dotnet", "Lectory.Server.dll"]
