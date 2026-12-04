@@ -219,6 +219,8 @@
     "import": "导入 JSON 或 ZIP",
     "export": "下载 ZIP",
     "question": "第 {{n}} 题",
+    "step": "第 {{n}} 题，共 {{total}} 题",
+    "next": "下一题",
     "prompt": "题目",
     "choice": "选项 {{n}}",
     "correct": "正确答案",

@@ -219,6 +219,8 @@
     "import": "Impor JSON atau ZIP",
     "export": "Unduh ZIP",
     "question": "Pertanyaan {{n}}",
+    "step": "Pertanyaan {{n}} dari {{total}}",
+    "next": "Berikutnya",
     "prompt": "Teks pertanyaan",
     "choice": "Jawaban {{n}}",
     "correct": "Jawaban benar",

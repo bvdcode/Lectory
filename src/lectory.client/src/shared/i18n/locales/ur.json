@@ -219,6 +219,8 @@
     "import": "JSON یا ZIP درآمد کریں",
     "export": "ZIP ڈاؤن لوڈ کریں",
     "question": "سوال {{n}}",
+    "step": "سوال {{n}} از {{total}}",
+    "next": "اگلا",
     "prompt": "سوال کا متن",
     "choice": "جواب {{n}}",
     "correct": "درست جواب",

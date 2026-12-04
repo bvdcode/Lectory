@@ -219,6 +219,8 @@
     "import": "استيراد JSON أو ZIP",
     "export": "تنزيل ZIP",
     "question": "السؤال {{n}}",
+    "step": "السؤال {{n}} من {{total}}",
+    "next": "التالي",
     "prompt": "نص السؤال",
     "choice": "الإجابة {{n}}",
     "correct": "إجابة صحيحة",

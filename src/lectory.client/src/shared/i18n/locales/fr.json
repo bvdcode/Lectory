@@ -219,6 +219,8 @@
     "import": "Importer un JSON ou un ZIP",
     "export": "Télécharger le ZIP",
     "question": "Question {{n}}",
+    "step": "Question {{n}} sur {{total}}",
+    "next": "Suivant",
     "prompt": "Énoncé",
     "choice": "Réponse {{n}}",
     "correct": "Bonne réponse",
