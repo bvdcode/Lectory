@@ -60,7 +60,7 @@ jobs:
         shell: bash
         run: |
           media_dir="$(mktemp -d)"
-          trap 'rm -rf -- "$media_dir"' EXIT
+          trap 'sudo chown -- "$UID" "$media_dir" && rm -rf -- "$media_dir"' EXIT
           chmod 755 "$media_dir"
           printf 'existing lesson' > "$media_dir/lesson.mp4"
           existing_owner="$(stat -c '%u:%g' "$media_dir/lesson.mp4")"
