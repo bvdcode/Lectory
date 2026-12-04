@@ -1,8 +1,9 @@
 import { useStudyLive } from "../library/useStudyLive";
 import { Box, Container, Stack } from "@mui/material";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { pageMaxWidth, pagePadding } from "../../shared/pageLayout";
 import AccountHeader from "./AccountHeader";
+import { AccountToolbarContext } from "./accountToolbarContext";
 import type { SessionStatus, SessionUser } from "./accountsApi";
 
 export type AccountPage = {
@@ -24,6 +25,7 @@ export default function AccountPageLayout({
   children: ReactNode;
 }) {
   useStudyLive(user.id);
+  const [toolbar, setToolbar] = useState<HTMLDivElement | null>(null);
   return (
     <Stack sx={{ position: "fixed", inset: 0 }}>
       <AccountHeader
@@ -31,6 +33,7 @@ export default function AccountPageLayout({
         user={user}
         onLogout={onLogout}
         expanded={expanded}
+        pageToolbarRef={setToolbar}
       />
       <Container
         component="main"
@@ -58,7 +61,9 @@ export default function AccountPageLayout({
             {notice}
           </Box>
         )}
-        {children}
+        <AccountToolbarContext value={toolbar}>
+          {children}
+        </AccountToolbarContext>
       </Container>
     </Stack>
   );

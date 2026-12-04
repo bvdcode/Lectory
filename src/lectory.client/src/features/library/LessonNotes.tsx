@@ -3,6 +3,7 @@ import {
   Alert,
   Button,
   IconButton,
+  Link,
   Stack,
   Tooltip,
   Typography,
@@ -25,6 +26,10 @@ import {
 } from "./studyApi";
 
 type Draft = { id: string; text: string; atMs: number; revision?: string };
+
+function noteTime(atMs: number) {
+  return atMs >= 1000 ? formatVideoTime(atMs) : undefined;
+}
 
 export default function LessonNotes({
   user,
@@ -128,7 +133,7 @@ export default function LessonNotes({
         inputRef={composer}
         placeholder={t("study.addNote")}
         text={editing ? "" : (draft?.text ?? "")}
-        timecode={draft && !editing ? formatVideoTime(draft.atMs) : undefined}
+        timecode={draft && !editing ? noteTime(draft.atMs) : undefined}
         readOnly={editing || change.isPending}
         onChange={updateDraft}
         onFocus={startDraft}
@@ -152,25 +157,14 @@ export default function LessonNotes({
       {notes.data?.map((note) => (
         <Stack
           key={note.id}
-          direction="row"
-          spacing={1}
           sx={(theme) => ({
             position: "relative",
-            alignItems: "flex-start",
             borderTop: 1,
             borderColor: "divider",
             pt: 1,
             ...revealEditAction(theme),
           })}
         >
-          <Button
-            size="small"
-            dir="ltr"
-            sx={{ minWidth: 0, px: 0.75 }}
-            onClick={() => seek(note.atMs)}
-          >
-            {formatVideoTime(note.atMs)}
-          </Button>
           {editing && draft?.id === note.id ? (
             <NoteField
               label={t("study.editNote")}
@@ -204,6 +198,24 @@ export default function LessonNotes({
                 }}
               >
                 <bdi>{note.text}</bdi>
+                {noteTime(note.atMs) && (
+                  <Link
+                    component="button"
+                    type="button"
+                    variant="caption"
+                    color="text.secondary"
+                    underline="hover"
+                    dir="ltr"
+                    onClick={() => seek(note.atMs)}
+                    sx={{
+                      marginInlineStart: 1,
+                      verticalAlign: "baseline",
+                      fontVariantNumeric: "tabular-nums",
+                    }}
+                  >
+                    {noteTime(note.atMs)}
+                  </Link>
+                )}
               </Typography>
               <Tooltip title={t("study.editNote")}>
                 <IconButton

@@ -19,7 +19,7 @@ import {
   useTheme,
 } from "@mui/material";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useState, type Ref } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router-dom";
 import Brand from "../../shared/Brand";
@@ -40,6 +40,7 @@ type Props = {
   user: SessionUser;
   onLogout: () => void;
   expanded?: boolean;
+  pageToolbarRef: Ref<HTMLDivElement>;
 };
 
 export default function AccountHeader({
@@ -47,6 +48,7 @@ export default function AccountHeader({
   user,
   onLogout,
   expanded,
+  pageToolbarRef,
 }: Props) {
   const { t } = useTranslation();
   const menuEdge = useTheme().direction === "rtl" ? "left" : "right";
@@ -104,6 +106,10 @@ export default function AccountHeader({
           sx={{
             justifyContent: "space-between",
             gap: { xs: 0.5, sm: 1 },
+            "&:has([data-account-toolbar-page] > *) [data-toolbar-brand] span":
+              {
+                display: { xs: "none", sm: "block" },
+              },
 
             minHeight: {
               xs: "var(--lectory-account-toolbar-height)",
@@ -115,6 +121,7 @@ export default function AccountHeader({
             component={Link}
             to={libraryPath}
             aria-label={t("appName")}
+            data-toolbar-brand
             sx={{
               color: "inherit",
               textDecoration: "none",
@@ -126,6 +133,17 @@ export default function AccountHeader({
           >
             <Brand />
           </Box>
+
+          <Box
+            ref={pageToolbarRef}
+            data-account-toolbar-page
+            sx={{
+              position: "absolute",
+              inset: 0,
+              pointerEvents: "none",
+              "&:empty": { display: "none" },
+            }}
+          />
 
           <Stack
             direction="row"

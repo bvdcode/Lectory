@@ -6,6 +6,7 @@ import {
   MediaMuteButton,
   MediaPipButton,
   MediaPlaybackRateButton,
+  MediaPreviewTimeDisplay,
   MediaPlayButton,
   MediaTimeDisplay,
   MediaTimeRange,
@@ -34,7 +35,9 @@ export default function LessonVideoChrome({
         width: "100%",
         aspectRatio: "16 / 9",
         bgcolor: "brand.video",
-        borderRadius: 2,
+        borderRadius: "var(--lesson-video-radius)",
+        overflow: "visible",
+        "--lesson-video-radius": theme.spacing(3),
         "--media-primary-color": theme.palette.common.white,
         "--media-control-background": "transparent",
         "--media-control-hover-background": alpha(
@@ -50,7 +53,10 @@ export default function LessonVideoChrome({
         "--media-button-padding": theme.spacing(1),
         "--media-control-height": "20px",
         "--media-focus-box-shadow": `inset 0 0 0 2px ${theme.palette.common.white}`,
-        "&:fullscreen": { borderRadius: 0 },
+        "&:fullscreen": {
+          "--lesson-video-radius": "0px",
+          "& [data-video-bottom]": { pb: 3.5 },
+        },
         "& [aria-expanded=true], &:has(media-time-range:hover) media-control-bar > [role=button]":
           {
             "--media-tooltip-display": "none",
@@ -66,7 +72,11 @@ export default function LessonVideoChrome({
           "& ::part(tooltip)": { transition: "none" },
           "& media-time-range::part(preview-box)": { transition: "none" },
         },
-        "& > video": { display: "block", objectFit: "contain" },
+        "& > video": {
+          display: "block",
+          objectFit: "contain",
+          borderRadius: "var(--lesson-video-radius)",
+        },
         "& media-control-bar": { alignItems: "center" },
         "& media-control-bar > :where([role=button])": {
           boxSizing: "border-box",
@@ -85,17 +95,28 @@ export default function LessonVideoChrome({
         "& [data-video-bottom]": {
           px: 1,
           pt: 1.5,
-          pb: 0.5,
-          background: `linear-gradient(transparent, ${alpha(theme.palette.brand.video, 0.9)} 55%)`,
+          pb: 1.5,
+          "--media-control-shadow": `0 1px 3px ${theme.palette.brand.video}`,
+          "& media-control-bar": {
+            textShadow: "var(--media-control-shadow)",
+            "& > [role=button]": {
+              filter: "drop-shadow(var(--media-control-shadow))",
+            },
+          },
         },
         "& media-time-display": {
-          px: 0.5,
+          px: 0.75,
+          py: 0,
+          bgcolor: alpha(theme.palette.brand.video, 0.78),
+          borderRadius: 0.5,
           marginInlineEnd: "auto",
           fontVariantNumeric: "tabular-nums",
           whiteSpace: "nowrap",
         },
         "& :is(media-time-range, media-volume-range)": {
           "--media-control-hover-background": "transparent",
+          "--media-range-track-box-shadow": `0 0 0 1px ${alpha(theme.palette.brand.video, 0.7)}`,
+          "--media-range-thumb-box-shadow": "var(--media-control-shadow)",
         },
         "& media-time-range": {
           "--media-range-track-height": "3px",
@@ -107,13 +128,16 @@ export default function LessonVideoChrome({
           "--media-preview-time-border-radius":
             "var(--media-tooltip-border-radius)",
           "--media-preview-time-text-shadow": "none",
-          "--media-preview-box-margin": `0 0 ${theme.spacing(5.5)}`,
+          "--media-preview-box-margin": 0,
           "--media-preview-time-padding": theme.spacing(0.5, 1),
-          "--media-box-arrow-background":
-            "var(--media-tooltip-background-color)",
+
           "--media-preview-transition-delay-in": "100ms",
           "--media-preview-transition-duration-in": "150ms",
           "--media-range-padding": theme.spacing(0.5),
+        },
+        "& media-time-range::part(preview-box)": {
+          top: `calc(var(--media-control-height) / 2 + var(--media-range-padding) + ${theme.spacing(1)})`,
+          bottom: "auto",
         },
         "& media-volume-range": {
           width: 64,
@@ -141,10 +165,21 @@ export default function LessonVideoChrome({
           <MediaPipButton />
           <MediaFullscreenButton />
         </Box>
-        <Box
-          component={MediaTimeRange}
-          sx={{ display: "flex", width: "100%" }}
-        />
+        <Box component={MediaTimeRange} sx={{ display: "flex", width: "100%" }}>
+          <MediaPreviewTimeDisplay slot="preview" />
+          <Box
+            component="span"
+            slot="preview"
+            part="arrow"
+            aria-hidden
+            sx={{
+              position: "absolute",
+              bottom: "100%",
+              borderWidth: "0 6px 5px",
+              borderBottomColor: "var(--media-tooltip-background-color)",
+            }}
+          />
+        </Box>
       </Box>
     </Box>
   );

@@ -1,17 +1,14 @@
 import QuizEditor from "./QuizEditor";
 import QuizRunner from "./QuizRunner";
 import { quizPath } from "./quizApi";
-import ArrowForwardRounded from "@mui/icons-material/ArrowForwardRounded";
-import { Box, Button, Skeleton, Stack, Tooltip } from "@mui/material";
+import { Box, Skeleton } from "@mui/material";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { lazy, Suspense, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import type { AccountPage } from "../accounts/AccountPageLayout";
 import DeleteLibraryItemDialog from "./DeleteLibraryItemDialog";
-import LibraryBreadcrumbs from "./LibraryBreadcrumbs";
 import LibraryDescription from "./LibraryDescription";
-import LibraryTitle from "./LibraryTitle";
 import { nextCourseLesson } from "./courseLessonOrder";
 import LessonEditor from "./LessonEditor";
 import LibrarySurface, { LibraryLoading } from "./LibrarySurface";
@@ -21,10 +18,10 @@ import {
   readCourse,
   readLesson,
 } from "./libraryApi";
-import { coursePath, lessonPath } from "./libraryRoutes";
+import { coursePath } from "./libraryRoutes";
 import { playbackKey, readPlayback, useStudyProgress } from "./studyApi";
 import LessonNotes from "./LessonNotes";
-import StudyStatus from "./StudyStatus";
+import LessonHeading from "./LessonHeading";
 
 const LessonPlayer = lazy(() => import("./LessonPlayer"));
 
@@ -78,61 +75,12 @@ function LessonViewer({ id, user, session }: AccountPage & { id: string }) {
     : undefined;
   return (
     <LibrarySurface>
-      <LibraryBreadcrumbs
-        current={lesson.title}
-        category={{ id: lesson.categoryId, title: lesson.categoryTitle }}
+      <LessonHeading
+        lesson={lesson}
+        next={editing ? undefined : next}
+        percent={percent}
+        onEdit={user.isAdmin && !editing ? () => setEditing(true) : undefined}
       />
-      <Stack
-        direction="row"
-        spacing={1}
-        sx={{ alignItems: "center", justifyContent: "space-between" }}
-      >
-        <LibraryTitle
-          title={lesson.title}
-          variant="h4"
-          edit={
-            user.isAdmin && !editing
-              ? {
-                  label: t("library.editLesson"),
-                  onClick: () => setEditing(true),
-                }
-              : undefined
-          }
-        />
-        <Stack
-          direction="row"
-          spacing={1.5}
-          sx={{ alignItems: "center", flexShrink: 0 }}
-        >
-          {percent > 0 && <StudyStatus percent={percent} compact />}
-          {next && !editing && (
-            <Tooltip title={next.title}>
-              <Button
-                component={Link}
-                to={lessonPath(next.id)}
-                aria-label={t("library.nextLesson")}
-                size="small"
-                variant={percent === 100 ? "contained" : "outlined"}
-                sx={{ minWidth: { xs: 36, sm: 64 }, gap: 0.75 }}
-              >
-                <Box
-                  component="span"
-                  sx={{ display: { xs: "none", sm: "inline" } }}
-                >
-                  {t("library.nextLesson")}
-                </Box>
-                <ArrowForwardRounded
-                  fontSize="small"
-                  sx={(theme) => ({
-                    transform:
-                      theme.direction === "rtl" ? "scaleX(-1)" : undefined,
-                  })}
-                />
-              </Button>
-            </Tooltip>
-          )}
-        </Stack>
-      </Stack>
       {lesson.quizVersion ? (
         editing ? (
           <QuizEditor

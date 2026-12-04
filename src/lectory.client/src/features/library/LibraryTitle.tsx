@@ -8,11 +8,21 @@ export default function LibraryTitle({
   edit,
 }: {
   title: string;
-  variant: "h3" | "h4";
+  variant: "h3" | "h4" | "subtitle1";
   edit?: { label: string; onClick: () => void };
 }) {
+  const centered = variant === "subtitle1";
   return (
-    <Box sx={{ containerType: "inline-size", flex: 1, minWidth: 0 }}>
+    <Box
+      sx={{
+        containerType: "inline-size",
+        flex: centered ? "0 0 auto" : 1,
+        minWidth: 0,
+        display: centered ? "grid" : undefined,
+        gridTemplateColumns: centered ? "minmax(0, 1fr)" : undefined,
+        justifyItems: centered ? "center" : undefined,
+      }}
+    >
       <Typography
         component="h1"
         variant={variant}
@@ -24,10 +34,27 @@ export default function LibraryTitle({
           fontSize: variant === "h3" ? { xs: "1.5rem", sm: "2rem" } : undefined,
           fontWeight: 700,
           overflowWrap: "anywhere",
+          lineHeight: centered ? 1.5 : undefined,
+          textAlign: centered ? "center" : undefined,
           ...revealEditAction(theme),
         })}
       >
-        <bdi>{title}</bdi>
+        {centered ? (
+          <Box
+            component="bdi"
+            title={title}
+            sx={{
+              display: "block",
+              overflow: "hidden",
+              textOverflow: "ellipsis",
+              whiteSpace: "nowrap",
+            }}
+          >
+            {title}
+          </Box>
+        ) : (
+          <bdi>{title}</bdi>
+        )}
         {edit && (
           <Box
             component="span"
