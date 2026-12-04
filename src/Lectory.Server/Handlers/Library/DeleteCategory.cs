@@ -34,7 +34,7 @@ namespace Lectory.Server.Handlers.Library
                 return LibraryWriteStatus.Missing;
             }
             catch (DbUpdateException exception) when (exception.InnerException is PostgresException
-                { SqlState: PostgresErrorCodes.ForeignKeyViolation })
+                { SqlState: PostgresErrorCodes.ForeignKeyViolation or PostgresErrorCodes.RestrictViolation })
             {
                 logger.LogInformation("Category {CategoryId} still contains lessons", request.Id);
                 return LibraryWriteStatus.CategoryNotEmpty;
