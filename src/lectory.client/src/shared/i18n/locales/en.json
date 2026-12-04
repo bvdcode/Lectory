@@ -134,6 +134,8 @@
     "signInBody": "Your Lectory account was accessed on {{date}}."
   },
   "library": {
+    "courseContents": "Course contents",
+    "unassignedLessons": "Lessons outside sections",
     "attachments": "Attachments",
     "addAttachments": "Add files",
     "deleteAttachment": "Delete attachment",

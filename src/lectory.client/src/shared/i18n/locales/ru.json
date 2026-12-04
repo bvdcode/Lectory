@@ -134,6 +134,8 @@
     "signInBody": "Вход в ваш аккаунт Lectory выполнен {{date}}."
   },
   "library": {
+    "courseContents": "Оглавление",
+    "unassignedLessons": "Уроки вне блоков",
     "attachments": "Вложения",
     "addAttachments": "Добавить файлы",
     "deleteAttachment": "Удалить вложение",

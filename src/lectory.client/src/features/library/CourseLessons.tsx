@@ -1,6 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { libraryQueryKey, type Block } from "./libraryApi";
 import { IconButton, Tooltip, Menu, MenuItem } from "@mui/material";
+import CourseOutline from "./CourseOutline";
 import CourseBlockEditor from "./CourseBlockEditor";
 import { groupCourseLessons } from "./courseLessonOrder";
 import QuizEditor from "./QuizEditor";
@@ -8,7 +9,7 @@ import LessonRows from "./LessonRows";
 import type { LessonProgress } from "./studyApi";
 import AddOutlined from "@mui/icons-material/AddOutlined";
 import { Alert, Paper, Stack, Typography } from "@mui/material";
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import type { AccountPage } from "../accounts/AccountPageLayout";
@@ -43,7 +44,29 @@ export default function CourseLessons({
   const [file, setFile] = useState<File>();
   const [invalid, setInvalid] = useState(false);
   const [over, setOver] = useState(false);
-  const { unassigned, sections } = groupCourseLessons(lessons, blocks);
+  const { unassigned, sections } = useMemo(
+    () => groupCourseLessons(lessons, blocks),
+    [lessons, blocks],
+  );
+  const unassignedId = `course-${courseId}-unassigned`;
+  const visibleSections = useMemo(
+    () =>
+      sections.filter(({ lessons: rows }) => rows.length > 0 || user.isAdmin),
+    [sections, user.isAdmin],
+  );
+  const unassignedTitle = t("library.unassignedLessons");
+  const outline = useMemo(
+    () => [
+      ...(unassigned.length > 0 && visibleSections.length > 0
+        ? [{ id: unassignedId, title: unassignedTitle }]
+        : []),
+      ...visibleSections.map(({ block }) => ({
+        id: `course-block-${block.id}`,
+        title: block.title,
+      })),
+    ],
+    [unassigned.length, visibleSections, unassignedId, unassignedTitle],
+  );
 
   function choose(next?: File) {
     if (!next) {
@@ -127,34 +150,35 @@ export default function CourseLessons({
           </Typography>
         </Paper>
       )}
+      {outline.length > 1 && <CourseOutline entries={outline} />}
       {unassigned.length > 0 && (
-        <LessonRows lessons={unassigned} progress={progress} />
+        <Stack id={unassignedId} sx={{ scrollMarginBlockStart: "3.5rem" }}>
+          <LessonRows lessons={unassigned} progress={progress} />
+        </Stack>
       )}
-      {sections.map(({ block, lessons: rows }) => {
-        if (!rows.length && !user.isAdmin) {
-          return null;
-        }
-        return (
-          <Stack spacing={1} key={block.id}>
-            <LibraryTitle
-              component="h2"
-              variant="subtitle1"
-              title={block.title}
-              edit={
-                user.isAdmin
-                  ? {
-                      label: t("quiz.editBlock"),
-                      onClick: () => setEditBlock(block),
-                    }
-                  : undefined
-              }
-            />
-            {rows.length > 0 && (
-              <LessonRows lessons={rows} progress={progress} />
-            )}
-          </Stack>
-        );
-      })}
+      {visibleSections.map(({ block, lessons: rows }) => (
+        <Stack
+          spacing={1}
+          key={block.id}
+          id={`course-block-${block.id}`}
+          sx={{ scrollMarginBlockStart: "3.5rem" }}
+        >
+          <LibraryTitle
+            component="h2"
+            variant="subtitle1"
+            title={block.title}
+            edit={
+              user.isAdmin
+                ? {
+                    label: t("quiz.editBlock"),
+                    onClick: () => setEditBlock(block),
+                  }
+                : undefined
+            }
+          />
+          {rows.length > 0 && <LessonRows lessons={rows} progress={progress} />}
+        </Stack>
+      ))}
       <Stack
         direction="row"
         sx={{ alignItems: "center", justifyContent: "space-between", gap: 1 }}

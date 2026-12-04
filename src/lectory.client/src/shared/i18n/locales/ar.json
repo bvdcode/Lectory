@@ -134,6 +134,8 @@
     "signInBody": "تم تسجيل الدخول إلى حسابك في Lectory بتاريخ {{date}}."
   },
   "library": {
+    "courseContents": "المحتويات",
+    "unassignedLessons": "دروس خارج الأقسام",
     "attachments": "المرفقات",
     "addAttachments": "إضافة ملفات",
     "deleteAttachment": "حذف المرفق",

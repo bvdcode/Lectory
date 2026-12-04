@@ -134,6 +134,8 @@
     "signInBody": "आपके Lectory खाते में {{date}} को साइन इन हुआ।"
   },
   "library": {
+    "courseContents": "पाठ्यक्रम की विषयसूची",
+    "unassignedLessons": "खंड से बाहर के पाठ",
     "attachments": "अटैचमेंट",
     "addAttachments": "फ़ाइलें जोड़ें",
     "deleteAttachment": "अटैचमेंट हटाएँ",

@@ -14,6 +14,7 @@ import { Link } from "react-router-dom";
 import type { Lesson } from "./libraryApi";
 import { previewUrl } from "./libraryApi";
 import { lessonPath } from "./libraryRoutes";
+import { LibraryDescriptionExcerpt } from "./LibraryDescription";
 import StudyStatus from "./StudyStatus";
 import type { LessonProgress } from "./studyApi";
 function Thumbnail({ lesson }: { lesson: Lesson }) {
@@ -100,7 +101,11 @@ export default function LessonRows({
                 <Thumbnail key={previewUrl(lesson)} lesson={lesson} />
                 <ListItemText
                   primary={<bdi>{lesson.title}</bdi>}
-                  secondary={lesson.description}
+                  secondary={
+                    lesson.description && (
+                      <LibraryDescriptionExcerpt text={lesson.description} />
+                    )
+                  }
                   sx={{ minWidth: 0, overflowWrap: "anywhere" }}
                   slotProps={{ secondary: { noWrap: true } }}
                 />

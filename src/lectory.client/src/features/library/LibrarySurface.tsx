@@ -49,6 +49,7 @@ export default function LibrarySurface({
       <Box
         key={pathname}
         ref={surface}
+        data-library-scroll-surface
         className={movement}
         tabIndex={showScrollTop ? -1 : undefined}
         onScroll={

@@ -134,6 +134,8 @@
     "signInBody": "Akun Lectory Anda diakses pada {{date}}."
   },
   "library": {
+    "courseContents": "Daftar isi kursus",
+    "unassignedLessons": "Pelajaran di luar bagian",
     "attachments": "Lampiran",
     "addAttachments": "Tambahkan file",
     "deleteAttachment": "Hapus lampiran",

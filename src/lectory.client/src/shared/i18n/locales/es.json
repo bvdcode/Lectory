@@ -134,6 +134,8 @@
     "signInBody": "Se inició sesión en tu cuenta de Lectory el {{date}}."
   },
   "library": {
+    "courseContents": "Índice del curso",
+    "unassignedLessons": "Lecciones sin sección",
     "attachments": "Archivos adjuntos",
     "addAttachments": "Añadir archivos",
     "deleteAttachment": "Eliminar adjunto",

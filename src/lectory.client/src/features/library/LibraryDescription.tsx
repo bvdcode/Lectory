@@ -1,6 +1,26 @@
 import { Box, Link } from "@mui/material";
+import { memo } from "react";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+
+const markdownPlugins = [remarkGfm];
+const excerptElements = ["img"];
+
+export const LibraryDescriptionExcerpt = memo(
+  function LibraryDescriptionExcerpt({ text }: { text: string }) {
+    return (
+      <Markdown
+        skipHtml
+        remarkPlugins={markdownPlugins}
+        allowedElements={excerptElements}
+        unwrapDisallowed
+        components={{ img: ({ alt }) => alt }}
+      >
+        {text}
+      </Markdown>
+    );
+  },
+);
 
 export default function LibraryDescription({ text }: { text: string }) {
   return (
@@ -35,7 +55,7 @@ export default function LibraryDescription({ text }: { text: string }) {
     >
       <Markdown
         skipHtml
-        remarkPlugins={[remarkGfm]}
+        remarkPlugins={markdownPlugins}
         components={{
           a: ({ href, children }) => <Link href={href}>{children}</Link>,
           h1: ({ children }) => <h2>{children}</h2>,

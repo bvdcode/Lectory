@@ -4,6 +4,7 @@ import { MemoryRouter } from "react-router-dom";
 import { afterEach, expect, test, vi } from "vitest";
 import "../../shared/i18n";
 import CourseLessons from "./CourseLessons";
+import LessonRows from "./LessonRows";
 import { libraryQueryKey } from "./libraryApi";
 
 afterEach(cleanup);
@@ -57,4 +58,31 @@ test("adding a local video stays in its course with a populated catalog cache", 
   expect(screen.getByRole("button", { name: "Upload video" })).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
   expect(screen.getByRole("button", { name: "Add lesson" })).toBeTruthy();
+});
+
+test("lesson list descriptions keep the text of Markdown without interactive markup", () => {
+  render(
+    <MemoryRouter>
+      <LessonRows
+        lessons={[
+          {
+            id: "intro",
+            categoryId: "course",
+            categoryTitle: "Course",
+            title: "Introduction",
+            description:
+              "## Topic\n\n**Important** `file_name` [guide](https://example.test).\n\n- First\n- Second\n\n![Diagram](image.png)",
+            videoPath: "intro.mp4",
+            quizVersion: null,
+            blockId: null,
+            updatedAtVersion: null,
+          },
+        ]}
+      />
+    </MemoryRouter>,
+  );
+  const row = screen.getByRole("link", {
+    name: /^Introduction\s+Topic\s+Important file_name guide\.\s+First\s+Second\s+Diagram$/,
+  });
+  expect(row.querySelector("a, strong, code, h2, ul")).toBeNull();
 });
