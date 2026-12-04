@@ -3,6 +3,7 @@ import { libraryQueryKey, type Block } from "./libraryApi";
 import { IconButton, Tooltip, Menu, MenuItem } from "@mui/material";
 import EditOutlined from "@mui/icons-material/EditOutlined";
 import CourseBlockEditor from "./CourseBlockEditor";
+import { groupCourseLessons } from "./courseLessonOrder";
 import QuizEditor from "./QuizEditor";
 import LessonRows from "./LessonRows";
 import type { LessonProgress } from "./studyApi";
@@ -47,6 +48,8 @@ export default function CourseLessons({
   const filtered = lessons.filter((lesson) =>
     matchesSearch(lesson, query.trim().toLocaleLowerCase()),
   );
+  const { unassigned, sections } = groupCourseLessons(filtered, blocks);
+
   function choose(next?: File) {
     if (!next) {
       return;
@@ -136,14 +139,10 @@ export default function CourseLessons({
           </Typography>
         </Paper>
       )}
-      {filtered.some((l) => !l.blockId) && (
-        <LessonRows
-          lessons={filtered.filter((l) => !l.blockId)}
-          progress={progress}
-        />
+      {unassigned.length > 0 && (
+        <LessonRows lessons={unassigned} progress={progress} />
       )}
-      {blocks.map((block) => {
-        const rows = filtered.filter((l) => l.blockId === block.id);
+      {sections.map(({ block, lessons: rows }) => {
         if (!rows.length && (query || !user.isAdmin)) {
           return null;
         }

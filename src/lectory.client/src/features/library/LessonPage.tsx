@@ -2,18 +2,32 @@ import QuizEditor from "./QuizEditor";
 import QuizRunner from "./QuizRunner";
 import { quizPath } from "./quizApi";
 import EditOutlined from "@mui/icons-material/EditOutlined";
-import { Box, IconButton, Stack, Tooltip, Typography } from "@mui/material";
+import {
+  Box,
+  Button,
+  IconButton,
+  Stack,
+  Tooltip,
+  Typography,
+} from "@mui/material";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import type { AccountPage } from "../accounts/AccountPageLayout";
 import DeleteLibraryItemDialog from "./DeleteLibraryItemDialog";
 import LibraryBreadcrumbs from "./LibraryBreadcrumbs";
+import LibraryDescription from "./LibraryDescription";
+import { nextCourseLesson } from "./courseLessonOrder";
 import LessonEditor from "./LessonEditor";
 import LibrarySurface, { LibraryLoading } from "./LibrarySurface";
-import { libraryQueryKey, readLesson } from "./libraryApi";
-import { coursePath } from "./libraryRoutes";
+import {
+  courseShelfKey,
+  libraryQueryKey,
+  readCourse,
+  readLesson,
+} from "./libraryApi";
+import { coursePath, lessonPath } from "./libraryRoutes";
 import { playbackKey, readPlayback, useStudyProgress } from "./studyApi";
 import LessonPlayer from "./LessonPlayer";
 import LessonNotes from "./LessonNotes";
@@ -42,6 +56,16 @@ function LessonViewer({ id, user, session }: AccountPage & { id: string }) {
     enabled: !!lesson && !lesson.quizVersion,
   });
   const progress = useStudyProgress(user.id);
+  const percent = Math.max(
+    snapshot.data?.percent ?? 0,
+    progress.data?.find((entry) => entry.lessonId === id)?.percent ?? 0,
+  );
+  const courseId = lesson?.categoryId ?? "";
+  const shelf = useQuery({
+    queryKey: courseShelfKey(user.id, courseId),
+    queryFn: ({ signal }) => readCourse(courseId, signal),
+    enabled: Boolean(courseId) && percent === 100 && !editing,
+  });
   if (!lesson || (!lesson.quizVersion && !snapshot.data)) {
     return (
       <LibraryLoading
@@ -54,6 +78,20 @@ function LessonViewer({ id, user, session }: AccountPage & { id: string }) {
     );
   }
   const state = snapshot.data;
+  const next =
+    percent === 100 && shelf.data
+      ? nextCourseLesson(id, shelf.data.lessons, shelf.data.blocks)
+      : undefined;
+  const nextLesson = next && (
+    <Button
+      component={Link}
+      to={lessonPath(next.id)}
+      variant="contained"
+      sx={{ alignSelf: "flex-start" }}
+    >
+      {t("library.nextLesson")}
+    </Button>
+  );
   return (
     <LibrarySurface>
       <LibraryBreadcrumbs
@@ -69,13 +107,7 @@ function LessonViewer({ id, user, session }: AccountPage & { id: string }) {
           >
             <bdi>{lesson.title}</bdi>
           </Typography>
-          <StudyStatus
-            percent={Math.max(
-              state?.percent ?? 0,
-              progress.data?.find((x) => x.lessonId === lesson.id)?.percent ??
-                0,
-            )}
-          />
+          <StudyStatus percent={percent} />
         </Stack>
         {user.isAdmin && !editing && (
           <Tooltip title={t("library.editLesson")}>
@@ -104,14 +136,17 @@ function LessonViewer({ id, user, session }: AccountPage & { id: string }) {
             onDelete={() => setDeleting(true)}
           />
         ) : (
-          <QuizRunner
-            key={lesson.quizVersion}
-            base={quizPath(id, lesson.quizVersion)}
-            user={user.id}
-            id={id}
-            course={lesson.categoryId}
-            token={session.requestToken}
-          />
+          <>
+            <QuizRunner
+              key={lesson.quizVersion}
+              base={quizPath(id, lesson.quizVersion)}
+              user={user.id}
+              id={id}
+              course={lesson.categoryId}
+              token={session.requestToken}
+            />
+            {nextLesson}
+          </>
         )
       ) : editing ? (
         <LessonEditor
@@ -145,13 +180,9 @@ function LessonViewer({ id, user, session }: AccountPage & { id: string }) {
                 initial={state}
                 videoRef={videoRef}
               />
+              {nextLesson}
               {lesson.description && (
-                <Typography
-                  color="text.secondary"
-                  sx={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}
-                >
-                  {lesson.description}
-                </Typography>
+                <LibraryDescription text={lesson.description} />
               )}
             </Stack>
             <LessonNotes

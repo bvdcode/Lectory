@@ -51,6 +51,9 @@ export const libraryQueryKey = (userId: string, ...scope: string[]) => [
   ...scope,
 ];
 
+export const courseShelfKey = (userId: string, courseId: string) =>
+  libraryQueryKey(userId, "category", courseId);
+
 async function read<T>(path: string, signal: AbortSignal): Promise<T> {
   return (await fetchApi(`${api}/${path}`, { signal })).json();
 }

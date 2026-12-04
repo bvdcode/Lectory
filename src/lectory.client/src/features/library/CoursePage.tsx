@@ -18,9 +18,10 @@ import type { AccountPage } from "../accounts/AccountPageLayout";
 import CourseLessons from "./CourseLessons";
 import DeleteLibraryItemDialog from "./DeleteLibraryItemDialog";
 import LibraryBreadcrumbs from "./LibraryBreadcrumbs";
+import LibraryDescription from "./LibraryDescription";
 import CourseEditor from "./CourseEditor";
 import LibrarySurface, { LibraryLoading } from "./LibrarySurface";
-import { courseCoverUrl, libraryQueryKey, readCourse } from "./libraryApi";
+import { courseCoverUrl, courseShelfKey, readCourse } from "./libraryApi";
 import { libraryPath } from "./libraryRoutes";
 
 export default function CoursePage(account: AccountPage) {
@@ -34,7 +35,7 @@ function CourseShelf({ id, user, session }: AccountPage & { id: string }) {
   const progress = useStudyProgress(user.id);
   const [dialog, setDialog] = useState<"edit" | "delete" | null>(null);
   const shelf = useQuery({
-    queryKey: libraryQueryKey(user.id, "category", id),
+    queryKey: courseShelfKey(user.id, id),
     queryFn: ({ signal }) => readCourse(id, signal),
     retry: false,
   });
@@ -131,12 +132,7 @@ function CourseShelf({ id, user, session }: AccountPage & { id: string }) {
           )}
         </Stack>
         {category.description && (
-          <Typography
-            color="text.secondary"
-            sx={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}
-          >
-            {category.description}
-          </Typography>
+          <LibraryDescription text={category.description} />
         )}
       </Stack>
       <Divider />
