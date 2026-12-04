@@ -19,7 +19,7 @@ namespace Lectory.Server.Handlers.Library
         public const int ChunkBytes = 8 * 1024 * 1024;
     }
 
-    internal class TransferLessonVideoHandler(LectoryDbContext db, MediaLibrary media, ILogger<TransferLessonVideoHandler> logger)
+    internal class TransferLessonVideoHandler(LectoryDbContext db, MediaLibrary media, LessonPreviews previews, ILogger<TransferLessonVideoHandler> logger)
         : IRequestHandler<TransferLessonVideo, UploadPosition>
     {
         public async Task<UploadPosition> Handle(TransferLessonVideo request, CancellationToken ct)
@@ -103,10 +103,11 @@ namespace Lectory.Server.Handlers.Library
             {
                 return new(StatusCodes.Status200OK, offset);
             }
-            else if (details.LessonId is null || lesson.VideoPath != details.PreviousPath)
+            else if (lesson.QuizVersion is not null || lesson.CourseId != request.CourseId || details.LessonId is null || lesson.VideoPath != details.PreviousPath)
             {
                 return new(StatusCodes.Status412PreconditionFailed);
             }
+            if (!await previews.IsVideoAsync(files.CompletedFile,request.Extension,ct)) { return new(StatusCodes.Status422UnprocessableEntity); }
             files.Finish();
             lesson.CourseId = request.CourseId;
             lesson.Title = details.Title.Trim();
@@ -116,6 +117,7 @@ namespace Lectory.Server.Handlers.Library
             {
                 await db.SaveChangesAsync(ct);
                 await transaction.CommitAsync(ct);
+                await previews.PrepareAsync(files.RelativePath,ct);
                 return new(StatusCodes.Status200OK, offset);
             }
             catch (DbUpdateException exception) when (exception.InnerException is PostgresException

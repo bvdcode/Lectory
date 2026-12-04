@@ -17,9 +17,15 @@ export type Lesson = {
   title: string;
   description: string | null;
   videoPath: string | null;
+  quizVersion: string | null;
+  blockId: string | null;
+  updatedAtVersion: string | null;
 };
 
-type CourseShelf = { category: Course; lessons: Lesson[] };
+export type Block = { id: string; title: string; position: number };
+type CourseShelf = { category: Course; lessons: Lesson[]; blocks: Block[] };
+export const previewUrl = (lesson: Lesson) =>
+  `/api/library/lessons/${lesson.id}/preview?v=${encodeURIComponent(lesson.updatedAtVersion ?? "")}`;
 
 type LibraryTextInput = {
   title: string;

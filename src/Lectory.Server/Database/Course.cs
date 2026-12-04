@@ -25,6 +25,7 @@ namespace Lectory.Server.Database
         [MaxLength(48), ConcurrencyCheck]
         public string? CoverVersion { get; set; }
 
+        public ICollection<CourseBlock> Blocks { get; set; } = [];
         public ICollection<Lesson> Lessons { get; set; } = [];
     }
 }

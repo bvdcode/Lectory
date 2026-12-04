@@ -14,7 +14,7 @@ namespace Lectory.Server.Handlers.Library
     {
         public Task<CourseShelfDto?> Handle(ReadCourse request, CancellationToken ct)
         {
-            return db.Courses.AsNoTracking().Where(course => course.Id == request.Id)
+            return db.Courses.AsNoTracking().AsSplitQuery().Where(course => course.Id == request.Id)
                 .Select(course => new CourseShelfDto(
                     new CourseDto
                     {
@@ -32,8 +32,12 @@ namespace Lectory.Server.Handlers.Library
                             CourseId = course.Id,
                             CourseTitle = course.Title,
                             Title = lesson.Title,
+                            QuizVersion = lesson.QuizVersion,
+                        BlockId = lesson.BlockId,
+                        UpdatedAtVersion = lesson.UpdatedAt,
                             Description = lesson.Description,
-                        }).ToArray())).SingleOrDefaultAsync(ct);
+                        }).ToArray(),
+                    course.Blocks.OrderBy(b => b.Position).ThenBy(b => b.Id).Select(b => new CourseBlockDto { Id=b.Id, Title=b.Title, Position=b.Position }).ToArray())).SingleOrDefaultAsync(ct);
         }
     }
 }

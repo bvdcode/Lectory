@@ -10,10 +10,12 @@ namespace Lectory.Server.Database
     public class LectoryDbContext(DbContextOptions<LectoryDbContext> options)
         : AuditedDbContext(options), IDataProtectionKeyContext
     {
+        public DbSet<CourseBlock> CourseBlocks => Set<CourseBlock>();
         public DbSet<Course> Courses => Set<Course>();
         public DbSet<CourseAuthor> CourseAuthors => Set<CourseAuthor>();
         public DbSet<LessonPlayback> LessonPlaybacks => Set<LessonPlayback>();
         public DbSet<LessonNote> LessonNotes => Set<LessonNote>();
+        public DbSet<QuizPass> QuizPasses => Set<QuizPass>();
         public DbSet<Lesson> Lessons => Set<Lesson>();
         public DbSet<User> Users => Set<User>();
         public DbSet<AccountSession> AccountSessions => Set<AccountSession>();

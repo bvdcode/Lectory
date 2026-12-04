@@ -159,7 +159,7 @@
     "selectCover": "कवर चुनें",
     "replaceCover": "कवर बदलें",
     "removeCover": "कवर हटाएँ",
-    "invalidCover": "4 MiB तक की JPEG, PNG या WebP छवि चुनें।",
+    "invalidCover": "4 MiB तक की JPEG, PNG या WebP / AVIF छवि चुनें।",
     "courseActions": "कोर्स के विकल्प",
     "uploadVideo": "वीडियो अपलोड करें",
     "chooseVideo": "वीडियो चुनें",
@@ -180,5 +180,25 @@
     "editNote": "नोट संपादित करें",
     "deleteNote": "नोट हटाएँ",
     "confirmDeleteNote": "हटाने की पुष्टि करें"
+  },
+  "quiz": {
+    "title": "प्रश्नोत्तरी",
+    "video": "वीडियो पाठ",
+    "addBlock": "खंड जोड़ें",
+    "editBlock": "खंड संपादित करें",
+    "position": "खंड का क्रम",
+    "import": "JSON या ZIP आयात करें",
+    "export": "ZIP डाउनलोड करें",
+    "question": "प्रश्न {{n}}",
+    "prompt": "प्रश्न का पाठ",
+    "choice": "उत्तर {{n}}",
+    "correct": "सही उत्तर",
+    "image": "फ़ोटो",
+    "removeImage": "फ़ोटो हटाएँ",
+    "addChoice": "उत्तर जोड़ें",
+    "addQuestion": "प्रश्न जोड़ें",
+    "score": "सही उत्तर: {{total}} में से {{n}}",
+    "check": "उत्तर जाँचें",
+    "invalid": "प्रश्नोत्तरी सहेजी नहीं जा सकी। प्रश्न, सही उत्तर और चित्र जाँचें।"
   }
 }

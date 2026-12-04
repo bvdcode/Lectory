@@ -15,6 +15,10 @@ namespace Lectory.Server.Database
 
         internal Lesson(Guid uploadId) => Id = uploadId;
 
+        public Guid? BlockId { get; set; }
+        [ForeignKey(nameof(BlockId)), DeleteBehavior(DeleteBehavior.Restrict)]
+        public CourseBlock? Block { get; set; }
+
         public Guid CourseId { get; set; }
 
         [ForeignKey(nameof(CourseId)), DeleteBehavior(DeleteBehavior.Restrict)]
@@ -27,6 +31,9 @@ namespace Lectory.Server.Database
         public string? Description { get; set; }
 
         [MaxLength(1024)]
-        public string VideoPath { get; set; } = null!;
+        public string? VideoPath { get; set; }
+
+        [ConcurrencyCheck]
+        public Guid? QuizVersion { get; set; }
     }
 }

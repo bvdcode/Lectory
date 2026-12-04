@@ -4,7 +4,12 @@ export type CourseCoverEdit =
   | { kind: "remove" };
 
 export const maximumCoverBytes = 4 * 1024 * 1024;
-export const coverTypes = ["image/jpeg", "image/png", "image/webp"];
+export const coverTypes = [
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/avif",
+];
 
 export async function courseCoverInput(selection: CourseCoverEdit) {
   switch (selection.kind) {

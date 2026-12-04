@@ -159,7 +159,7 @@
     "selectCover": "Choisir une couverture",
     "replaceCover": "Remplacer la couverture",
     "removeCover": "Retirer la couverture",
-    "invalidCover": "Choisissez une image JPEG, PNG ou WebP de 4 Mio maximum.",
+    "invalidCover": "Choisissez une image JPEG, PNG ou WebP / AVIF de 4 Mio maximum.",
     "courseActions": "Actions du cours",
     "uploadVideo": "Importer la vidéo",
     "chooseVideo": "Choisir une vidéo",
@@ -180,5 +180,25 @@
     "editNote": "Modifier la note",
     "deleteNote": "Supprimer la note",
     "confirmDeleteNote": "Confirmer la suppression"
+  },
+  "quiz": {
+    "title": "Quiz",
+    "video": "Leçon vidéo",
+    "addBlock": "Ajouter une section",
+    "editBlock": "Modifier la section",
+    "position": "Ordre de la section",
+    "import": "Importer un JSON ou un ZIP",
+    "export": "Télécharger le ZIP",
+    "question": "Question {{n}}",
+    "prompt": "Énoncé",
+    "choice": "Réponse {{n}}",
+    "correct": "Bonne réponse",
+    "image": "Photo",
+    "removeImage": "Retirer la photo",
+    "addChoice": "Ajouter une réponse",
+    "addQuestion": "Ajouter une question",
+    "score": "Bonnes réponses : {{n}} sur {{total}}",
+    "check": "Vérifier les réponses",
+    "invalid": "Impossible d’enregistrer le quiz. Vérifiez les questions, les bonnes réponses et les images."
   }
 }

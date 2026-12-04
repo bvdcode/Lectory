@@ -3,7 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import { apiErrorMessage } from "../../shared/apiErrorMessage";
-import { videoUrl, type Lesson } from "./libraryApi";
+import { previewUrl, videoUrl, type Lesson } from "./libraryApi";
 import { PlaybackRecorder } from "./PlaybackRecorder";
 import type { Playback } from "./studyApi";
 
@@ -84,6 +84,7 @@ export default function LessonPlayer({
         ref={videoRef}
         component="video"
         src={videoUrl(lesson.id)}
+        poster={previewUrl(lesson)}
         controls
         playsInline
         preload="metadata"

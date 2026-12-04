@@ -39,13 +39,23 @@ Open [localhost:8080](http://localhost:8080) and create the first administrator 
 
 ## Add courses and video lessons
 
-Sign in as an administrator and choose **Add course**. Add a title, an optional author and a cover (JPEG, PNG or WebP, up to 4 MiB). Open the course and drop a video onto the lessons section, or choose **Add lesson** to select one from your device. Edit the suggested title and choose **Upload video**. After the upload, the lesson opens in the player.
+Sign in as an administrator and choose **Add course**. Add a title, an optional author and a cover (JPEG, PNG, WebP or AVIF, up to 4 MiB). Open the course and drop a video onto the lessons section, or choose **Add lesson → Video lesson** to select one from your device. Edit the suggested title and choose **Upload video**. After the upload, the lesson opens in the player.
 
 Videos upload in 8 MiB requests. Pause and resume in the form. After reloading the page, select the same file in the same browser to continue from the last saved byte. Course covers are stored under `/media/courses/<course-id>/covers`, and uploaded videos under `/media/courses/<course-id>/lessons/<upload-id>`. Existing catalog entries keep their original paths. Deleting a lesson removes its catalog entry and keeps its media file.
 
 Each account has its own viewing history and timestamped lesson notes. Lectory remembers the playback position and counts distinct watched intervals. Watching 90% completes a lesson. Course progress averages all its lessons, including partial views. Signed-in devices receive live progress updates.
 
-Supported file types are MP4, M4V, WebM and OGV. Playback requires a browser that supports the video's codecs. Back up the PostgreSQL database and the media directory to preserve your library.
+Courses can contain a flat list or optional blocks. In the course footer, choose **Add lesson → Add block**, set its order and select the lessons that belong to it. Removing a block returns its lessons to the course list.
+
+**Add lesson → Quiz** opens the editor. Questions and answers can have their own photos, including image-only answers. Mark one or more correct answers per question. The server checks submissions and completes the lesson when every question is answered correctly. Replacing a quiz starts a new revision.
+
+Import a UTF-8 JSON file for a text quiz, or a ZIP with `quiz.json` at its root and referenced images under `images/`. Answers use zero-based indices. The quiz editor also exports ZIP files. Packages are limited to 32 MiB, with up to 4 MiB per photo. Back up `/media/courses/<course-id>/quizzes` with the rest of the library.
+
+```json
+{"title":"Colour","questions":[{"text":"Select the green swatch.","choices":[{"image":"images/green.avif"},{"text":"Blue"}],"correct":[0]}]}
+```
+
+Mediana checks the container and video track when an upload is published. It creates a preview near three seconds (the midpoint for short clips) under `/media/previews`. Older lessons acquire a preview when first opened. The player streams the original quality using HTTP byte ranges. For playback across browsers, MP4 with H.264 video and AAC audio is recommended. Supported file types are MP4, M4V, WebM and OGV. Playback requires a browser that supports the video's codecs. Back up the PostgreSQL database and the media directory to preserve your library.
 
 ## OpenID Connect
 

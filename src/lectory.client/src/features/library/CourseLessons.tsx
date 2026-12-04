@@ -1,25 +1,16 @@
-import { LibraryHeading } from "./LibrarySurface";
-import StudyStatus from "./StudyStatus";
+import { useQueryClient } from "@tanstack/react-query";
+import { libraryQueryKey, type Block } from "./libraryApi";
+import { IconButton, Tooltip, Menu, MenuItem } from "@mui/material";
+import EditOutlined from "@mui/icons-material/EditOutlined";
+import CourseBlockEditor from "./CourseBlockEditor";
+import QuizEditor from "./QuizEditor";
+import LessonRows from "./LessonRows";
 import type { LessonProgress } from "./studyApi";
 import AddOutlined from "@mui/icons-material/AddOutlined";
-import FileUploadOutlined from "@mui/icons-material/FileUploadOutlined";
-import PlayCircleOutlined from "@mui/icons-material/PlayCircleOutlined";
-import {
-  Alert,
-  Box,
-  Button,
-  Divider,
-  List,
-  ListItemButton,
-  ListItemIcon,
-  ListItemText,
-  Paper,
-  Stack,
-  Typography,
-} from "@mui/material";
+import { Alert, Paper, Stack, Typography } from "@mui/material";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import type { AccountPage } from "../accounts/AccountPageLayout";
 import LessonEditor from "./LessonEditor";
 import { LibrarySearch } from "./LibraryTiles";
@@ -29,17 +20,25 @@ import { validVideo, videoAccept } from "./uploadLesson";
 
 export default function CourseLessons({
   courseId,
+  blocks,
   lessons,
   progress,
   user,
   session,
 }: Pick<AccountPage, "user" | "session"> & {
   courseId: string;
+  blocks: Block[];
   lessons: Lesson[];
   progress?: LessonProgress[];
 }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const client = useQueryClient();
+  const refresh = () =>
+    client.invalidateQueries({ queryKey: libraryQueryKey(user.id) });
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+  const [editBlock, setEditBlock] = useState<Block | "new" | null>(null);
+  const [addQuiz, setAddQuiz] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File>();
   const [invalid, setInvalid] = useState(false);
@@ -96,40 +95,13 @@ export default function CourseLessons({
           : undefined
       }
     >
-      <LibraryHeading
-        heading={
-          <Typography
-            component="h2"
-            variant="subtitle1"
-            sx={{ fontWeight: 700 }}
-          >
-            {t("study.lessons")}{" "}
-            <Typography
-              component="span"
-              variant="caption"
-              color="text.secondary"
-            >
-              {lessons.length}
-            </Typography>
-          </Typography>
-        }
-        search={
-          lessons.length > 1 &&
-          !file && (
-            <LibrarySearch
-              label={t("library.searchLessons")}
-              value={query}
-              onChange={setQuery}
-            />
-          )
-        }
-        addLabel={t("library.addLesson")}
-        onAdd={
-          user.isAdmin && lessons.length > 0 && !file
-            ? () => input.current?.click()
-            : undefined
-        }
-      />
+      {lessons.length > 1 && !file && (
+        <LibrarySearch
+          label={t("library.searchLessons")}
+          value={query}
+          onChange={setQuery}
+        />
+      )}
       {user.isAdmin && (
         <input
           type="file"
@@ -157,78 +129,128 @@ export default function CourseLessons({
           }}
         />
       )}
-      {lessons.length === 0 &&
-        !file &&
-        (user.isAdmin ? (
-          <Paper
-            variant="outlined"
-            sx={{ p: { xs: 2, sm: 3 }, borderStyle: "dashed" }}
-          >
-            <Stack
-              direction={{ xs: "column", sm: "row" }}
-              spacing={2}
-              sx={{ alignItems: { xs: "flex-start", sm: "center" } }}
-            >
-              <FileUploadOutlined color="primary" fontSize="large" />
-              <Box sx={{ flex: 1 }}>
-                <Typography variant="subtitle1">
-                  {t("library.emptyLessons")}
-                </Typography>
-                <Typography color="text.secondary" variant="body2">
-                  {t("library.dropVideo")}
-                </Typography>
-              </Box>
-              <Button
-                variant="contained"
-                startIcon={<AddOutlined />}
-                onClick={() => input.current?.click()}
+      {lessons.length === 0 && !file && (
+        <Paper variant="outlined" sx={{ p: 2, borderStyle: "dashed" }}>
+          <Typography color="text.secondary">
+            {t(user.isAdmin ? "library.dropVideo" : "library.emptyLessons")}
+          </Typography>
+        </Paper>
+      )}
+      {filtered.some((l) => !l.blockId) && (
+        <LessonRows
+          lessons={filtered.filter((l) => !l.blockId)}
+          progress={progress}
+        />
+      )}
+      {blocks.map((block) => {
+        const rows = filtered.filter((l) => l.blockId === block.id);
+        if (!rows.length && (query || !user.isAdmin)) {
+          return null;
+        }
+        return (
+          <Stack spacing={1} key={block.id}>
+            <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
+              <Typography
+                component="h2"
+                variant="subtitle1"
+                sx={{ overflowWrap: "anywhere" }}
               >
-                {t("library.addLesson")}
-              </Button>
+                {block.title}
+              </Typography>
+              {user.isAdmin && (
+                <Tooltip title={t("quiz.editBlock")}>
+                  <IconButton
+                    size="small"
+                    aria-label={t("quiz.editBlock")}
+                    onClick={() => setEditBlock(block)}
+                  >
+                    <EditOutlined fontSize="small" />
+                  </IconButton>
+                </Tooltip>
+              )}
             </Stack>
-          </Paper>
-        ) : (
-          <Typography color="text.secondary">
-            {t("library.emptyLessons")}
-          </Typography>
-        ))}
-      {lessons.length > 0 &&
-        (filtered.length ? (
-          <Paper variant="outlined">
-            <List disablePadding>
-              {filtered.map((lesson, index) => (
-                <Box component="li" key={lesson.id}>
-                  {index > 0 && <Divider />}
-                  <ListItemButton component={Link} to={lessonPath(lesson.id)}>
-                    <ListItemIcon>
-                      <PlayCircleOutlined color="primary" />
-                    </ListItemIcon>
-                    <ListItemText
-                      primary={<bdi>{lesson.title}</bdi>}
-                      secondary={
-                        lesson.description && <bdi>{lesson.description}</bdi>
-                      }
-                      sx={{ overflowWrap: "anywhere" }}
-                      slotProps={{ secondary: { noWrap: true } }}
-                    />
-                    {progress && (
-                      <StudyStatus
-                        percent={
-                          progress.find((p) => p.lessonId === lesson.id)
-                            ?.percent ?? 0
-                        }
-                      />
-                    )}
-                  </ListItemButton>
-                </Box>
-              ))}
-            </List>
-          </Paper>
-        ) : (
-          <Typography color="text.secondary">
-            {t("library.noResults")}
-          </Typography>
-        ))}
+            {rows.length > 0 && (
+              <LessonRows lessons={rows} progress={progress} />
+            )}
+          </Stack>
+        );
+      })}
+      {query && !filtered.length && (
+        <Typography color="text.secondary">{t("library.noResults")}</Typography>
+      )}
+      <Stack
+        direction="row"
+        sx={{ alignItems: "center", justifyContent: "space-between", gap: 1 }}
+      >
+        <Typography variant="caption" color="text.secondary">
+          {lessons.length > 0 &&
+            t("library.lessonCount", { count: lessons.length })}
+        </Typography>
+        {user.isAdmin && !file && (
+          <Tooltip title={t("library.addLesson")}>
+            <IconButton
+              aria-label={t("library.addLesson")}
+              aria-haspopup="menu"
+              aria-expanded={!!anchor}
+              onClick={(e) => setAnchor(e.currentTarget)}
+            >
+              <AddOutlined />
+            </IconButton>
+          </Tooltip>
+        )}
+      </Stack>
+      <Menu anchorEl={anchor} open={!!anchor} onClose={() => setAnchor(null)}>
+        <MenuItem
+          onClick={() => {
+            setAnchor(null);
+            input.current?.click();
+          }}
+        >
+          {t("quiz.video")}
+        </MenuItem>
+        <MenuItem
+          onClick={() => {
+            setAnchor(null);
+            setAddQuiz(true);
+          }}
+        >
+          {t("quiz.title")}
+        </MenuItem>
+        <MenuItem
+          onClick={() => {
+            setAnchor(null);
+            setEditBlock("new");
+          }}
+        >
+          {t("quiz.addBlock")}
+        </MenuItem>
+      </Menu>
+      {editBlock && (
+        <CourseBlockEditor
+          course={courseId}
+          block={editBlock === "new" ? undefined : editBlock}
+          lessons={lessons}
+          position={Math.min(
+            10000,
+            Math.max(0, ...blocks.map((b) => b.position)) + 1,
+          )}
+          token={session.requestToken}
+          close={() => setEditBlock(null)}
+          refresh={refresh}
+        />
+      )}
+      {addQuiz && (
+        <QuizEditor
+          course={courseId}
+          token={session.requestToken}
+          close={() => setAddQuiz(false)}
+          saved={(id) => {
+            void refresh();
+            setAddQuiz(false);
+            void navigate(lessonPath(id));
+          }}
+        />
+      )}
     </Stack>
   );
 }

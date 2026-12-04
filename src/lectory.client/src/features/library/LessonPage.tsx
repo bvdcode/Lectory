@@ -1,6 +1,9 @@
+import QuizEditor from "./QuizEditor";
+import QuizRunner from "./QuizRunner";
+import { quizPath } from "./quizApi";
 import EditOutlined from "@mui/icons-material/EditOutlined";
 import { Box, IconButton, Stack, Tooltip, Typography } from "@mui/material";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router-dom";
@@ -22,6 +25,7 @@ export default function LessonPage(account: AccountPage) {
 }
 function LessonViewer({ id, user, session }: AccountPage & { id: string }) {
   const { t } = useTranslation();
+  const client = useQueryClient();
   const navigate = useNavigate();
   const videoRef = useRef<HTMLVideoElement>(null);
   const [editing, setEditing] = useState(false);
@@ -35,10 +39,10 @@ function LessonViewer({ id, user, session }: AccountPage & { id: string }) {
   const snapshot = useQuery({
     queryKey: playbackKey(user.id, lesson?.id ?? id),
     queryFn: ({ signal }) => readPlayback(id, signal),
-    enabled: !!lesson,
+    enabled: !!lesson && !lesson.quizVersion,
   });
   const progress = useStudyProgress(user.id);
-  if (!lesson || !snapshot.data) {
+  if (!lesson || (!lesson.quizVersion && !snapshot.data)) {
     return (
       <LibraryLoading
         error={entry.error ?? snapshot.error ?? undefined}
@@ -67,7 +71,7 @@ function LessonViewer({ id, user, session }: AccountPage & { id: string }) {
           </Typography>
           <StudyStatus
             percent={Math.max(
-              state.percent,
+              state?.percent ?? 0,
               progress.data?.find((x) => x.lessonId === lesson.id)?.percent ??
                 0,
             )}
@@ -84,7 +88,32 @@ function LessonViewer({ id, user, session }: AccountPage & { id: string }) {
           </Tooltip>
         )}
       </Stack>
-      {editing ? (
+      {lesson.quizVersion ? (
+        editing ? (
+          <QuizEditor
+            lesson={lesson}
+            course={lesson.categoryId}
+            token={session.requestToken}
+            close={() => setEditing(false)}
+            saved={() => {
+              void client.invalidateQueries({
+                queryKey: libraryQueryKey(user.id),
+              });
+              setEditing(false);
+            }}
+            onDelete={() => setDeleting(true)}
+          />
+        ) : (
+          <QuizRunner
+            key={lesson.quizVersion}
+            base={quizPath(id, lesson.quizVersion)}
+            user={user.id}
+            id={id}
+            course={lesson.categoryId}
+            token={session.requestToken}
+          />
+        )
+      ) : editing ? (
         <LessonEditor
           userId={user.id}
           token={session.requestToken}
@@ -95,42 +124,44 @@ function LessonViewer({ id, user, session }: AccountPage & { id: string }) {
           onDelete={() => setDeleting(true)}
         />
       ) : (
-        <Box
-          sx={{
-            display: "grid",
-            gridTemplateColumns: {
-              xs: "minmax(0,1fr)",
-              md: "minmax(0,2.15fr) minmax(0,1fr)",
-            },
-            alignItems: "start",
-            gap: { xs: 2, md: 3 },
-          }}
-        >
-          <Stack spacing={1.5}>
-            <LessonPlayer
-              key={state.videoKey}
-              lesson={lesson}
+        state && (
+          <Box
+            sx={{
+              display: "grid",
+              gridTemplateColumns: {
+                xs: "minmax(0,1fr)",
+                md: "minmax(0,2.15fr) minmax(0,1fr)",
+              },
+              alignItems: "start",
+              gap: { xs: 2, md: 3 },
+            }}
+          >
+            <Stack spacing={1.5}>
+              <LessonPlayer
+                key={state.videoKey}
+                lesson={lesson}
+                user={user.id}
+                token={session.requestToken}
+                initial={state}
+                videoRef={videoRef}
+              />
+              {lesson.description && (
+                <Typography
+                  color="text.secondary"
+                  sx={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}
+                >
+                  {lesson.description}
+                </Typography>
+              )}
+            </Stack>
+            <LessonNotes
               user={user.id}
+              lesson={lesson.id}
               token={session.requestToken}
-              initial={state}
               videoRef={videoRef}
             />
-            {lesson.description && (
-              <Typography
-                color="text.secondary"
-                sx={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}
-              >
-                {lesson.description}
-              </Typography>
-            )}
-          </Stack>
-          <LessonNotes
-            user={user.id}
-            lesson={lesson.id}
-            token={session.requestToken}
-            videoRef={videoRef}
-          />
-        </Box>
+          </Box>
+        )
       )}
       {deleting && (
         <DeleteLibraryItemDialog

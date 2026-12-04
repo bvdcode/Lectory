@@ -39,6 +39,12 @@ namespace Lectory.Server.Handlers.Library
                 return new(LibraryWriteStatus.Missing);
             }
 
+            if (lesson.QuizVersion is not null)
+            {
+                return new(LibraryWriteStatus.InvalidInput);
+            }
+
+            if (lesson.CourseId != input.CourseId) { lesson.BlockId = null; }
             lesson.CourseId = input.CourseId;
             lesson.Title = title;
             lesson.Description = input.Description?.Trim();

@@ -159,7 +159,7 @@
     "selectCover": "কভার বেছে নিন",
     "replaceCover": "কভার বদলান",
     "removeCover": "কভার সরান",
-    "invalidCover": "৪ MiB পর্যন্ত JPEG, PNG বা WebP ছবি বেছে নিন।",
+    "invalidCover": "৪ MiB পর্যন্ত JPEG, PNG বা WebP / AVIF ছবি বেছে নিন।",
     "courseActions": "কোর্সের বিকল্প",
     "uploadVideo": "ভিডিও আপলোড করুন",
     "chooseVideo": "ভিডিও বাছুন",
@@ -180,5 +180,25 @@
     "editNote": "নোট সম্পাদনা",
     "deleteNote": "নোট মুছুন",
     "confirmDeleteNote": "মুছে ফেলা নিশ্চিত করুন"
+  },
+  "quiz": {
+    "title": "কুইজ",
+    "video": "ভিডিও পাঠ",
+    "addBlock": "বিভাগ যোগ করুন",
+    "editBlock": "বিভাগ সম্পাদনা",
+    "position": "বিভাগের ক্রম",
+    "import": "JSON বা ZIP আমদানি",
+    "export": "ZIP ডাউনলোড",
+    "question": "প্রশ্ন {{n}}",
+    "prompt": "প্রশ্নের লেখা",
+    "choice": "উত্তর {{n}}",
+    "correct": "সঠিক উত্তর",
+    "image": "ছবি",
+    "removeImage": "ছবি সরান",
+    "addChoice": "উত্তর যোগ করুন",
+    "addQuestion": "প্রশ্ন যোগ করুন",
+    "score": "সঠিক উত্তর: {{total}}টির মধ্যে {{n}}টি",
+    "check": "উত্তর যাচাই করুন",
+    "invalid": "কুইজ সংরক্ষণ করা যায়নি। প্রশ্ন, সঠিক উত্তর এবং ছবিগুলো পরীক্ষা করুন।"
   }
 }

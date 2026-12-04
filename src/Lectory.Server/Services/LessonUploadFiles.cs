@@ -23,6 +23,7 @@ namespace Lectory.Server.Services
         }
 
         public string RelativePath { get; }
+        public string CompletedFile => File.Exists(_video) ? _video : _partial;
 
         public FileStream Lock() => new(CheckedPath("upload.lock"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
 

@@ -28,6 +28,7 @@ test("adding a local video stays in its course with a populated catalog cache", 
         <CourseLessons
           user={user}
           courseId="drawing"
+          blocks={[]}
           lessons={[]}
           session={{
             user,
@@ -43,6 +44,7 @@ test("adding a local video stays in its course with a populated catalog cache", 
   const picker = screen.getByLabelText("Choose video");
   const open = vi.spyOn(picker, "click");
   fireEvent.click(screen.getByRole("button", { name: "Add lesson" }));
+  fireEvent.click(screen.getByRole("menuitem", { name: "Video lesson" }));
   expect(open).toHaveBeenCalledOnce();
   fireEvent.change(picker, {
     target: {

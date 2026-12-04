@@ -11,7 +11,7 @@ namespace Lectory.Server.Handlers.Library
 {
     internal record DeleteLesson(Guid Id) : IRequest<LibraryWriteStatus>;
 
-    internal class DeleteLessonHandler(LectoryDbContext db, ILogger<DeleteLessonHandler> logger) : IRequestHandler<DeleteLesson, LibraryWriteStatus>
+    internal class DeleteLessonHandler(LectoryDbContext db, Lectory.Server.Services.QuizPackages packages, ILogger<DeleteLessonHandler> logger) : IRequestHandler<DeleteLesson, LibraryWriteStatus>
     {
         public async Task<LibraryWriteStatus> Handle(DeleteLesson request, CancellationToken ct)
         {
@@ -25,10 +25,12 @@ namespace Lectory.Server.Handlers.Library
 
                 db.LessonPlaybacks.RemoveRange(await db.LessonPlaybacks.Where(p => p.LessonId == lesson.Id).ToArrayAsync(ct));
                 db.LessonNotes.RemoveRange(await db.LessonNotes.Where(n => n.LessonId == lesson.Id).ToArrayAsync(ct));
+                db.QuizPasses.RemoveRange(await db.QuizPasses.Where(p => p.LessonId == lesson.Id).ToArrayAsync(ct));
                 db.Lessons.Remove(lesson);
                 try
                 {
                     await db.SaveChangesAsync(ct);
+                    if (lesson.QuizVersion is Guid version) { packages.Remove(lesson.CourseId,lesson.Id,version); }
                     return LibraryWriteStatus.Saved;
                 }
                 catch (DbUpdateException exception) when (exception is DbUpdateConcurrencyException ||

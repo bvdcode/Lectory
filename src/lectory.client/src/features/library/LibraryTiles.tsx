@@ -89,6 +89,23 @@ export function LibraryTile({
             "&::after": { insetInlineEnd: "-19%", bottom: "28%" },
           }}
         >
+          {percent === 100 && (
+            <Box
+              sx={{
+                position: "absolute",
+                insetBlockStart: 10,
+                insetInlineEnd: 10,
+                zIndex: 2,
+                bgcolor: "background.paper",
+                borderRadius: 5,
+                px: 1.25,
+                py: 0.6,
+                boxShadow: 1,
+              }}
+            >
+              <StudyStatus percent={100} />
+            </Box>
+          )}
           {coverUrl ? (
             <Box
               component="img"
@@ -163,7 +180,9 @@ export function LibraryTile({
             spacing={0.25}
             sx={{ alignItems: "flex-end", marginInlineStart: "auto" }}
           >
-            {percent !== undefined && <StudyStatus percent={percent} />}
+            {percent !== undefined && percent < 100 && (
+              <StudyStatus percent={percent} />
+            )}
             <Typography variant="caption">{detail}</Typography>
           </Stack>
         </Stack>

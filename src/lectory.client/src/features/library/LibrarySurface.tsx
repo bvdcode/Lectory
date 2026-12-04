@@ -13,15 +13,27 @@ import {
 } from "@mui/material";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router-dom";
+import { Link, useLocation, useNavigationType } from "react-router-dom";
 import { apiErrorMessage } from "../../shared/apiErrorMessage";
 import PageProgress from "../../shared/PageProgress";
 import { pagePadding, pageScrollSurface } from "../../shared/pageLayout";
 import { libraryPath } from "./libraryRoutes";
 
 export default function LibrarySurface({ children }: { children: ReactNode }) {
+  const { pathname } = useLocation();
+  const navigation = useNavigationType();
+  const movement =
+    navigation === "POP"
+      ? "library-return"
+      : pathname.includes("/lessons/")
+        ? "library-lesson"
+        : "library-enter";
   return (
-    <Box sx={(theme) => ({ ...pageScrollSurface(theme), flex: 1 })}>
+    <Box
+      key={pathname}
+      className={movement}
+      sx={(theme) => ({ ...pageScrollSurface(theme), flex: 1 })}
+    >
       <Container maxWidth="lg" sx={{ px: pagePadding, py: { xs: 2, sm: 3 } }}>
         <Stack spacing={{ xs: 2, md: 2.5 }}>{children}</Stack>
       </Container>

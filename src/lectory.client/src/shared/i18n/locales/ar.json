@@ -159,7 +159,7 @@
     "selectCover": "اختيار الغلاف",
     "replaceCover": "استبدال الغلاف",
     "removeCover": "إزالة الغلاف",
-    "invalidCover": "اختر صورة JPEG أو PNG أو WebP بحجم لا يتجاوز 4 MiB.",
+    "invalidCover": "اختر صورة JPEG أو PNG أو WebP / AVIF بحجم لا يتجاوز 4 MiB.",
     "courseActions": "إجراءات الدورة",
     "uploadVideo": "رفع الفيديو",
     "chooseVideo": "اختيار فيديو",
@@ -180,5 +180,25 @@
     "editNote": "تعديل الملاحظة",
     "deleteNote": "حذف الملاحظة",
     "confirmDeleteNote": "تأكيد الحذف"
+  },
+  "quiz": {
+    "title": "اختبار",
+    "video": "درس فيديو",
+    "addBlock": "إضافة قسم",
+    "editBlock": "تعديل القسم",
+    "position": "ترتيب القسم",
+    "import": "استيراد JSON أو ZIP",
+    "export": "تنزيل ZIP",
+    "question": "السؤال {{n}}",
+    "prompt": "نص السؤال",
+    "choice": "الإجابة {{n}}",
+    "correct": "إجابة صحيحة",
+    "image": "صورة",
+    "removeImage": "إزالة الصورة",
+    "addChoice": "إضافة إجابة",
+    "addQuestion": "إضافة سؤال",
+    "score": "الإجابات الصحيحة: {{n}} من {{total}}",
+    "check": "تحقق من الإجابات",
+    "invalid": "تعذر حفظ الاختبار. تحقق من الأسئلة والإجابات الصحيحة والصور."
   }
 }

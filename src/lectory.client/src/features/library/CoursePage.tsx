@@ -127,6 +127,7 @@ function CourseShelf({ id, user, session }: AccountPage & { id: string }) {
       <CourseLessons
         courseId={id}
         lessons={lessons}
+        blocks={shelf.data.blocks}
         progress={progress.data}
         user={user}
         session={session}

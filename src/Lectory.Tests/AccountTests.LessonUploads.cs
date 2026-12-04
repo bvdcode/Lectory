@@ -27,26 +27,33 @@ namespace Lectory.Tests
                 Guid courseId = (await course.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
                 Guid id = Guid.NewGuid();
                 string courseUrl = $"/api/library/categories/{courseId}";
-                string url = $"{courseUrl}/uploads/{id}/6/webm";
+                byte[] video = await File.ReadAllBytesAsync(Path.Combine(TestContext.CurrentContext.TestDirectory,"Media","lesson.mp4"));
+                string url = $"{courseUrl}/uploads/{id}/{video.Length}/mp4";
                 using HttpClient member = factory.CreateBrowser();
                 await CompleteOpenIdAsync(member, provider, "upload-reader", "reader");
                 using HttpResponseMessage denied = await member.GetAsync(url);
                 Assert.That(denied.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
-                using HttpResponseMessage first = await UploadBytesAsync(admin, session, url, 0, [1, 2, 3]);
+                using HttpResponseMessage first = await UploadBytesAsync(admin, session, url, 0, video[..3]);
                 Assert.That(first.StatusCode, Is.EqualTo(HttpStatusCode.OK));
                 JsonElement saved = await admin.GetFromJsonAsync<JsonElement>(url);
                 Assert.That(saved.GetProperty("offset").GetInt64(), Is.EqualTo(3));
-                using HttpResponseMessage duplicate = await UploadBytesAsync(admin, session, url, 0, [1, 2, 3]);
+                using HttpResponseMessage duplicate = await UploadBytesAsync(admin, session, url, 0, video[..3]);
                 Assert.That(duplicate.StatusCode, Is.EqualTo(HttpStatusCode.Conflict));
                 object details = new { title = "  Ink  " };
                 using HttpResponseMessage early = await SendAsync(admin, session, HttpMethod.Post, url, details);
                 Assert.That(early.StatusCode, Is.EqualTo(HttpStatusCode.Conflict));
                 CourseShelfDto? partial = await member.GetFromJsonAsync<CourseShelfDto>(courseUrl);
                 Assert.That(partial!.Lessons, Is.Empty);
-                using HttpResponseMessage tail = await UploadBytesAsync(admin, session, url, 3, [4, 5, 6]);
+                using HttpResponseMessage tail = await UploadBytesAsync(admin, session, url, 3, video[3..]);
                 Assert.That(tail.StatusCode, Is.EqualTo(HttpStatusCode.OK));
                 using HttpResponseMessage publish = await SendAsync(admin, session, HttpMethod.Post, url, details);
                 Assert.That(publish.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+                using HttpResponseMessage preview = await member.GetAsync($"/api/library/lessons/{id}/preview");
+                Assert.That(preview.Content.Headers.ContentType?.MediaType, Is.EqualTo("image/png"));
+                string invalidUrl = $"{courseUrl}/uploads/{Guid.NewGuid()}/3/mp4";
+                using HttpResponseMessage invalidAppend = await UploadBytesAsync(admin,session,invalidUrl,0,[1,2,3]);
+                using HttpResponseMessage invalidPublish = await SendAsync(admin,session,HttpMethod.Post,invalidUrl,details);
+                Assert.That(invalidPublish.StatusCode, Is.EqualTo(HttpStatusCode.UnprocessableEntity));
                 using HttpResponseMessage replay = await SendAsync(admin, session, HttpMethod.Post, url, details);
                 Assert.That(replay.StatusCode, Is.EqualTo(HttpStatusCode.OK));
                 CourseShelfDto? shelf = await member.GetFromJsonAsync<CourseShelfDto>(courseUrl);
@@ -55,7 +62,7 @@ namespace Lectory.Tests
                 request.Headers.Range = new RangeHeaderValue(2, 4);
                 using HttpResponseMessage range = await member.SendAsync(request);
                 Assert.That(range.StatusCode, Is.EqualTo(HttpStatusCode.PartialContent));
-                Assert.That(await range.Content.ReadAsByteArrayAsync(), Is.EqualTo(new byte[] { 3, 4, 5 }));
+                Assert.That(await range.Content.ReadAsByteArrayAsync(), Is.EqualTo(video[2..5]));
             }
             finally
             {

@@ -159,7 +159,7 @@
     "selectCover": "سرورق منتخب کریں",
     "replaceCover": "سرورق بدلیں",
     "removeCover": "سرورق ہٹائیں",
-    "invalidCover": "4 MiB تک کی JPEG، PNG یا WebP تصویر منتخب کریں۔",
+    "invalidCover": "4 MiB تک کی JPEG، PNG یا WebP / AVIF تصویر منتخب کریں۔",
     "courseActions": "کورس کے اختیارات",
     "uploadVideo": "ویڈیو اپ لوڈ کریں",
     "chooseVideo": "ویڈیو منتخب کریں",
@@ -180,5 +180,25 @@
     "editNote": "نوٹ میں ترمیم کریں",
     "deleteNote": "نوٹ حذف کریں",
     "confirmDeleteNote": "حذف کرنے کی تصدیق کریں"
+  },
+  "quiz": {
+    "title": "کوئز",
+    "video": "ویڈیو سبق",
+    "addBlock": "حصہ شامل کریں",
+    "editBlock": "حصے میں ترمیم",
+    "position": "حصے کی ترتیب",
+    "import": "JSON یا ZIP درآمد کریں",
+    "export": "ZIP ڈاؤن لوڈ کریں",
+    "question": "سوال {{n}}",
+    "prompt": "سوال کا متن",
+    "choice": "جواب {{n}}",
+    "correct": "درست جواب",
+    "image": "تصویر",
+    "removeImage": "تصویر ہٹائیں",
+    "addChoice": "جواب شامل کریں",
+    "addQuestion": "سوال شامل کریں",
+    "score": "درست جوابات: {{total}} میں سے {{n}}",
+    "check": "جوابات جانچیں",
+    "invalid": "کوئز محفوظ نہیں ہوا۔ سوالات، درست جوابات اور تصاویر دیکھیں۔"
   }
 }

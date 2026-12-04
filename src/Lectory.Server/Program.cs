@@ -20,6 +20,8 @@ namespace Lectory.Server
             builder.Services.AddClientAddressForwarding();
             builder.Services.AddSingleton<MediaLibrary>();
             builder.Services.AddSingleton<CourseCoverStorage>();
+            builder.Services.AddSingleton<QuizPackages>();
+            builder.Services.AddSingleton<LessonPreviews>();
 
             WebApplication app = builder.Build();
             app.UseClientAddressForwarding();

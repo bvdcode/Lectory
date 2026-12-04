@@ -92,6 +92,22 @@ namespace Lectory.Server.Controllers
         public async Task<IActionResult> DeleteLessonAsync(Guid id, CancellationToken ct)
             => WriteResult(new(await mediator.Send(new DeleteLesson(id), ct)));
 
+        [HttpGet("lessons/{id:guid}/preview")]
+        public async Task<IActionResult> PreviewAsync(Guid id, CancellationToken ct)
+            => await mediator.Send(new ReadLessonPreview(id), ct) is string file ? PhysicalFile(file, "image/png") : NotFound();
+
+        [Authorize(Roles = Session.AdminRole), HttpPost("categories/{course:guid}/blocks")]
+        public async Task<IActionResult> AddBlockAsync(Guid course, CourseBlockInput input, CancellationToken ct)
+            => WriteResult(await mediator.Send(new WriteCourseBlock(course, null, input), ct));
+
+        [Authorize(Roles = Session.AdminRole), HttpPut("categories/{course:guid}/blocks/{id:guid}")]
+        public async Task<IActionResult> UpdateBlockAsync(Guid course, Guid id, CourseBlockInput input, CancellationToken ct)
+            => WriteResult(await mediator.Send(new WriteCourseBlock(course, id, input), ct));
+
+        [Authorize(Roles = Session.AdminRole), HttpDelete("categories/{course:guid}/blocks/{id:guid}")]
+        public async Task<IActionResult> DeleteBlockAsync(Guid course, Guid id, CancellationToken ct)
+            => WriteResult(await mediator.Send(new WriteCourseBlock(course, id, null), ct));
+
         private IActionResult WriteResult(LibraryWriteResult result) => result.Status switch
         {
             LibraryWriteStatus.Saved => result.Id is Guid id ? Ok(new { id }) : NoContent(),

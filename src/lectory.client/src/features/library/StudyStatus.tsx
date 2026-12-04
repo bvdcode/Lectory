@@ -2,7 +2,13 @@ import CheckCircleRounded from "@mui/icons-material/CheckCircleRounded";
 import { LinearProgress, Stack, Typography } from "@mui/material";
 import { useTranslation } from "react-i18next";
 
-export default function StudyStatus({ percent }: { percent: number }) {
+export default function StudyStatus({
+  percent,
+  compact = false,
+}: {
+  percent: number;
+  compact?: boolean;
+}) {
   const { t, i18n } = useTranslation();
   const value = new Intl.NumberFormat(i18n.language, {
     style: "percent",
@@ -28,11 +34,18 @@ export default function StudyStatus({ percent }: { percent: number }) {
       )}
       <Typography
         component="span"
+        title={
+          compact && percent === 100
+            ? t("study.completed", { percent: value })
+            : undefined
+        }
         variant="caption"
         sx={{ fontWeight: percent === 100 ? 700 : 500 }}
       >
         {percent === 100
-          ? t("study.completed", { percent: value })
+          ? compact
+            ? value
+            : t("study.completed", { percent: value })
           : percent > 0
             ? value
             : t("study.notStarted")}

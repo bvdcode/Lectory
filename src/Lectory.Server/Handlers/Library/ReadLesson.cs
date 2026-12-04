@@ -21,6 +21,9 @@ namespace Lectory.Server.Handlers.Library
                     CourseId = lesson.CourseId,
                     CourseTitle = lesson.Course.Title,
                     Title = lesson.Title,
+                    QuizVersion = lesson.QuizVersion,
+                        BlockId = lesson.BlockId,
+                        UpdatedAtVersion = lesson.UpdatedAt,
                     Description = lesson.Description,
                     VideoPath = request.IncludeVideoPath ? lesson.VideoPath : null,
                 }).SingleOrDefaultAsync(ct);

@@ -159,7 +159,7 @@
     "selectCover": "Choose cover",
     "replaceCover": "Replace cover",
     "removeCover": "Remove cover",
-    "invalidCover": "Choose a JPEG, PNG or WebP image up to 4 MiB.",
+    "invalidCover": "Choose a JPEG, PNG or WebP / AVIF image up to 4 MiB.",
     "courseActions": "Course actions",
     "uploadVideo": "Upload video",
     "chooseVideo": "Choose video",
@@ -180,5 +180,25 @@
     "editNote": "Edit note",
     "deleteNote": "Delete note",
     "confirmDeleteNote": "Confirm deletion"
+  },
+  "quiz": {
+    "title": "Quiz",
+    "video": "Video lesson",
+    "addBlock": "Add block",
+    "editBlock": "Edit block",
+    "position": "Block order",
+    "import": "Import JSON or ZIP",
+    "export": "Download ZIP",
+    "question": "Question {{n}}",
+    "prompt": "Question text",
+    "choice": "Answer {{n}}",
+    "correct": "Correct answer",
+    "image": "Photo",
+    "removeImage": "Remove photo",
+    "addChoice": "Add answer",
+    "addQuestion": "Add question",
+    "score": "Correct answers: {{n}} of {{total}}",
+    "check": "Check answers",
+    "invalid": "Could not save this quiz. Check the questions, answer keys and image files."
   }
 }

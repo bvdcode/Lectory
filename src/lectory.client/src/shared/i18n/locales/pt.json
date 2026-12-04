@@ -159,7 +159,7 @@
     "selectCover": "Escolher capa",
     "replaceCover": "Trocar capa",
     "removeCover": "Remover capa",
-    "invalidCover": "Escolha uma imagem JPEG, PNG ou WebP de até 4 MiB.",
+    "invalidCover": "Escolha uma imagem JPEG, PNG ou WebP / AVIF de até 4 MiB.",
     "courseActions": "Ações do curso",
     "uploadVideo": "Enviar vídeo",
     "chooseVideo": "Escolher vídeo",
@@ -180,5 +180,25 @@
     "editNote": "Editar nota",
     "deleteNote": "Excluir nota",
     "confirmDeleteNote": "Confirmar exclusão"
+  },
+  "quiz": {
+    "title": "Questionário",
+    "video": "Videoaula",
+    "addBlock": "Adicionar bloco",
+    "editBlock": "Editar bloco",
+    "position": "Ordem do bloco",
+    "import": "Importar JSON ou ZIP",
+    "export": "Baixar ZIP",
+    "question": "Pergunta {{n}}",
+    "prompt": "Texto da pergunta",
+    "choice": "Resposta {{n}}",
+    "correct": "Resposta correta",
+    "image": "Foto",
+    "removeImage": "Remover foto",
+    "addChoice": "Adicionar resposta",
+    "addQuestion": "Adicionar pergunta",
+    "score": "Respostas corretas: {{n}} de {{total}}",
+    "check": "Verificar respostas",
+    "invalid": "Não foi possível salvar o questionário. Verifique as perguntas, as respostas e as imagens."
   }
 }

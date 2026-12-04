@@ -18,7 +18,7 @@ namespace Lectory.Server.Migrations
         // If you encounter a merge conflict in the line below, it means you need to
         // discard one of the migration branches and recreate its migrations on top of
         // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-        public override string LastMigrationId => "20261204052319_AddPersonalLessonStudy";
+        public override string LastMigrationId => "20261204081408_AddQuizLessonsAndCourseBlocks";
 
         protected override void BuildModel(ModelBuilder modelBuilder)
         {
@@ -143,6 +143,39 @@ namespace Lectory.Server.Migrations
                     b.ToTable("course_authors");
                 });
 
+            modelBuilder.Entity("Lectory.Server.Database.CourseBlock", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("CourseId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CourseId");
+
+                    b.ToTable("course_blocks");
+                });
+
             modelBuilder.Entity("Lectory.Server.Database.ExternalIdentity", b =>
                 {
                     b.Property<Guid>("Id")
@@ -197,6 +230,9 @@ namespace Lectory.Server.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<Guid?>("BlockId")
+                        .HasColumnType("uuid");
+
                     b.Property<Guid>("CourseId")
                         .HasColumnType("uuid");
 
@@ -208,6 +244,10 @@ namespace Lectory.Server.Migrations
                         .HasMaxLength(2000)
                         .HasColumnType("character varying(2000)");
 
+                    b.Property<Guid?>("QuizVersion")
+                        .IsConcurrencyToken()
+                        .HasColumnType("uuid");
+
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasMaxLength(120)
@@ -218,11 +258,12 @@ namespace Lectory.Server.Migrations
                         .HasColumnName("updated_at");
 
                     b.Property<string>("VideoPath")
-                        .IsRequired()
                         .HasMaxLength(1024)
                         .HasColumnType("character varying(1024)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("BlockId");
 
                     b.HasIndex("CourseId");
 
@@ -456,6 +497,40 @@ namespace Lectory.Server.Migrations
                     b.ToTable("push_subscriptions");
                 });
 
+            modelBuilder.Entity("Lectory.Server.Database.QuizPass", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid>("LessonId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Version")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LessonId");
+
+                    b.HasIndex("UserId", "LessonId", "Version")
+                        .IsUnique();
+
+                    b.ToTable("quiz_passes");
+                });
+
             modelBuilder.Entity("Lectory.Server.Database.TrustedProxySetting", b =>
                 {
                     b.Property<Guid>("Id")
@@ -567,6 +642,17 @@ namespace Lectory.Server.Migrations
                     b.Navigation("Author");
                 });
 
+            modelBuilder.Entity("Lectory.Server.Database.CourseBlock", b =>
+                {
+                    b.HasOne("Lectory.Server.Database.Course", "Course")
+                        .WithMany("Blocks")
+                        .HasForeignKey("CourseId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Course");
+                });
+
             modelBuilder.Entity("Lectory.Server.Database.ExternalIdentity", b =>
                 {
                     b.HasOne("Lectory.Server.Database.User", "User")
@@ -580,11 +666,18 @@ namespace Lectory.Server.Migrations
 
             modelBuilder.Entity("Lectory.Server.Database.Lesson", b =>
                 {
+                    b.HasOne("Lectory.Server.Database.CourseBlock", "Block")
+                        .WithMany()
+                        .HasForeignKey("BlockId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Lectory.Server.Database.Course", "Course")
                         .WithMany("Lessons")
                         .HasForeignKey("CourseId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.Navigation("Block");
 
                     b.Navigation("Course");
                 });
@@ -638,8 +731,29 @@ namespace Lectory.Server.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("Lectory.Server.Database.QuizPass", b =>
+                {
+                    b.HasOne("Lectory.Server.Database.Lesson", "Lesson")
+                        .WithMany()
+                        .HasForeignKey("LessonId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Lectory.Server.Database.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Lesson");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("Lectory.Server.Database.Course", b =>
                 {
+                    b.Navigation("Blocks");
+
                     b.Navigation("Lessons");
                 });
     #pragma warning restore 612, 618

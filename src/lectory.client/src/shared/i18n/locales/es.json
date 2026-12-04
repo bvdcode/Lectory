@@ -159,7 +159,7 @@
     "selectCover": "Elegir portada",
     "replaceCover": "Cambiar portada",
     "removeCover": "Quitar portada",
-    "invalidCover": "Elige una imagen JPEG, PNG o WebP de hasta 4 MiB.",
+    "invalidCover": "Elige una imagen JPEG, PNG o WebP / AVIF de hasta 4 MiB.",
     "courseActions": "Acciones del curso",
     "uploadVideo": "Subir vídeo",
     "chooseVideo": "Elegir vídeo",
@@ -180,5 +180,25 @@
     "editNote": "Editar nota",
     "deleteNote": "Eliminar nota",
     "confirmDeleteNote": "Confirmar eliminación"
+  },
+  "quiz": {
+    "title": "Cuestionario",
+    "video": "Videolección",
+    "addBlock": "Añadir bloque",
+    "editBlock": "Editar bloque",
+    "position": "Orden del bloque",
+    "import": "Importar JSON o ZIP",
+    "export": "Descargar ZIP",
+    "question": "Pregunta {{n}}",
+    "prompt": "Texto de la pregunta",
+    "choice": "Respuesta {{n}}",
+    "correct": "Respuesta correcta",
+    "image": "Foto",
+    "removeImage": "Quitar foto",
+    "addChoice": "Añadir respuesta",
+    "addQuestion": "Añadir pregunta",
+    "score": "Respuestas correctas: {{n}} de {{total}}",
+    "check": "Comprobar respuestas",
+    "invalid": "No se pudo guardar el cuestionario. Revisa las preguntas, las respuestas y las imágenes."
   }
 }

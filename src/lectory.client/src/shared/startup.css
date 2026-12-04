@@ -5,3 +5,32 @@
 :root[data-color-scheme="dark"] {
   color-scheme: dark;
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .library-enter {
+    animation: library-enter 180ms ease-out;
+  }
+  .library-lesson {
+    animation: library-lesson 200ms ease-out;
+  }
+  .library-return {
+    animation: library-return 150ms ease-out;
+  }
+  @keyframes library-enter {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+  }
+  @keyframes library-lesson {
+    from {
+      opacity: 0;
+      transform: translateY(3px) scale(0.994);
+    }
+  }
+  @keyframes library-return {
+    from {
+      opacity: 0.2;
+    }
+  }
+}

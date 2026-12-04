@@ -29,7 +29,7 @@ namespace Lectory.Server.Handlers.Study
             {
                 var lesson = await db.Lessons.Where(l => l.Id == request.LessonId)
                     .Select(l => new { l.VideoPath, l.CourseId }).SingleOrDefaultAsync(ct);
-                if (lesson is null)
+                if (lesson?.VideoPath is null)
                 {
                     return LibraryWriteStatus.Missing;
                 }

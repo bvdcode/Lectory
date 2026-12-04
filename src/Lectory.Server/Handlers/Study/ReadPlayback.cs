@@ -20,7 +20,7 @@ namespace Lectory.Server.Handlers.Study
                 Saved = db.LessonPlaybacks.Where(p => p.LessonId == l.Id && p.UserId == request.UserId && p.VideoPath == l.VideoPath)
                     .Select(p => new { p.PositionMs, p.Watched, p.Percent }).SingleOrDefault(),
             }).SingleOrDefaultAsync(ct);
-            return entry is null ? null : new PlaybackDto(WatchedTimeline.VideoKey(entry.VideoPath), entry.Saved?.PositionMs ?? 0,
+            return entry?.VideoPath is null ? null : new PlaybackDto(WatchedTimeline.VideoKey(entry.VideoPath), entry.Saved?.PositionMs ?? 0,
                 entry.Saved?.Watched ?? [], entry.Saved?.Percent ?? 0);
         }
     }

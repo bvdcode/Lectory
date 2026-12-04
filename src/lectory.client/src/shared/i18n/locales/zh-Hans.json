@@ -159,7 +159,7 @@
     "selectCover": "选择封面",
     "replaceCover": "更换封面",
     "removeCover": "移除封面",
-    "invalidCover": "请选择不超过 4 MiB 的 JPEG、PNG 或 WebP 图片。",
+    "invalidCover": "请选择不超过 4 MiB 的 JPEG、PNG 或 WebP / AVIF 图片。",
     "courseActions": "课程操作",
     "uploadVideo": "上传视频",
     "chooseVideo": "选择视频",
@@ -180,5 +180,25 @@
     "editNote": "编辑笔记",
     "deleteNote": "删除笔记",
     "confirmDeleteNote": "确认删除"
+  },
+  "quiz": {
+    "title": "测验",
+    "video": "视频课",
+    "addBlock": "添加分组",
+    "editBlock": "编辑分组",
+    "position": "分组顺序",
+    "import": "导入 JSON 或 ZIP",
+    "export": "下载 ZIP",
+    "question": "第 {{n}} 题",
+    "prompt": "题目",
+    "choice": "选项 {{n}}",
+    "correct": "正确答案",
+    "image": "图片",
+    "removeImage": "移除图片",
+    "addChoice": "添加选项",
+    "addQuestion": "添加题目",
+    "score": "答对 {{n}} 题，共 {{total}} 题",
+    "check": "检查答案",
+    "invalid": "无法保存测验。请检查题目、正确答案和图片文件。"
   }
 }

@@ -60,6 +60,7 @@ namespace Lectory.Server.Services
                 ".jpg" => "image/jpeg",
                 ".png" => "image/png",
                 ".webp" => "image/webp",
+                ".avif" => "image/avif",
                 _ => null,
             };
             return contentType is not null
@@ -83,7 +84,7 @@ namespace Lectory.Server.Services
             }
         }
 
-        private static string? IdentifyImage(ReadOnlySpan<byte> data)
+        internal static string? IdentifyImage(ReadOnlySpan<byte> data)
         {
             if (data.StartsWith<byte>([0xFF, 0xD8, 0xFF]))
             {
@@ -96,6 +97,17 @@ namespace Lectory.Server.Services
             if (data.Length >= 12 && data.StartsWith("RIFF"u8) && data[8..12].SequenceEqual("WEBP"u8))
             {
                 return ".webp";
+            }
+            if (data.Length >= 16 && data[4..8].SequenceEqual("ftyp"u8))
+            {
+                uint size = System.Buffers.Binary.BinaryPrimitives.ReadUInt32BigEndian(data);
+                if (size >= 16 && size <= data.Length && size % 4 == 0)
+                {
+                    for (int i = 8; i < size; i += 4)
+                    {
+                        if (i != 12 && (data.Slice(i,4).SequenceEqual("avif"u8) || data.Slice(i,4).SequenceEqual("avis"u8))) { return ".avif"; }
+                    }
+                }
             }
             return null;
         }
