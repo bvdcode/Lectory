@@ -21,8 +21,7 @@ export function LibraryTiles({ children }: { children: ReactNode }) {
     <Box
       sx={{
         display: "grid",
-        gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 16rem), 1fr))",
-        "& > :only-child": { width: "100%", maxWidth: "35rem" },
+        gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 20rem), 1fr))",
         gap: { xs: 2, md: 2.5 },
       }}
     >
