@@ -5,22 +5,19 @@ import {
   Button,
   Menu,
   MenuItem,
-  Stack,
   Tooltip,
   Typography,
   useMediaQuery,
 } from "@mui/material";
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 type OutlineEntry = { id: string; title: string };
 
 export default function CourseOutline({
   entries,
-  children,
 }: {
   entries: OutlineEntry[];
-  children: ReactNode;
 }) {
   const { t } = useTranslation();
   const menuId = useId();
@@ -85,26 +82,17 @@ export default function CourseOutline({
   const label = t("library.courseContents");
   const current = entries.find(({ id }) => id === active);
   return (
-    <Stack
-      direction="row"
-      spacing={1}
-      useFlexGap
+    <Box
       sx={{
+        gridArea: "1 / 1",
         position: "sticky",
         top: (theme) => theme.spacing(1),
         zIndex: 2,
-        alignItems: "center",
-        justifyContent: "flex-end",
-        pointerEvents: "none",
+        justifySelf: "end",
+        alignSelf: "start",
+        maxWidth: "min(100%, 22rem)",
       }}
     >
-      {!current && (
-        <Box
-          sx={{ minWidth: 0, marginInlineEnd: "auto", pointerEvents: "auto" }}
-        >
-          {children}
-        </Box>
-      )}
       <Tooltip title={current?.title ?? label} describeChild>
         <Button
           id={buttonId}
@@ -120,12 +108,10 @@ export default function CourseOutline({
           aria-controls={anchor ? menuId : undefined}
           onClick={(event) => setAnchor(event.currentTarget)}
           sx={{
-            maxWidth: "min(100%, 22rem)",
+            maxWidth: "100%",
             minWidth: current ? undefined : 36,
             px: current ? undefined : 0.75,
-            flexShrink: 0,
             bgcolor: "background.paper",
-            pointerEvents: "auto",
           }}
         >
           {current ? (
@@ -173,6 +159,6 @@ export default function CourseOutline({
           </MenuItem>
         ))}
       </Menu>
-    </Stack>
+    </Box>
   );
 }

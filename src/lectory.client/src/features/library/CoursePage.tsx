@@ -72,88 +72,101 @@ function CourseShelf({ id, user, session }: AccountPage & { id: string }) {
   const percent = coursePercent(progress.data, category.id, lessons.length);
   const credentials = { userId: user.id, requestToken: session.requestToken };
   const close = () => setDialog(null);
+  const showOutline = groups.outline.length > 1;
   return (
     <LibrarySurface showScrollTop>
-      {groups.outline.length > 1 ? (
-        <CourseOutline entries={groups.outline}>
-          <LibraryBreadcrumbs current={category.title} />
-        </CourseOutline>
-      ) : (
-        <LibraryBreadcrumbs current={category.title} />
-      )}
-      <Stack spacing={1.5}>
+      <Box sx={{ display: "grid" }}>
         <Stack
-          direction="row"
-          spacing={{ xs: 1.5, sm: 2.5 }}
-          sx={{ alignItems: "flex-start" }}
+          spacing={{ xs: 2, md: 2.5 }}
+          sx={{ gridArea: "1 / 1", minWidth: 0 }}
         >
-          {cover && (
-            <Box
-              component="img"
-              alt=""
-              src={cover}
-              sx={{
-                width: { xs: 64, sm: 104 },
-                aspectRatio: "4 / 3",
-                objectFit: "cover",
-                borderRadius: 1.5,
-                flexShrink: 0,
-              }}
+          <Box
+            sx={(theme) => ({
+              display: "flex",
+              alignItems: "center",
+              minHeight: showOutline ? 32 : undefined,
+              paddingInlineEnd: showOutline ? theme.spacing(6) : undefined,
+              "& > nav": { minWidth: 0 },
+            })}
+          >
+            <LibraryBreadcrumbs current={category.title} />
+          </Box>
+          <Stack spacing={1.5}>
+            <Stack
+              direction="row"
+              spacing={{ xs: 1.5, sm: 2.5 }}
+              sx={{ alignItems: "flex-start" }}
+            >
+              {cover && (
+                <Box
+                  component="img"
+                  alt=""
+                  src={cover}
+                  sx={{
+                    width: { xs: 64, sm: 104 },
+                    aspectRatio: "4 / 3",
+                    objectFit: "cover",
+                    borderRadius: 1.5,
+                    flexShrink: 0,
+                  }}
+                />
+              )}
+              <Stack spacing={0.75} sx={{ minWidth: 0, flex: 1 }}>
+                <LibraryTitle
+                  title={category.title}
+                  variant="h3"
+                  edit={
+                    user.isAdmin
+                      ? {
+                          label: t("library.editCourse"),
+                          onClick: () => setDialog("edit"),
+                        }
+                      : undefined
+                  }
+                />
+                <CourseMetadata
+                  author={category.authorName}
+                  percent={progress.data ? percent : undefined}
+                />
+              </Stack>
+            </Stack>
+            {category.description && (
+              <LibraryDescription text={category.description} />
+            )}
+          </Stack>
+          <Divider />
+          <CourseLessons
+            courseId={id}
+            lessons={lessons}
+            blocks={shelf.data.blocks}
+            groups={groups}
+            progress={progress.data}
+            user={user}
+            session={session}
+          />
+          {dialog === "edit" && (
+            <CourseEditor
+              {...credentials}
+              course={category}
+              onDelete={
+                lessons.length === 0 ? () => setDialog("delete") : undefined
+              }
+              onClose={close}
+              onSaved={close}
             />
           )}
-          <Stack spacing={0.75} sx={{ minWidth: 0, flex: 1 }}>
-            <LibraryTitle
-              title={category.title}
-              variant="h3"
-              edit={
-                user.isAdmin
-                  ? {
-                      label: t("library.editCourse"),
-                      onClick: () => setDialog("edit"),
-                    }
-                  : undefined
-              }
+          {dialog === "delete" && (
+            <DeleteLibraryItemDialog
+              {...credentials}
+              item={category}
+              collection="categories"
+              onClose={close}
+              onDeleted={() => void navigate(libraryPath)}
             />
-            <CourseMetadata
-              author={category.authorName}
-              percent={progress.data ? percent : undefined}
-            />
-          </Stack>
+          )}
         </Stack>
-        {category.description && (
-          <LibraryDescription text={category.description} />
-        )}
-      </Stack>
-      <Divider />
-      <CourseLessons
-        courseId={id}
-        lessons={lessons}
-        blocks={shelf.data.blocks}
-        groups={groups}
-        progress={progress.data}
-        user={user}
-        session={session}
-      />
-      {dialog === "edit" && (
-        <CourseEditor
-          {...credentials}
-          course={category}
-          onDelete={
-            lessons.length === 0 ? () => setDialog("delete") : undefined
-          }
-          onClose={close}
-          onSaved={close}
-        />
-      )}
-      {dialog === "delete" && (
-        <DeleteLibraryItemDialog
-          {...credentials}
-          item={category}
-          collection="categories"
-          onClose={close}
-          onDeleted={() => void navigate(libraryPath)}
-        />
-      )}
+        {showOutline && <CourseOutline entries={groups.outline} />}
+      </Box>
     </LibrarySurface>
   );
 }
