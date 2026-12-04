@@ -75,7 +75,7 @@ function CourseShelf({ id, user, session }: AccountPage & { id: string }) {
   const showOutline = groups.outline.length > 1;
   return (
     <LibrarySurface showScrollTop>
-      <Box sx={{ display: "grid" }}>
+      <Box sx={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)" }}>
         <Stack
           spacing={{ xs: 2, md: 2.5 }}
           sx={{ gridArea: "1 / 1", minWidth: 0 }}

@@ -7,8 +7,9 @@ import {
   MenuItem,
   Typography,
   useMediaQuery,
+  useTheme,
 } from "@mui/material";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 type OutlineEntry = { id: string; title: string };
@@ -23,9 +24,12 @@ export default function CourseOutline({
   const buttonId = useId();
   const trigger = useRef<HTMLButtonElement>(null);
   const target = useRef<string | null>(null);
+  const measuredWidth = useRef<number | undefined>(undefined);
+  const widthAnimation = useRef<Animation | null>(null);
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const [active, setActive] = useState<string>();
   const reducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
+  const { transitions } = useTheme();
 
   useEffect(() => {
     const surface = trigger.current?.closest<HTMLElement>(
@@ -80,6 +84,51 @@ export default function CourseOutline({
 
   const label = t("library.courseContents");
   const current = entries.find(({ id }) => id === active);
+
+  useLayoutEffect(() => {
+    const button = trigger.current;
+    if (!button) {
+      return;
+    }
+
+    const observer = new ResizeObserver(() => {
+      measuredWidth.current = button.getBoundingClientRect().width;
+    });
+    observer.observe(button);
+    return () => {
+      observer.disconnect();
+      widthAnimation.current?.cancel();
+    };
+  }, []);
+
+  useLayoutEffect(() => {
+    const button = trigger.current;
+    if (!button) {
+      return;
+    }
+
+    const previous = widthAnimation.current;
+    const from =
+      previous?.playState === "running"
+        ? button.getBoundingClientRect().width
+        : measuredWidth.current;
+    previous?.cancel();
+    widthAnimation.current = null;
+
+    const to = button.getBoundingClientRect().width;
+    measuredWidth.current = to;
+    if (reducedMotion || from === undefined || Math.abs(from - to) < 1) {
+      return;
+    }
+
+    widthAnimation.current = button.animate(
+      [{ width: `${from}px` }, { width: `${to}px` }],
+      {
+        duration: transitions.duration.shorter,
+        easing: transitions.easing.easeOut,
+      },
+    );
+  }, [current?.id, current?.title, reducedMotion, transitions]);
   return (
     <Box
       sx={{
@@ -107,13 +156,21 @@ export default function CourseOutline({
         onClick={(event) => setAnchor(event.currentTarget)}
         sx={{
           maxWidth: "100%",
-          minWidth: current ? undefined : 36,
+          minWidth: 36,
+          overflow: "hidden",
           px: current ? undefined : 0.75,
           bgcolor: "background.paper",
         }}
       >
         {current ? (
-          <Typography variant="inherit" component="span" noWrap dir="auto">
+          <Typography
+            key={current.id}
+            className="library-enter"
+            variant="inherit"
+            component="span"
+            noWrap
+            dir="auto"
+          >
             {current.title}
           </Typography>
         ) : (
