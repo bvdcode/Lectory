@@ -50,6 +50,24 @@ namespace Lectory.Tests
                 Assert.That(publish.StatusCode, Is.EqualTo(HttpStatusCode.OK));
                 using HttpResponseMessage preview = await member.GetAsync($"/api/library/lessons/{id}/preview");
                 Assert.That(preview.Content.Headers.ContentType?.MediaType, Is.EqualTo("image/png"));
+                string infoUrl = $"/api/library/lessons/{id}/video-info";
+                using HttpClient anonymous = factory.CreateBrowser();
+                using HttpResponseMessage privateInfo = await anonymous.GetAsync(infoUrl);
+                Assert.That(privateInfo.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized));
+                LessonVideoInfoDto? info = await member.GetFromJsonAsync<LessonVideoInfoDto>(infoUrl);
+                Assert.That(info, Is.Not.Null);
+                Assert.Multiple(() =>
+                {
+                    Assert.That(info!.SizeBytes, Is.EqualTo(video.Length));
+                    Assert.That(info.Container, Is.EqualTo("mp4"));
+                    Assert.That(info.VideoCodec, Is.EqualTo("h264"));
+                    Assert.That(info.AudioCodecs, Is.Empty);
+                    Assert.That(info.Width, Is.EqualTo(48));
+                    Assert.That(info.Height, Is.EqualTo(32));
+                    Assert.That(info.DurationSeconds, Is.EqualTo(4).Within(0.01));
+                    Assert.That(info.FrameRate, Is.EqualTo(2).Within(0.01));
+                    Assert.That(info.MatchesRecommendedFormat, Is.True);
+                });
                 string invalidUrl = $"{courseUrl}/uploads/{Guid.NewGuid()}/3/mp4";
                 using HttpResponseMessage invalidAppend = await UploadBytesAsync(admin,session,invalidUrl,0,[1,2,3]);
                 using HttpResponseMessage invalidPublish = await SendAsync(admin,session,HttpMethod.Post,invalidUrl,details);

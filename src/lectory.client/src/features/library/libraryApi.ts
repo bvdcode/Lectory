@@ -22,6 +22,18 @@ export type Lesson = {
   updatedAtVersion: string | null;
 };
 
+export type VideoInfo = {
+  sizeBytes: number;
+  container: string;
+  videoCodec: string;
+  audioCodecs: string[];
+  width: number | null;
+  height: number | null;
+  durationSeconds: number | null;
+  frameRate: number | null;
+  matchesRecommendedFormat: boolean;
+};
+
 export type Block = { id: string; title: string; position: number };
 type CourseShelf = { category: Course; lessons: Lesson[]; blocks: Block[] };
 export const previewUrl = (lesson: Lesson) =>
@@ -66,6 +78,9 @@ export const readCourse = (id: string, signal: AbortSignal) =>
 
 export const readLesson = (id: string, signal: AbortSignal) =>
   read<Lesson>(`lessons/${id}`, signal);
+
+export const readVideoInfo = (id: string, signal: AbortSignal) =>
+  read<VideoInfo>(`lessons/${id}/video-info`, signal);
 
 export const readAuthorNames = (signal: AbortSignal) =>
   read<string[]>("authors", signal);

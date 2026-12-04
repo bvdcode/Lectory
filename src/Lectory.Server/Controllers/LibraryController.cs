@@ -55,6 +55,10 @@ namespace Lectory.Server.Controllers
                 ? PhysicalFile(file.PhysicalPath, file.ContentType, enableRangeProcessing: true)
                 : NotFound();
 
+        [HttpGet("lessons/{id:guid}/video-info")]
+        public async Task<ActionResult<LessonVideoInfoDto>> ReadVideoInfoAsync(Guid id, CancellationToken ct)
+            => await mediator.Send(new ReadLessonVideoInfo(id), ct) is { } info ? Ok(info) : NotFound();
+
         [Authorize(Roles = Session.AdminRole)]
         [HttpGet("files")]
         public Task<string[]> ReadMediaFilesAsync(CancellationToken ct)

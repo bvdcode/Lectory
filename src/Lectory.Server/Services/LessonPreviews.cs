@@ -14,22 +14,72 @@ using Mediana.Containers.Mp4;
 using Mediana.Containers.Ogg;
 using Mediana.Core;
 using Mediana.Core.Memory;
+using Mediana.Core.Metadata;
 using Mediana.Core.Timing;
 using Mediana.Core.Video;
 using Mediana.IO;
 using Mediana.Processing;
 using Lectory.Server.Models;
+using Lectory.Server.Models.Dto;
+using Mediana.Containers;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace Lectory.Server.Services
 {
-    internal class LessonPreviews(MediaLibrary media, ILogger<LessonPreviews> logger) : IDisposable
+    internal class LessonPreviews(MediaLibrary media, IMemoryCache cache, ILogger<LessonPreviews> logger) : IDisposable
     {
         private const long Budget = 192 * 1024 * 1024;
         private readonly SemaphoreSlim _workers = new(1);
         private readonly MediaEngine _engine = new MediaEngineBuilder().AddContainer(new Mp4ReaderFactory(new() { TimestampMode = Mp4TimestampMode.LinearMovie }))
             .AddContainer(new MatroskaReaderFactory()).AddContainer(new OggReaderFactory())
             .AddVideoDecoder(new H264DecoderFactory()).AddVideoDecoder(new HevcDecoderFactory()).AddVideoDecoder(new Av1DecoderFactory())
-            .AddVideoDecoder(new Vp8DecoderFactory()).AddVideoDecoder(new Vp9DecoderFactory()).AddVideoDecoder(new TheoraDecoderFactory()).Build();
+            .AddVideoDecoder(new Vp8DecoderFactory()).AddVideoDecoder(new Vp9DecoderFactory()).AddVideoDecoder(new TheoraDecoderFactory())
+            .AddStreamMetadataReader(new H264StreamMetadataReader())
+            .AddStreamMetadataReader(new HevcStreamMetadataReader()).Build();
+
+        public async Task<LessonVideoInfoDto?> ReadVideoInfoAsync(MediaFile file, CancellationToken ct)
+        {
+            try
+            {
+                FileInfo source = new(file.PhysicalPath);
+                long size = source.Length;
+                (string, long, DateTime) key = (source.FullName, size, source.LastWriteTimeUtc);
+                if (cache.TryGetValue(key, out LessonVideoInfoDto? cached))
+                {
+                    return cached;
+                }
+
+                await using RandomAccessStreamByteSource bytes = new(
+                    new FileStream(source.FullName, FileMode.Open, FileAccess.Read, FileShare.Read, 65536, useAsync: true));
+                MediaInfo info = await _engine.ProbeAsync(bytes, new MediaOpenOptions { BufferBudgetBytes = Budget }, ct);
+                EncodedStreamInfo? video = info.Streams.FirstOrDefault(stream => stream.Kind == MediaKind.Video);
+                if (video is null || info.Container is not { } container)
+                {
+                    return null;
+                }
+
+                VideoStreamConfiguration? configuration =
+                    (info.StreamMetadata.GetValueOrDefault(video.StreamIndex) as VideoStreamMetadata)?.Configurations[0];
+                ContainerStreamInfo? track = container.StreamInfo?.GetValueOrDefault(video.StreamIndex);
+                FrameRate? rate = track?.AverageFrameRate ?? track?.NominalFrameRate ?? configuration?.NominalFrameRate;
+                double? duration = info.Duration is MediaDuration interval
+                    ? interval.Value * (double)interval.TimeBase.Numerator / interval.TimeBase.Denominator
+                    : null;
+                string[] audioCodecs = info.Streams.Where(stream => stream.Kind == MediaKind.Audio)
+                    .Select(stream => stream.CodecId).Distinct(StringComparer.Ordinal).ToArray();
+                bool recommended = container.FormatId == "mp4" && video.CodecId == "h264"
+                    && audioCodecs.All(codec => codec == "aac");
+                LessonVideoInfoDto result = new(size, container.FormatId, video.CodecId, audioCodecs,
+                    configuration?.Width, configuration?.Height, duration, rate?.ToDouble(), recommended);
+                return cache.Set(key, result, TimeSpan.FromMinutes(15));
+            }
+            catch (Exception exception) when (exception is InvalidDataException or NotSupportedException or ArgumentException
+                or InvalidOperationException or OverflowException or IOException or UnauthorizedAccessException)
+            {
+                logger.LogInformation(exception, "Video metadata unavailable for {Video}", file.PhysicalPath);
+                return null;
+            }
+        }
 
         public async Task<string?> PrepareAsync(string relative, CancellationToken ct)
         {

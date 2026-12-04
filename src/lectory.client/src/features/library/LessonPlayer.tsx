@@ -5,6 +5,8 @@ import { useTranslation } from "react-i18next";
 import { apiErrorMessage } from "../../shared/apiErrorMessage";
 import { previewUrl, videoUrl, type Lesson } from "./libraryApi";
 import { PlaybackRecorder } from "./PlaybackRecorder";
+import LessonVideoChrome from "./LessonVideoChrome";
+import LessonVideoInfo from "./LessonVideoInfo";
 import type { Playback } from "./studyApi";
 
 export default function LessonPlayer({
@@ -81,23 +83,23 @@ export default function LessonPlayer({
   return (
     <>
       <Box
-        ref={videoRef}
-        component="video"
-        src={videoUrl(lesson.id)}
-        poster={previewUrl(lesson)}
-        controls
-        playsInline
-        preload="metadata"
-        aria-label={lesson.title}
-        onError={() => setMediaError(true)}
-        sx={{
-          display: "block",
-          width: "100%",
-          aspectRatio: "16 / 9",
-          bgcolor: "brand.video",
-          borderRadius: 2,
-        }}
-      />
+        sx={{ containerType: "inline-size", containerName: "lesson-player" }}
+      >
+        <LessonVideoChrome
+          info={<LessonVideoInfo lesson={lesson} user={user} />}
+        >
+          <video
+            ref={videoRef}
+            slot="media"
+            src={videoUrl(lesson.id)}
+            poster={previewUrl(lesson)}
+            playsInline
+            preload="metadata"
+            aria-label={lesson.title}
+            onError={() => setMediaError(true)}
+          />
+        </LessonVideoChrome>
+      </Box>
       {mediaError && (
         <Alert
           severity="error"

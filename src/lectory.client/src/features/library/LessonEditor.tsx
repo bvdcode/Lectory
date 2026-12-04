@@ -1,10 +1,8 @@
-import FileUploadOutlined from "@mui/icons-material/FileUploadOutlined";
 import {
   Alert,
   Box,
   Button,
   LinearProgress,
-  Divider,
   Paper,
   Stack,
   TextField,
@@ -15,6 +13,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { apiErrorMessage } from "../../shared/apiErrorMessage";
 import { libraryQueryKey, saveItem, type Lesson } from "./libraryApi";
+import LessonVideoActions from "./LessonVideoActions";
 import { uploadLesson, validVideo, videoAccept } from "./uploadLesson";
 
 type Props = {
@@ -136,6 +135,42 @@ export default function LessonEditor({
   }
 
   const percent = file && offset !== null ? offset / file.size : 0;
+  const videoAction = t(
+    file || lesson ? "library.replaceVideo" : "library.chooseVideo",
+  );
+  const save = (
+    <Button
+      type="submit"
+      size={lesson ? "small" : "medium"}
+      variant="contained"
+      disabled={busy || !title.trim() || (!file && !lesson)}
+    >
+      {t(
+        paused || (error && offset !== null)
+          ? "library.resumeUpload"
+          : lesson
+            ? "common.save"
+            : "library.uploadVideo",
+      )}
+    </Button>
+  );
+  const cancel =
+    busy && file ? (
+      <Button
+        size={lesson ? "small" : "medium"}
+        onClick={() => controller.current?.abort()}
+      >
+        {t("library.pauseUpload")}
+      </Button>
+    ) : (
+      <Button
+        size={lesson ? "small" : "medium"}
+        disabled={busy}
+        onClick={onClose}
+      >
+        {t("common.cancel")}
+      </Button>
+    );
   return (
     <Paper
       component="form"
@@ -148,29 +183,18 @@ export default function LessonEditor({
           {t(lesson ? "library.editLesson" : "library.addLesson")}
         </Typography>
         <Stack
-          direction={{ xs: "column", sm: "row" }}
+          direction="row"
           useFlexGap
           spacing={1}
-          sx={{ alignItems: { sm: "center" } }}
+          sx={{ alignItems: "center", justifyContent: "space-between" }}
         >
-          <Button
-            variant="outlined"
-            startIcon={<FileUploadOutlined />}
-            disabled={busy}
-            onClick={() => input.current?.click()}
-          >
-            {t(file || lesson ? "library.replaceVideo" : "library.chooseVideo")}
-          </Button>
-          {file && (
-            <Typography
-              variant="body2"
-              color="text.secondary"
-              dir="auto"
-              sx={{ overflowWrap: "anywhere" }}
-            >
-              {file.name}
-            </Typography>
-          )}
+          <LessonVideoActions
+            videoAction={videoAction}
+            compact={Boolean(lesson)}
+            busy={busy}
+            onChoose={() => input.current?.click()}
+            onDelete={onDelete}
+          />
           <input
             hidden
             ref={input}
@@ -182,7 +206,28 @@ export default function LessonEditor({
               event.target.value = "";
             }}
           />
+          {lesson && (
+            <Stack
+              direction="row"
+              useFlexGap
+              spacing={0.5}
+              sx={{ flexShrink: 0 }}
+            >
+              {cancel}
+              {save}
+            </Stack>
+          )}
         </Stack>
+        {file && (
+          <Typography
+            variant="body2"
+            color="text.secondary"
+            dir="auto"
+            sx={{ overflowWrap: "anywhere" }}
+          >
+            {file.name}
+          </Typography>
+        )}
         <TextField
           label={t("library.title")}
           autoFocus
@@ -218,43 +263,16 @@ export default function LessonEditor({
             </Typography>
           </Stack>
         )}
-        <Stack direction="row" useFlexGap spacing={1} sx={{ flexWrap: "wrap" }}>
-          <Button
-            type="submit"
-            variant="contained"
-            disabled={busy || !title.trim() || (!file && !lesson)}
+        {!lesson && (
+          <Stack
+            direction="row"
+            useFlexGap
+            spacing={1}
+            sx={{ flexWrap: "wrap" }}
           >
-            {t(
-              paused || (error && offset !== null)
-                ? "library.resumeUpload"
-                : lesson
-                  ? "common.save"
-                  : "library.uploadVideo",
-            )}
-          </Button>
-          {busy && file ? (
-            <Button onClick={() => controller.current?.abort()}>
-              {t("library.pauseUpload")}
-            </Button>
-          ) : (
-            <Button disabled={busy} onClick={onClose}>
-              {t("common.cancel")}
-            </Button>
-          )}
-        </Stack>
-        {onDelete && (
-          <>
-            <Divider />
-            <Button
-              size="small"
-              color="error"
-              sx={{ alignSelf: "flex-start" }}
-              disabled={busy}
-              onClick={onDelete}
-            >
-              {t("library.delete")}
-            </Button>
-          </>
+            {save}
+            {cancel}
+          </Stack>
         )}
       </Stack>
     </Paper>

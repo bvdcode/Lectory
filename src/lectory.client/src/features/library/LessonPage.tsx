@@ -2,9 +2,9 @@ import QuizEditor from "./QuizEditor";
 import QuizRunner from "./QuizRunner";
 import { quizPath } from "./quizApi";
 import ArrowForwardRounded from "@mui/icons-material/ArrowForwardRounded";
-import { Box, Button, Stack, Tooltip } from "@mui/material";
+import { Box, Button, Skeleton, Stack, Tooltip } from "@mui/material";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useRef, useState } from "react";
+import { lazy, Suspense, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import type { AccountPage } from "../accounts/AccountPageLayout";
@@ -23,9 +23,10 @@ import {
 } from "./libraryApi";
 import { coursePath, lessonPath } from "./libraryRoutes";
 import { playbackKey, readPlayback, useStudyProgress } from "./studyApi";
-import LessonPlayer from "./LessonPlayer";
 import LessonNotes from "./LessonNotes";
 import StudyStatus from "./StudyStatus";
+
+const LessonPlayer = lazy(() => import("./LessonPlayer"));
 
 export default function LessonPage(account: AccountPage) {
   const { id = "" } = useParams();
@@ -170,7 +171,7 @@ function LessonViewer({ id, user, session }: AccountPage & { id: string }) {
       ) : (
         state && (
           <Box
-            sx={{
+            sx={(theme) => ({
               display: "grid",
               gridTemplateColumns: {
                 xs: "minmax(0,1fr)",
@@ -183,19 +184,47 @@ function LessonViewer({ id, user, session }: AccountPage & { id: string }) {
               gridTemplateRows: { md: "auto 1fr" },
               alignItems: "start",
               gap: { xs: 2, md: 3 },
-            }}
+              [`@media (min-width: ${theme.breakpoints.values.lg}px) and (min-height: 56rem)`]:
+                {
+                  gridTemplateAreas: lesson.description
+                    ? '"player player" "description notes"'
+                    : '"player player" "notes notes"',
+                  "& > [data-lesson-player], & > [data-standalone-notes]": {
+                    width: "100%",
+                    maxWidth: "56rem",
+                    justifySelf: "center",
+                  },
+                },
+            })}
           >
-            <Box sx={{ gridArea: "player", minWidth: 0 }}>
-              <LessonPlayer
-                key={state.videoKey}
-                lesson={lesson}
-                user={user.id}
-                token={session.requestToken}
-                initial={state}
-                videoRef={videoRef}
-              />
+            <Box data-lesson-player sx={{ gridArea: "player", minWidth: 0 }}>
+              <Suspense
+                fallback={
+                  <Skeleton
+                    variant="rounded"
+                    aria-label={t("common.loading")}
+                    sx={{
+                      width: "100%",
+                      height: "auto",
+                      aspectRatio: "16 / 9",
+                    }}
+                  />
+                }
+              >
+                <LessonPlayer
+                  key={state.videoKey}
+                  lesson={lesson}
+                  user={user.id}
+                  token={session.requestToken}
+                  initial={state}
+                  videoRef={videoRef}
+                />
+              </Suspense>
             </Box>
-            <Box sx={{ gridArea: "notes", minWidth: 0 }}>
+            <Box
+              data-standalone-notes={!lesson.description ? "" : undefined}
+              sx={{ gridArea: "notes", minWidth: 0 }}
+            >
               <LessonNotes
                 user={user.id}
                 lesson={lesson.id}

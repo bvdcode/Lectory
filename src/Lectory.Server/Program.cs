@@ -15,6 +15,7 @@ namespace Lectory.Server
             builder.Services.AddAccounts();
             builder.Services.AddControllersWithViews();
             builder.Services.AddHealthChecks();
+            builder.Services.AddMemoryCache();
             builder.Services.AddMediator();
             builder.Services.AddSignalR();
             builder.Services.AddClientAddressForwarding();

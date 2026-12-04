@@ -22,7 +22,8 @@ export function revealEditAction(theme: Theme) {
 export const noteActionPosition = {
   position: "absolute",
   insetInlineEnd: 0,
-  insetBlockStart: 0.75,
+  insetBlockStart: "50%",
+  transform: "translateY(-50%)",
   p: 0.25,
   zIndex: 1,
   bgcolor: "background.default",

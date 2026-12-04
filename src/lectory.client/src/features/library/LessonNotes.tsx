@@ -12,6 +12,7 @@ import { useRef, useState, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import { apiErrorMessage } from "../../shared/apiErrorMessage";
 import { newGuid } from "../../shared/newGuid";
+import { formatVideoTime } from "./formatVideoTime";
 import LessonNoteActions from "./LessonNoteActions";
 import NoteField from "./LessonNoteField";
 import { noteActionPosition, revealEditAction } from "./libraryEditAction";
@@ -24,16 +25,6 @@ import {
 } from "./studyApi";
 
 type Draft = { id: string; text: string; atMs: number; revision?: string };
-
-function clock(ms: number) {
-  const seconds = Math.floor(ms / 1000);
-  const hours = Math.floor(seconds / 3600);
-  return [
-    ...(hours ? [String(hours)] : []),
-    String(Math.floor((seconds % 3600) / 60)).padStart(hours ? 2 : 1, "0"),
-    String(seconds % 60).padStart(2, "0"),
-  ].join(":");
-}
 
 export default function LessonNotes({
   user,
@@ -137,7 +128,7 @@ export default function LessonNotes({
         inputRef={composer}
         placeholder={t("study.addNote")}
         text={editing ? "" : (draft?.text ?? "")}
-        timecode={draft && !editing ? clock(draft.atMs) : undefined}
+        timecode={draft && !editing ? formatVideoTime(draft.atMs) : undefined}
         readOnly={editing || change.isPending}
         onChange={updateDraft}
         onFocus={startDraft}
@@ -178,7 +169,7 @@ export default function LessonNotes({
             sx={{ minWidth: 0, px: 0.75 }}
             onClick={() => seek(note.atMs)}
           >
-            {clock(note.atMs)}
+            {formatVideoTime(note.atMs)}
           </Button>
           {editing && draft?.id === note.id ? (
             <NoteField
