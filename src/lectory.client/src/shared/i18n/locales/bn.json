@@ -148,7 +148,6 @@
     "description": "বিবরণ",
     "course": "কোর্স",
     "videoFile": "ভিডিও ফাইল",
-    "noFiles": "মিডিয়া ফোল্ডারে কোনো সমর্থিত ভিডিও ফাইল পাওয়া যায়নি।",
     "edit": "সম্পাদনা",
     "delete": "মুছুন",
     "deleteCourse": "কোর্স মুছবেন?",
@@ -160,6 +159,14 @@
     "selectCover": "কভার বেছে নিন",
     "replaceCover": "কভার বদলান",
     "removeCover": "কভার সরান",
-    "invalidCover": "৪ MiB পর্যন্ত JPEG, PNG বা WebP ছবি বেছে নিন।"
+    "invalidCover": "৪ MiB পর্যন্ত JPEG, PNG বা WebP ছবি বেছে নিন।",
+    "courseActions": "কোর্সের বিকল্প",
+    "uploadVideo": "ভিডিও আপলোড করুন",
+    "chooseVideo": "ভিডিও বাছুন",
+    "replaceVideo": "ভিডিও বদলান",
+    "dropVideo": "এখানে ভিডিও টেনে আনুন অথবা একটি ফাইল বাছুন।",
+    "invalidVideo": "খালি নয় এমন MP4, M4V, WebM বা OGV ভিডিও বাছুন।",
+    "pauseUpload": "বিরতি",
+    "resumeUpload": "আপলোড চালিয়ে যান"
   }
 }

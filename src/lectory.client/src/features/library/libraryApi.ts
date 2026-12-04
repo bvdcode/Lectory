@@ -66,9 +66,6 @@ export const courseCoverUrl = (course: Course) =>
     ? `${api}/categories/${course.id}/cover?v=${encodeURIComponent(course.coverVersion)}`
     : undefined;
 
-export const readMediaFiles = (signal: AbortSignal) =>
-  read<string[]>("files", signal);
-
 export const videoUrl = (id: string) => `${api}/lessons/${id}/video`;
 
 export async function saveItem(

@@ -148,7 +148,6 @@
     "description": "الوصف",
     "course": "الدورة",
     "videoFile": "ملف الفيديو",
-    "noFiles": "لا توجد ملفات فيديو متوافقة في مجلد الوسائط.",
     "edit": "تعديل",
     "delete": "حذف",
     "deleteCourse": "هل تريد حذف الدورة؟",
@@ -160,6 +159,14 @@
     "selectCover": "اختيار الغلاف",
     "replaceCover": "استبدال الغلاف",
     "removeCover": "إزالة الغلاف",
-    "invalidCover": "اختر صورة JPEG أو PNG أو WebP بحجم لا يتجاوز 4 MiB."
+    "invalidCover": "اختر صورة JPEG أو PNG أو WebP بحجم لا يتجاوز 4 MiB.",
+    "courseActions": "إجراءات الدورة",
+    "uploadVideo": "رفع الفيديو",
+    "chooseVideo": "اختيار فيديو",
+    "replaceVideo": "استبدال الفيديو",
+    "dropVideo": "أفلت فيديو هنا أو اختر ملفًا.",
+    "invalidVideo": "اختر ملف فيديو غير فارغ بصيغة MP4 أو M4V أو WebM أو OGV.",
+    "pauseUpload": "إيقاف مؤقت",
+    "resumeUpload": "استئناف الرفع"
   }
 }

@@ -148,7 +148,6 @@
     "description": "تفصیل",
     "course": "کورس",
     "videoFile": "ویڈیو فائل",
-    "noFiles": "میڈیا فولڈر میں کوئی موافق ویڈیو فائل نہیں ملی۔",
     "edit": "ترمیم کریں",
     "delete": "حذف کریں",
     "deleteCourse": "کورس حذف کریں؟",
@@ -160,6 +159,14 @@
     "selectCover": "سرورق منتخب کریں",
     "replaceCover": "سرورق بدلیں",
     "removeCover": "سرورق ہٹائیں",
-    "invalidCover": "4 MiB تک کی JPEG، PNG یا WebP تصویر منتخب کریں۔"
+    "invalidCover": "4 MiB تک کی JPEG، PNG یا WebP تصویر منتخب کریں۔",
+    "courseActions": "کورس کے اختیارات",
+    "uploadVideo": "ویڈیو اپ لوڈ کریں",
+    "chooseVideo": "ویڈیو منتخب کریں",
+    "replaceVideo": "ویڈیو تبدیل کریں",
+    "dropVideo": "یہاں ویڈیو گھسیٹ کر لائیں یا فائل منتخب کریں۔",
+    "invalidVideo": "MP4، M4V، WebM یا OGV فارمیٹ کی غیر خالی ویڈیو منتخب کریں۔",
+    "pauseUpload": "وقفہ دیں",
+    "resumeUpload": "اپ لوڈ جاری رکھیں"
   }
 }

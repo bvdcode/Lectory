@@ -148,7 +148,6 @@
     "description": "Descrição",
     "course": "Curso",
     "videoFile": "Arquivo de vídeo",
-    "noFiles": "Nenhum vídeo compatível na pasta de mídia.",
     "edit": "Editar",
     "delete": "Excluir",
     "deleteCourse": "Excluir o curso?",
@@ -160,6 +159,14 @@
     "selectCover": "Escolher capa",
     "replaceCover": "Trocar capa",
     "removeCover": "Remover capa",
-    "invalidCover": "Escolha uma imagem JPEG, PNG ou WebP de até 4 MiB."
+    "invalidCover": "Escolha uma imagem JPEG, PNG ou WebP de até 4 MiB.",
+    "courseActions": "Ações do curso",
+    "uploadVideo": "Enviar vídeo",
+    "chooseVideo": "Escolher vídeo",
+    "replaceVideo": "Substituir vídeo",
+    "dropVideo": "Arraste um vídeo para cá ou escolha um arquivo.",
+    "invalidVideo": "Escolha um vídeo MP4, M4V, WebM ou OGV que não esteja vazio.",
+    "pauseUpload": "Pausar",
+    "resumeUpload": "Retomar envio"
   }
 }

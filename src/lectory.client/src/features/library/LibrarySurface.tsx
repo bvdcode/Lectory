@@ -19,11 +19,8 @@ import { libraryPath } from "./libraryRoutes";
 export default function LibrarySurface({ children }: { children: ReactNode }) {
   return (
     <Box sx={(theme) => ({ ...pageScrollSurface(theme), flex: 1 })}>
-      <Container
-        maxWidth="xl"
-        sx={{ px: pagePadding, py: { xs: 3, sm: 4, lg: 5 } }}
-      >
-        <Stack spacing={{ xs: 3, md: 4 }}>{children}</Stack>
+      <Container maxWidth="lg" sx={{ px: pagePadding, py: { xs: 2, sm: 3 } }}>
+        <Stack spacing={{ xs: 2, md: 2.5 }}>{children}</Stack>
       </Container>
     </Box>
   );
@@ -31,12 +28,10 @@ export default function LibrarySurface({ children }: { children: ReactNode }) {
 
 export function LibraryHeading({
   title,
-  byline,
   description,
   actions,
 }: {
   title: string;
-  byline?: string | null;
   description?: string | null;
   actions?: ReactNode;
 }) {
@@ -58,13 +53,8 @@ export function LibraryHeading({
             overflowWrap: "anywhere",
           }}
         >
-          {title}
+          <bdi>{title}</bdi>
         </Typography>
-        {byline && (
-          <Typography variant="subtitle1" sx={{ overflowWrap: "anywhere" }}>
-            {byline}
-          </Typography>
-        )}
         {description && (
           <Typography
             color="text.secondary"

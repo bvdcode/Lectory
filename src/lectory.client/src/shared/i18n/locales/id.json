@@ -148,7 +148,6 @@
     "description": "Deskripsi",
     "course": "Kursus",
     "videoFile": "Berkas video",
-    "noFiles": "Tidak ada berkas video yang kompatibel di folder media.",
     "edit": "Edit",
     "delete": "Hapus",
     "deleteCourse": "Hapus kursus?",
@@ -160,6 +159,14 @@
     "selectCover": "Pilih sampul",
     "replaceCover": "Ganti sampul",
     "removeCover": "Hapus sampul",
-    "invalidCover": "Pilih gambar JPEG, PNG, atau WebP hingga 4 MiB."
+    "invalidCover": "Pilih gambar JPEG, PNG, atau WebP hingga 4 MiB.",
+    "courseActions": "Tindakan kursus",
+    "uploadVideo": "Unggah video",
+    "chooseVideo": "Pilih video",
+    "replaceVideo": "Ganti video",
+    "dropVideo": "Tarik video ke sini atau pilih berkas.",
+    "invalidVideo": "Pilih video MP4, M4V, WebM, atau OGV yang tidak kosong.",
+    "pauseUpload": "Jeda",
+    "resumeUpload": "Lanjutkan unggahan"
   }
 }

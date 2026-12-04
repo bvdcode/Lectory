@@ -1,0 +1,75 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Vadim Belov <https://belov.us>
+
+using Lectory.Server.Models.Dto;
+using NUnit.Framework;
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text.Json;
+
+namespace Lectory.Tests
+{
+    public partial class AccountTests
+    {
+        [Test]
+        public async Task CourseUploadResumesAfterRetryAndPublishesOnePlayableLesson()
+        {
+            DirectoryInfo media = Directory.CreateTempSubdirectory("lectory-upload-");
+            using TestOpenIdProvider provider = new();
+            try
+            {
+                await using LectoryFactory factory = new(provider, media.FullName);
+                using HttpClient admin = factory.CreateBrowser();
+                await ConfigureOpenIdAsync(admin, allowRegistration: true);
+                JsonElement session = await SessionAsync(admin);
+                using HttpResponseMessage course = await SendAsync(admin, session, HttpMethod.Post, "/api/library/categories", new { title = "Drawing" });
+                Guid courseId = (await course.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+                Guid id = Guid.NewGuid();
+                string courseUrl = $"/api/library/categories/{courseId}";
+                string url = $"{courseUrl}/uploads/{id}/6/webm";
+                using HttpClient member = factory.CreateBrowser();
+                await CompleteOpenIdAsync(member, provider, "upload-reader", "reader");
+                using HttpResponseMessage denied = await member.GetAsync(url);
+                Assert.That(denied.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
+                using HttpResponseMessage first = await UploadBytesAsync(admin, session, url, 0, [1, 2, 3]);
+                Assert.That(first.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+                JsonElement saved = await admin.GetFromJsonAsync<JsonElement>(url);
+                Assert.That(saved.GetProperty("offset").GetInt64(), Is.EqualTo(3));
+                using HttpResponseMessage duplicate = await UploadBytesAsync(admin, session, url, 0, [1, 2, 3]);
+                Assert.That(duplicate.StatusCode, Is.EqualTo(HttpStatusCode.Conflict));
+                object details = new { title = "  Ink  " };
+                using HttpResponseMessage early = await SendAsync(admin, session, HttpMethod.Post, url, details);
+                Assert.That(early.StatusCode, Is.EqualTo(HttpStatusCode.Conflict));
+                CourseShelfDto? partial = await member.GetFromJsonAsync<CourseShelfDto>(courseUrl);
+                Assert.That(partial!.Lessons, Is.Empty);
+                using HttpResponseMessage tail = await UploadBytesAsync(admin, session, url, 3, [4, 5, 6]);
+                Assert.That(tail.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+                using HttpResponseMessage publish = await SendAsync(admin, session, HttpMethod.Post, url, details);
+                Assert.That(publish.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+                using HttpResponseMessage replay = await SendAsync(admin, session, HttpMethod.Post, url, details);
+                Assert.That(replay.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+                CourseShelfDto? shelf = await member.GetFromJsonAsync<CourseShelfDto>(courseUrl);
+                Assert.That(shelf!.Lessons.Single().Title, Is.EqualTo("Ink"));
+                using HttpRequestMessage request = new(HttpMethod.Get, $"/api/library/lessons/{id}/video");
+                request.Headers.Range = new RangeHeaderValue(2, 4);
+                using HttpResponseMessage range = await member.SendAsync(request);
+                Assert.That(range.StatusCode, Is.EqualTo(HttpStatusCode.PartialContent));
+                Assert.That(await range.Content.ReadAsByteArrayAsync(), Is.EqualTo(new byte[] { 3, 4, 5 }));
+            }
+            finally
+            {
+                media.Delete(recursive: true);
+            }
+        }
+
+        private static async Task<HttpResponseMessage> UploadBytesAsync(HttpClient client, JsonElement session, string url, long offset, byte[] bytes)
+        {
+            using HttpRequestMessage request = new(HttpMethod.Put, $"{url}?offset={offset}");
+            request.Content = new ByteArrayContent(bytes);
+            request.Content.Headers.ContentType = new MediaTypeHeaderValue("application/octet-stream");
+            request.Headers.Add("X-CSRF-Token", session.GetProperty("requestToken").GetString());
+            return await client.SendAsync(request);
+        }
+    }
+}

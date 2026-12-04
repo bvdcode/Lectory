@@ -11,6 +11,10 @@ namespace Lectory.Server.Database
     [Table("lessons")]
     public class Lesson : BaseEntity<Guid>
     {
+        public Lesson() { }
+
+        internal Lesson(Guid uploadId) => Id = uploadId;
+
         public Guid CourseId { get; set; }
 
         [ForeignKey(nameof(CourseId)), DeleteBehavior(DeleteBehavior.Restrict)]

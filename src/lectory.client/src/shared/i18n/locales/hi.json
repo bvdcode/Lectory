@@ -148,7 +148,6 @@
     "description": "विवरण",
     "course": "पाठ्यक्रम",
     "videoFile": "वीडियो फ़ाइल",
-    "noFiles": "मीडिया फ़ोल्डर में कोई संगत वीडियो फ़ाइल नहीं मिली।",
     "edit": "संपादित करें",
     "delete": "हटाएँ",
     "deleteCourse": "पाठ्यक्रम हटाएँ?",
@@ -160,6 +159,14 @@
     "selectCover": "कवर चुनें",
     "replaceCover": "कवर बदलें",
     "removeCover": "कवर हटाएँ",
-    "invalidCover": "4 MiB तक की JPEG, PNG या WebP छवि चुनें।"
+    "invalidCover": "4 MiB तक की JPEG, PNG या WebP छवि चुनें।",
+    "courseActions": "कोर्स के विकल्प",
+    "uploadVideo": "वीडियो अपलोड करें",
+    "chooseVideo": "वीडियो चुनें",
+    "replaceVideo": "वीडियो बदलें",
+    "dropVideo": "वीडियो यहाँ खींचें या फ़ाइल चुनें।",
+    "invalidVideo": "MP4, M4V, WebM या OGV की कोई गैर-रिक्त वीडियो फ़ाइल चुनें।",
+    "pauseUpload": "रोकें",
+    "resumeUpload": "अपलोड जारी रखें"
   }
 }

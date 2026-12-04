@@ -1,11 +1,13 @@
 import AutoStoriesOutlined from "@mui/icons-material/AutoStoriesOutlined";
-import PlayCircleOutlined from "@mui/icons-material/PlayCircleOutlined";
+import SchoolOutlined from "@mui/icons-material/SchoolOutlined";
 import SearchOutlined from "@mui/icons-material/SearchOutlined";
 import {
   Box,
   Card,
   CardActionArea,
   CardContent,
+  Divider,
+  Stack,
   InputAdornment,
   TextField,
   Typography,
@@ -18,12 +20,8 @@ export function LibraryTiles({ children }: { children: ReactNode }) {
     <Box
       sx={{
         display: "grid",
-        gridTemplateColumns: {
-          xs: "1fr",
-          sm: "repeat(2, minmax(0, 1fr))",
-          md: "repeat(3, minmax(0, 1fr))",
-          lg: "repeat(4, minmax(0, 1fr))",
-        },
+        gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 16rem), 1fr))",
+        "& > :only-child": { width: "100%", maxWidth: "35rem" },
         gap: { xs: 2, md: 2.5 },
       }}
     >
@@ -39,7 +37,6 @@ export function LibraryTile({
   detail,
   authorName,
   coverUrl,
-  kind,
 }: {
   to: string;
   title: string;
@@ -47,10 +44,7 @@ export function LibraryTile({
   detail?: string;
   authorName?: string | null;
   coverUrl?: string;
-  kind: "course" | "lesson";
 }) {
-  const ShelfIcon =
-    kind === "course" ? AutoStoriesOutlined : PlayCircleOutlined;
   return (
     <Card
       variant="outlined"
@@ -73,10 +67,11 @@ export function LibraryTile({
             overflow: "hidden",
             aspectRatio: "2.35 / 1",
             minHeight: 96,
+            maxHeight: 235,
             display: "grid",
             placeItems: "center",
             bgcolor: "brand.main",
-            color: kind === "course" ? "primary.main" : "secondary.main",
+            color: "primary.main",
             "&::before, &::after": {
               content: '""',
               position: "absolute",
@@ -107,27 +102,17 @@ export function LibraryTile({
               }}
             />
           ) : (
-            <ShelfIcon sx={{ fontSize: 44 }} />
+            <AutoStoriesOutlined sx={{ fontSize: 44 }} />
           )}
         </Box>
-        <CardContent sx={{ width: "100%", minWidth: 0, pb: 2 }}>
+        <CardContent sx={{ width: "100%", minWidth: 0, flex: 1 }}>
           <Typography
             component="h2"
             variant="h6"
             sx={{ overflowWrap: "anywhere" }}
           >
-            {title}
+            <bdi>{title}</bdi>
           </Typography>
-          {authorName && (
-            <Typography variant="body2" sx={{ overflowWrap: "anywhere" }}>
-              {authorName}
-            </Typography>
-          )}
-          {detail && (
-            <Typography variant="body2" color="text.secondary">
-              {detail}
-            </Typography>
-          )}
           {description && (
             <Typography
               variant="body2"
@@ -145,6 +130,34 @@ export function LibraryTile({
             </Typography>
           )}
         </CardContent>
+        <Divider />
+        <Stack
+          direction="row"
+          useFlexGap
+          spacing={1.5}
+          sx={{
+            alignItems: "center",
+            justifyContent: "space-between",
+            px: 2,
+            py: 1.25,
+            flexWrap: "wrap",
+            color: "text.secondary",
+          }}
+        >
+          {authorName && (
+            <Stack
+              direction="row"
+              spacing={0.75}
+              sx={{ alignItems: "center", minWidth: 0 }}
+            >
+              <SchoolOutlined fontSize="small" />
+              <Typography variant="body2" sx={{ overflowWrap: "anywhere" }}>
+                <bdi>{authorName}</bdi>
+              </Typography>
+            </Stack>
+          )}
+          <Typography variant="body2">{detail}</Typography>
+        </Stack>
       </CardActionArea>
     </Card>
   );

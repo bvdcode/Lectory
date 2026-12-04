@@ -148,7 +148,6 @@
     "description": "Description",
     "course": "Course",
     "videoFile": "Video file",
-    "noFiles": "No compatible video files found in the media folder.",
     "edit": "Edit",
     "delete": "Delete",
     "deleteCourse": "Delete course?",
@@ -160,6 +159,14 @@
     "selectCover": "Choose cover",
     "replaceCover": "Replace cover",
     "removeCover": "Remove cover",
-    "invalidCover": "Choose a JPEG, PNG or WebP image up to 4 MiB."
+    "invalidCover": "Choose a JPEG, PNG or WebP image up to 4 MiB.",
+    "courseActions": "Course actions",
+    "uploadVideo": "Upload video",
+    "chooseVideo": "Choose video",
+    "replaceVideo": "Replace video",
+    "dropVideo": "Drop a video here or choose a file.",
+    "invalidVideo": "Choose a non-empty MP4, M4V, WebM or OGV video.",
+    "pauseUpload": "Pause",
+    "resumeUpload": "Resume upload"
   }
 }

@@ -5,7 +5,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import type { AccountPage } from "../accounts/AccountPageLayout";
-import LibraryItemEditor from "./LibraryItemEditor";
+import CourseEditor from "./CourseEditor";
 import LibrarySurface, {
   LibraryEmpty,
   LibraryHeading,
@@ -72,7 +72,6 @@ export default function CoursesPage({ user, session }: AccountPage) {
           {visible.map((category) => (
             <LibraryTile
               key={category.id}
-              kind="course"
               title={category.title}
               authorName={category.authorName}
               coverUrl={courseCoverUrl(category)}
@@ -88,8 +87,7 @@ export default function CoursesPage({ user, session }: AccountPage) {
         </LibraryEmpty>
       )}
       {adding && (
-        <LibraryItemEditor
-          item={{ kind: "course" }}
+        <CourseEditor
           userId={user.id}
           requestToken={session.requestToken}
           onClose={() => setAdding(false)}

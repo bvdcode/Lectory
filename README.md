@@ -37,9 +37,11 @@ Open [localhost:8080](http://localhost:8080) and create the first administrator 
 
 ## Add courses and video lessons
 
-Put videos into the mounted directory. Subdirectories are supported. Sign in as an administrator and choose **Add course**. You can choose or create an author and attach a JPEG, PNG, or WebP cover up to 4 MiB. Open the course, choose **Add lesson**, and select a video from the media directory. Signed-in users can browse the same library and seek within videos using the browser player.
+Sign in as an administrator and choose **Add course**. Add a title, an optional author and a cover (JPEG, PNG or WebP, up to 4 MiB). Open the course and drop a video onto the lessons section, or choose **Add lesson** to select one from your device. Edit the suggested title and choose **Upload video**. After the upload, the lesson opens in the player.
 
-Lectory recognizes MP4, M4V, WebM and Ogg video files. The browser must support the file's video and audio codecs. MP4 with H.264 and AAC works across common browsers. If you move or rename a source file, update the lesson's file selection in Lectory. Deleting a lesson removes its catalog entry and keeps the file in the media directory. Back up the PostgreSQL database and the media directory to preserve your library.
+Videos upload in 8 MiB requests. Pause and resume in the form. After reloading the page, select the same file in the same browser to continue from the last saved byte. Course covers are stored under `/media/courses/<course-id>/covers`, and uploaded videos under `/media/courses/<course-id>/lessons/<upload-id>`. Existing catalog entries keep their original paths. Deleting a lesson removes its catalog entry and keeps its media file.
+
+Supported file types are MP4, M4V, WebM and OGV. Playback requires a browser that supports the video's codecs. Back up the PostgreSQL database and the media directory to preserve your library.
 
 ## OpenID Connect
 

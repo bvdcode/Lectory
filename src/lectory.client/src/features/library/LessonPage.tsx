@@ -8,7 +8,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import type { AccountPage } from "../accounts/AccountPageLayout";
 import DeleteLibraryItemDialog from "./DeleteLibraryItemDialog";
 import LibraryBreadcrumbs from "./LibraryBreadcrumbs";
-import LibraryItemEditor from "./LibraryItemEditor";
+import LessonEditor from "./LessonEditor";
 import LibrarySurface, {
   LibraryHeading,
   LibraryLoading,
@@ -49,7 +49,7 @@ function LessonViewer({ id, session, user }: AccountPage & { id: string }) {
       <LibraryHeading
         title={lesson.title}
         actions={
-          user.isAdmin && (
+          user.isAdmin && dialog !== "edit" && (
             <>
               <Button
                 variant="outlined"
@@ -69,25 +69,29 @@ function LessonViewer({ id, session, user }: AccountPage & { id: string }) {
           )
         }
       />
-      <Stack spacing={2} sx={{ width: "100%", maxWidth: 1080 }}>
-        <VideoPlayer
-          key={lesson.videoPath ?? lesson.id}
-          id={lesson.id}
-          title={lesson.title}
-        />
-        {lesson.description && (
-          <Typography
-            color="text.secondary"
-            sx={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}
-          >
-            {lesson.description}
-          </Typography>
-        )}
-      </Stack>
+      {dialog !== "edit" && (
+        <Stack spacing={2} sx={{ width: "100%" }}>
+          <VideoPlayer
+            key={lesson.videoPath ?? lesson.id}
+            id={lesson.id}
+            title={lesson.title}
+          />
+          {lesson.description && (
+            <Typography
+              color="text.secondary"
+              sx={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}
+            >
+              {lesson.description}
+            </Typography>
+          )}
+        </Stack>
+      )}
       {dialog === "edit" && (
-        <LibraryItemEditor
-          {...credentials}
-          item={{ kind: "lesson", categoryId: lesson.categoryId, lesson }}
+        <LessonEditor
+          userId={user.id}
+          token={session.requestToken}
+          courseId={lesson.categoryId}
+          lesson={lesson}
           onClose={close}
           onSaved={close}
         />

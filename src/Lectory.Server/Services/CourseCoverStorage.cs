@@ -24,9 +24,9 @@ namespace Lectory.Server.Services
             }
 
             string version = $"{Guid.NewGuid():N}{extension}";
-            DirectoryInfo courses = CreateStorageDirectory(Directory.CreateDirectory(media.Root), "courses");
-            DirectoryInfo course = CreateStorageDirectory(courses, $"{courseId:N}");
-            DirectoryInfo covers = CreateStorageDirectory(course, "covers");
+            DirectoryInfo courses = MediaLibrary.CreateStorageDirectory(Directory.CreateDirectory(media.Root), "courses");
+            DirectoryInfo course = MediaLibrary.CreateStorageDirectory(courses, $"{courseId:N}");
+            DirectoryInfo covers = MediaLibrary.CreateStorageDirectory(course, "covers");
             string file = Path.Combine(covers.FullName, version);
 
             FileStream stream = new(file, FileMode.CreateNew, FileAccess.Write, FileShare.None,
@@ -81,16 +81,6 @@ namespace Lectory.Server.Services
             {
                 logger.LogWarning(exception, "Could not remove an unused cover for course {CourseId}", courseId);
             }
-        }
-
-        private static DirectoryInfo CreateStorageDirectory(DirectoryInfo parent, string name)
-        {
-            DirectoryInfo directory = parent.CreateSubdirectory(name);
-            if ((directory.Attributes & FileAttributes.ReparsePoint) != 0)
-            {
-                throw new IOException("A course storage directory cannot be a symbolic link.");
-            }
-            return directory;
         }
 
         private static string? IdentifyImage(ReadOnlySpan<byte> data)

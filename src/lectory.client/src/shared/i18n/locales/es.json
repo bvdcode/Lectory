@@ -148,7 +148,6 @@
     "description": "Descripción",
     "course": "Curso",
     "videoFile": "Archivo de vídeo",
-    "noFiles": "No hay archivos compatibles en la carpeta de vídeos.",
     "edit": "Editar",
     "delete": "Eliminar",
     "deleteCourse": "¿Eliminar el curso?",
@@ -160,6 +159,14 @@
     "selectCover": "Elegir portada",
     "replaceCover": "Cambiar portada",
     "removeCover": "Quitar portada",
-    "invalidCover": "Elige una imagen JPEG, PNG o WebP de hasta 4 MiB."
+    "invalidCover": "Elige una imagen JPEG, PNG o WebP de hasta 4 MiB.",
+    "courseActions": "Acciones del curso",
+    "uploadVideo": "Subir vídeo",
+    "chooseVideo": "Elegir vídeo",
+    "replaceVideo": "Cambiar vídeo",
+    "dropVideo": "Arrastra un vídeo aquí o elige un archivo.",
+    "invalidVideo": "Elige un vídeo MP4, M4V, WebM u OGV que no esté vacío.",
+    "pauseUpload": "Pausar",
+    "resumeUpload": "Reanudar la subida"
   }
 }

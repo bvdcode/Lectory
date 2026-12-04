@@ -148,7 +148,6 @@
     "description": "Description",
     "course": "Cours",
     "videoFile": "Fichier vidéo",
-    "noFiles": "Le dossier multimédia ne contient aucun fichier compatible.",
     "edit": "Modifier",
     "delete": "Supprimer",
     "deleteCourse": "Supprimer le cours ?",
@@ -160,6 +159,14 @@
     "selectCover": "Choisir une couverture",
     "replaceCover": "Remplacer la couverture",
     "removeCover": "Retirer la couverture",
-    "invalidCover": "Choisissez une image JPEG, PNG ou WebP de 4 Mio maximum."
+    "invalidCover": "Choisissez une image JPEG, PNG ou WebP de 4 Mio maximum.",
+    "courseActions": "Actions du cours",
+    "uploadVideo": "Importer la vidéo",
+    "chooseVideo": "Choisir une vidéo",
+    "replaceVideo": "Remplacer la vidéo",
+    "dropVideo": "Déposez une vidéo ici ou choisissez un fichier.",
+    "invalidVideo": "Choisissez une vidéo MP4, M4V, WebM ou OGV non vide.",
+    "pauseUpload": "Mettre en pause",
+    "resumeUpload": "Reprendre l’importation"
   }
 }

@@ -148,7 +148,6 @@
     "description": "Описание",
     "course": "Курс",
     "videoFile": "Видеофайл",
-    "noFiles": "В папке с видео нет файлов поддерживаемых форматов.",
     "edit": "Редактировать",
     "delete": "Удалить",
     "deleteCourse": "Удалить курс?",
@@ -160,6 +159,14 @@
     "selectCover": "Выбрать обложку",
     "replaceCover": "Заменить обложку",
     "removeCover": "Удалить обложку",
-    "invalidCover": "Выберите изображение JPEG, PNG или WebP размером до 4 МиБ."
+    "invalidCover": "Выберите изображение JPEG, PNG или WebP размером до 4 МиБ.",
+    "courseActions": "Действия с курсом",
+    "uploadVideo": "Загрузить видео",
+    "chooseVideo": "Выбрать видео",
+    "replaceVideo": "Заменить видео",
+    "dropVideo": "Перетащите видео сюда или выберите файл.",
+    "invalidVideo": "Выберите непустой видеофайл MP4, M4V, WebM или OGV.",
+    "pauseUpload": "Приостановить",
+    "resumeUpload": "Продолжить загрузку"
   }
 }

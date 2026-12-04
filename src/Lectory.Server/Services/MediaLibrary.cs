@@ -66,6 +66,16 @@ namespace Lectory.Server.Services
             return fullPath;
         }
 
+        internal static DirectoryInfo CreateStorageDirectory(DirectoryInfo parent, string name)
+        {
+            DirectoryInfo directory = parent.CreateSubdirectory(name);
+            if ((directory.Attributes & FileAttributes.ReparsePoint) != 0)
+            {
+                throw new IOException("A media storage directory cannot be a symbolic link.");
+            }
+            return directory;
+        }
+
         private static string? ContentType(string path) => Path.GetExtension(path).ToLowerInvariant() switch
         {
             ".mp4" or ".m4v" => "video/mp4",

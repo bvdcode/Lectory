@@ -148,7 +148,6 @@
     "description": "简介",
     "course": "课程",
     "videoFile": "视频文件",
-    "noFiles": "媒体文件夹中没有兼容的视频文件。",
     "edit": "编辑",
     "delete": "删除",
     "deleteCourse": "删除课程？",
@@ -160,6 +159,14 @@
     "selectCover": "选择封面",
     "replaceCover": "更换封面",
     "removeCover": "移除封面",
-    "invalidCover": "请选择不超过 4 MiB 的 JPEG、PNG 或 WebP 图片。"
+    "invalidCover": "请选择不超过 4 MiB 的 JPEG、PNG 或 WebP 图片。",
+    "courseActions": "课程操作",
+    "uploadVideo": "上传视频",
+    "chooseVideo": "选择视频",
+    "replaceVideo": "替换视频",
+    "dropVideo": "将视频拖到此处，或选择文件。",
+    "invalidVideo": "请选择非空的 MP4、M4V、WebM 或 OGV 视频文件。",
+    "pauseUpload": "暂停",
+    "resumeUpload": "继续上传"
   }
 }
