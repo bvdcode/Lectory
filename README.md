@@ -15,6 +15,8 @@
 
 Create a UTF-8 PostgreSQL database and a login with permission to manage its schema. Lectory applies migrations at startup. Use a PostgreSQL host reachable from inside the container.
 
+Create a dedicated media directory on the Docker host. Replace `/absolute/path/to/videos` below with its absolute path and bind-mount it at `/media` in the container with write access. Lectory stores uploaded videos and course covers there, so they persist when the container is replaced.
+
 ```sh
 export LECTORY_PG_HOST='<postgres host>'
 export LECTORY_PG_DATABASE=lectory
