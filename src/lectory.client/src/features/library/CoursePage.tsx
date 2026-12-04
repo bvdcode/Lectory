@@ -54,7 +54,7 @@ function CourseShelf({ id, user, session }: AccountPage & { id: string }) {
         <Stack
           direction="row"
           spacing={{ xs: 1.5, sm: 2.5 }}
-          sx={{ alignItems: "center" }}
+          sx={{ alignItems: "flex-start" }}
         >
           {cover && (
             <Box
@@ -81,26 +81,42 @@ function CourseShelf({ id, user, session }: AccountPage & { id: string }) {
             >
               <bdi>{category.title}</bdi>
             </Typography>
-            {category.authorName && (
+            {(category.authorName || progress.data) && (
               <Stack
                 direction="row"
-                spacing={0.75}
-                sx={{ alignItems: "center", color: "text.secondary" }}
+                useFlexGap
+                spacing={1.5}
+                sx={{ alignItems: "center", flexWrap: "wrap" }}
               >
-                <SchoolOutlined fontSize="small" />
-                <Typography variant="body2" sx={{ overflowWrap: "anywhere" }}>
-                  <bdi>{category.authorName}</bdi>
-                </Typography>
-              </Stack>
-            )}
-            {progress.data && (
-              <StudyStatus
-                percent={coursePercent(
-                  progress.data,
-                  category.id,
-                  lessons.length,
+                {category.authorName && (
+                  <Stack
+                    direction="row"
+                    spacing={0.75}
+                    sx={{
+                      alignItems: "center",
+                      color: "text.secondary",
+                      minWidth: 0,
+                    }}
+                  >
+                    <SchoolOutlined fontSize="small" sx={{ flexShrink: 0 }} />
+                    <Typography
+                      variant="body2"
+                      sx={{ overflowWrap: "anywhere" }}
+                    >
+                      <bdi>{category.authorName}</bdi>
+                    </Typography>
+                  </Stack>
                 )}
-              />
+                {progress.data && (
+                  <StudyStatus
+                    percent={coursePercent(
+                      progress.data,
+                      category.id,
+                      lessons.length,
+                    )}
+                  />
+                )}
+              </Stack>
             )}
           </Stack>
           {user.isAdmin && (

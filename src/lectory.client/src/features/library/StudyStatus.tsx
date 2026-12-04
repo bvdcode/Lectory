@@ -24,7 +24,7 @@ export default function StudyStatus({
       }}
     >
       {percent === 100 && <CheckCircleRounded sx={{ fontSize: "1rem" }} />}
-      {percent > 0 && percent < 100 && (
+      {!compact && percent > 0 && percent < 100 && (
         <LinearProgress
           aria-label={t("study.progress")}
           variant="determinate"

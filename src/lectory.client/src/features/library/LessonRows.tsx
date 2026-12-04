@@ -3,6 +3,7 @@ import QuizOutlined from "@mui/icons-material/QuizOutlined";
 import {
   Box,
   Divider,
+  LinearProgress,
   List,
   ListItemButton,
   ListItemText,
@@ -58,32 +59,56 @@ export default function LessonRows({
   return (
     <Paper variant="outlined" sx={{ overflow: "hidden" }}>
       <List disablePadding>
-        {lessons.map((lesson, i) => (
-          <Box component="li" key={lesson.id}>
-            {i > 0 && <Divider />}
-            <ListItemButton
-              component={Link}
-              to={lessonPath(lesson.id)}
-              sx={{ gap: { xs: 1, sm: 2 }, px: { xs: 1, sm: 1.5 }, py: 1 }}
-            >
-              <Thumbnail key={previewUrl(lesson)} lesson={lesson} />
-              <ListItemText
-                primary={<bdi>{lesson.title}</bdi>}
-                secondary={lesson.description}
-                sx={{ minWidth: 0, overflowWrap: "anywhere" }}
-                slotProps={{ secondary: { noWrap: true } }}
-              />
-              {progress && (
-                <StudyStatus
-                  compact
-                  percent={
-                    progress.find((p) => p.lessonId === lesson.id)?.percent ?? 0
-                  }
+        {lessons.map((lesson, i) => {
+          const percent =
+            progress?.find((entry) => entry.lessonId === lesson.id)?.percent ??
+            0;
+          return (
+            <Box component="li" key={lesson.id}>
+              {i > 0 && <Divider />}
+              <ListItemButton
+                component={Link}
+                to={lessonPath(lesson.id)}
+                sx={{
+                  gap: { xs: 1, sm: 2 },
+                  px: { xs: 1, sm: 1.5 },
+                  py: 1,
+                  position: "relative",
+                  isolation: "isolate",
+                }}
+              >
+                {percent > 0 && (
+                  <LinearProgress
+                    aria-hidden="true"
+                    variant="determinate"
+                    value={percent}
+                    sx={(theme) => ({
+                      position: "absolute",
+                      inset: 0,
+                      height: "auto",
+                      zIndex: -1,
+                      bgcolor: "transparent",
+                      "& .MuiLinearProgress-bar": {
+                        bgcolor: theme.alpha(
+                          (theme.vars ?? theme).palette.success.main,
+                          0.12,
+                        ),
+                      },
+                    })}
+                  />
+                )}
+                <Thumbnail key={previewUrl(lesson)} lesson={lesson} />
+                <ListItemText
+                  primary={<bdi>{lesson.title}</bdi>}
+                  secondary={lesson.description}
+                  sx={{ minWidth: 0, overflowWrap: "anywhere" }}
+                  slotProps={{ secondary: { noWrap: true } }}
                 />
-              )}
-            </ListItemButton>
-          </Box>
-        ))}
+                {progress && <StudyStatus compact percent={percent} />}
+              </ListItemButton>
+            </Box>
+          );
+        })}
       </List>
     </Paper>
   );
