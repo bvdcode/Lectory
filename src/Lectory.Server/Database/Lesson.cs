@@ -27,7 +27,6 @@ namespace Lectory.Server.Database
         [MaxLength(120)]
         public string Title { get; set; } = null!;
 
-        [MaxLength(2000)]
         public string? Description { get; set; }
 
         [MaxLength(1024)]

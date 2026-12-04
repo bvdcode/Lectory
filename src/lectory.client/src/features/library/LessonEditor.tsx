@@ -245,7 +245,6 @@ export default function LessonEditor({
           minRows={2}
           disabled={busy}
           onChange={(event) => setDescription(event.target.value)}
-          slotProps={{ htmlInput: { maxLength: 2000 } }}
         />
         {lesson && (
           <LessonAttachmentEditor

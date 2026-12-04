@@ -59,6 +59,10 @@ namespace Lectory.Tests
                 Assert.That(lesson.StatusCode, Is.EqualTo(HttpStatusCode.OK));
                 Guid lessonId = (await lesson.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
                 string lessonUrl = $"/api/library/lessons/{lessonId}";
+                string description = "## Camera settings\n\n" + new string('x', 4200);
+                using HttpResponseMessage edit = await SendAsync(admin, auth, HttpMethod.Put, lessonUrl,
+                    new { categoryId, title = "First lesson", videoPath = "lessons/first.mp4", description });
+                Assert.That(edit.StatusCode, Is.EqualTo(HttpStatusCode.OK));
 
                 using HttpClient member = factory.CreateBrowser();
                 using HttpResponseMessage anonymous = await member.GetAsync(lessonUrl + "/video");
@@ -69,6 +73,7 @@ namespace Lectory.Tests
                 Assert.That(shelf.Lessons.Single().Id, Is.EqualTo(lessonId));
                 LessonDto? visible = await member.GetFromJsonAsync<LessonDto>(lessonUrl);
                 Assert.That(visible!.VideoPath, Is.Null);
+                Assert.That(visible.Description, Is.EqualTo(description));
 
                 using HttpRequestMessage request = new(HttpMethod.Get, lessonUrl + "/video");
                 request.Headers.Range = new RangeHeaderValue(1, 3);

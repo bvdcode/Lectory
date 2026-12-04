@@ -5,6 +5,6 @@ using System.ComponentModel.DataAnnotations;
 
 namespace Lectory.Server.Models.Requests
 {
-    public record UploadLessonDetails([Required, StringLength(120)] string Title, [StringLength(2000)] string? Description,
+    public record UploadLessonDetails([Required, StringLength(120)] string Title, string? Description,
         Guid? LessonId = null, [StringLength(1024)] string? PreviousPath = null);
 }

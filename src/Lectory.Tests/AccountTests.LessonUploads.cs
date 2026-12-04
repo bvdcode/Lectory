@@ -39,7 +39,8 @@ namespace Lectory.Tests
                 Assert.That(saved.GetProperty("offset").GetInt64(), Is.EqualTo(3));
                 using HttpResponseMessage duplicate = await UploadBytesAsync(admin, session, url, 0, video[..3]);
                 Assert.That(duplicate.StatusCode, Is.EqualTo(HttpStatusCode.Conflict));
-                object details = new { title = "  Ink  " };
+                string description = "## Ink notes\n\n" + new string('x', 3300);
+                object details = new { title = "  Ink  ", description };
                 using HttpResponseMessage early = await SendAsync(admin, session, HttpMethod.Post, url, details);
                 Assert.That(early.StatusCode, Is.EqualTo(HttpStatusCode.Conflict));
                 CourseShelfDto? partial = await member.GetFromJsonAsync<CourseShelfDto>(courseUrl);
@@ -76,6 +77,7 @@ namespace Lectory.Tests
                 Assert.That(replay.StatusCode, Is.EqualTo(HttpStatusCode.OK));
                 CourseShelfDto? shelf = await member.GetFromJsonAsync<CourseShelfDto>(courseUrl);
                 Assert.That(shelf!.Lessons.Single().Title, Is.EqualTo("Ink"));
+                Assert.That(shelf.Lessons.Single().Description, Is.EqualTo(description));
                 using HttpRequestMessage request = new(HttpMethod.Get, $"/api/library/lessons/{id}/video");
                 request.Headers.Range = new RangeHeaderValue(2, 4);
                 using HttpResponseMessage range = await member.SendAsync(request);
