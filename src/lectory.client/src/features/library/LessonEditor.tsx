@@ -13,6 +13,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { apiErrorMessage } from "../../shared/apiErrorMessage";
 import { libraryQueryKey, saveItem, type Lesson } from "./libraryApi";
+import LessonAttachmentEditor from "./LessonAttachmentEditor";
 import LessonVideoActions from "./LessonVideoActions";
 import { uploadLesson, validVideo, videoAccept } from "./uploadLesson";
 
@@ -246,6 +247,13 @@ export default function LessonEditor({
           onChange={(event) => setDescription(event.target.value)}
           slotProps={{ htmlInput: { maxLength: 2000 } }}
         />
+        {lesson && (
+          <LessonAttachmentEditor
+            user={userId}
+            lesson={lesson.id}
+            token={token}
+          />
+        )}
         {error && <Alert severity="error">{error}</Alert>}
         {offset !== null && file && (
           <Stack direction="row" spacing={2} sx={{ alignItems: "center" }}>

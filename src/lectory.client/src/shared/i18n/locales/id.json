@@ -134,6 +134,9 @@
     "signInBody": "Akun Lectory Anda diakses pada {{date}}."
   },
   "library": {
+    "attachments": "Lampiran",
+    "addAttachments": "Tambahkan file",
+    "deleteAttachment": "Hapus lampiran",
     "heading": "Kursus",
     "searchLibrary": "Cari di pustaka",
     "addCourse": "Tambah kursus",

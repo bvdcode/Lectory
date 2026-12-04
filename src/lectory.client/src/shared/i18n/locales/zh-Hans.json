@@ -134,6 +134,9 @@
     "signInBody": "你的 Lectory 账户于 {{date}} 登录。"
   },
   "library": {
+    "attachments": "附件",
+    "addAttachments": "添加文件",
+    "deleteAttachment": "删除附件",
     "heading": "课程",
     "searchLibrary": "搜索资料库",
     "addCourse": "添加课程",

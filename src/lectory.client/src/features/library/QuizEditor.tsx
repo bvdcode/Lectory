@@ -11,7 +11,7 @@ import {
   TextField,
 } from "@mui/material";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { apiErrorMessage } from "../../shared/apiErrorMessage";
 import { fetchApi } from "../../shared/apiRequest";
@@ -28,6 +28,7 @@ import { coverTypes, maximumCoverBytes } from "./courseCoverEdit";
 import type { Lesson } from "./libraryApi";
 type Props = {
   course: string;
+  attachments?: ReactNode;
   token: string;
   lesson?: Lesson;
   close: () => void;
@@ -73,6 +74,7 @@ export default function QuizEditor(props: Props) {
 }
 function Form({
   course,
+  attachments,
   token,
   lesson,
   close,
@@ -228,6 +230,7 @@ function Form({
             slotProps={{ htmlInput: { maxLength: 120 } }}
             onChange={(e) => setDoc({ ...doc, title: e.target.value })}
           />
+          {attachments}
           {doc.questions.map((q, i) => (
             <QuestionFields
               key={i}

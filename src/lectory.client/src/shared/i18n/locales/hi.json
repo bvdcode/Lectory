@@ -134,6 +134,9 @@
     "signInBody": "आपके Lectory खाते में {{date}} को साइन इन हुआ।"
   },
   "library": {
+    "attachments": "अटैचमेंट",
+    "addAttachments": "फ़ाइलें जोड़ें",
+    "deleteAttachment": "अटैचमेंट हटाएँ",
     "heading": "पाठ्यक्रम",
     "searchLibrary": "लाइब्रेरी में खोजें",
     "addCourse": "पाठ्यक्रम जोड़ें",

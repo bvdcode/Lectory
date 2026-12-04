@@ -134,6 +134,9 @@
     "signInBody": "Вход в ваш аккаунт Lectory выполнен {{date}}."
   },
   "library": {
+    "attachments": "Вложения",
+    "addAttachments": "Добавить файлы",
+    "deleteAttachment": "Удалить вложение",
     "heading": "Курсы",
     "searchLibrary": "Поиск по библиотеке",
     "addCourse": "Добавить курс",

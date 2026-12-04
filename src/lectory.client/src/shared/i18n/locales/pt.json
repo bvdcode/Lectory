@@ -134,6 +134,9 @@
     "signInBody": "Sua conta do Lectory foi acessada em {{date}}."
   },
   "library": {
+    "attachments": "Anexos",
+    "addAttachments": "Adicionar arquivos",
+    "deleteAttachment": "Excluir anexo",
     "heading": "Cursos",
     "searchLibrary": "Pesquisar na biblioteca",
     "addCourse": "Adicionar curso",

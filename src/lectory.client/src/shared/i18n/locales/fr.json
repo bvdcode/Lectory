@@ -134,6 +134,9 @@
     "signInBody": "Connexion à votre compte Lectory le {{date}}."
   },
   "library": {
+    "attachments": "Pièces jointes",
+    "addAttachments": "Ajouter des fichiers",
+    "deleteAttachment": "Supprimer la pièce jointe",
     "heading": "Cours",
     "searchLibrary": "Rechercher dans la bibliothèque",
     "addCourse": "Ajouter un cours",

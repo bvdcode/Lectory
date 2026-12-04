@@ -134,6 +134,9 @@
     "signInBody": "আপনার Lectory অ্যাকাউন্টে {{date}} তারিখে সাইন ইন করা হয়েছে।"
   },
   "library": {
+    "attachments": "সংযুক্তি",
+    "addAttachments": "ফাইল যোগ করুন",
+    "deleteAttachment": "সংযুক্তি মুছুন",
     "heading": "কোর্স",
     "searchLibrary": "লাইব্রেরিতে খুঁজুন",
     "addCourse": "কোর্স যোগ করুন",

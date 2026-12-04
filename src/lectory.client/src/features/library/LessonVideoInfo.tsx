@@ -8,13 +8,12 @@ import {
   Typography,
 } from "@mui/material";
 import { useTheme } from "@mui/material/styles";
-import { useQuery } from "@tanstack/react-query";
 import { MediaChromeButton } from "media-chrome/react";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { apiErrorMessage } from "../../shared/apiErrorMessage";
 import { formatVideoTime } from "./formatVideoTime";
-import { libraryQueryKey, readVideoInfo, type Lesson } from "./libraryApi";
+import type { VideoInfo } from "./libraryApi";
 
 function formatBytes(bytes: number, language: string) {
   if (bytes >= 1_000_000) {
@@ -36,29 +35,19 @@ function formatCodec(codec: string) {
 }
 
 export default function LessonVideoInfo({
-  lesson,
-  user,
+  info,
+  loading,
+  error,
 }: {
-  lesson: Lesson;
-  user: string;
+  info?: VideoInfo;
+  loading: boolean;
+  error: Error | null;
 }) {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
   const popoverId = useId();
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
-  const query = useQuery({
-    queryKey: libraryQueryKey(
-      user,
-      "video-info",
-      lesson.id,
-      lesson.updatedAtVersion ?? "",
-    ),
-    queryFn: ({ signal }) => readVideoInfo(lesson.id, signal),
-    staleTime: 300000,
-    retry: false,
-  });
   const label = t("study.videoDetails.title");
-  const info = query.data;
   const horizontal = theme.direction === "rtl" ? "left" : "right";
   const decimal = new Intl.NumberFormat(i18n.language, {
     maximumFractionDigits: 2,
@@ -144,52 +133,43 @@ export default function LessonVideoInfo({
         }}
       >
         <Stack spacing={1.5}>
-          {query.isPending && (
+          {loading && (
             <CircularProgress size={24} aria-label={t("common.loading")} />
           )}
-          {query.error && (
-            <Alert severity="error">{apiErrorMessage(query.error, t)}</Alert>
-          )}
+          {error && <Alert severity="error">{apiErrorMessage(error, t)}</Alert>}
           {info && (
-            <>
-              <Box component="dl" sx={{ m: 0 }}>
-                {rows.map(([name, value]) =>
-                  value ? (
-                    <Stack
-                      key={name}
-                      direction="row"
-                      spacing={1.5}
-                      sx={{ justifyContent: "space-between", py: 0.5 }}
+            <Box component="dl" sx={{ m: 0 }}>
+              {rows.map(([name, value]) =>
+                value ? (
+                  <Stack
+                    key={name}
+                    direction="row"
+                    spacing={1.5}
+                    sx={{ justifyContent: "space-between", py: 0.5 }}
+                  >
+                    <Typography
+                      component="dt"
+                      variant="body2"
+                      color="text.secondary"
                     >
-                      <Typography
-                        component="dt"
-                        variant="body2"
-                        color="text.secondary"
-                      >
-                        {name}
-                      </Typography>
-                      <Typography
-                        component="dd"
-                        variant="body2"
-                        sx={{
-                          m: 0,
-                          minWidth: 0,
-                          textAlign: "end",
-                          overflowWrap: "anywhere",
-                        }}
-                      >
-                        <bdi>{value}</bdi>
-                      </Typography>
-                    </Stack>
-                  ) : null,
-                )}
-              </Box>
-              {!info.matchesRecommendedFormat && (
-                <Alert severity="warning">
-                  {t("study.videoDetails.compatibility")}
-                </Alert>
+                      {name}
+                    </Typography>
+                    <Typography
+                      component="dd"
+                      variant="body2"
+                      sx={{
+                        m: 0,
+                        minWidth: 0,
+                        textAlign: "end",
+                        overflowWrap: "anywhere",
+                      }}
+                    >
+                      <bdi>{value}</bdi>
+                    </Typography>
+                  </Stack>
+                ) : null,
               )}
-            </>
+            </Box>
           )}
         </Stack>
       </Popover>

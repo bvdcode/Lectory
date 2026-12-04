@@ -134,6 +134,9 @@
     "signInBody": "تم تسجيل الدخول إلى حسابك في Lectory بتاريخ {{date}}."
   },
   "library": {
+    "attachments": "المرفقات",
+    "addAttachments": "إضافة ملفات",
+    "deleteAttachment": "حذف المرفق",
     "heading": "الدورات",
     "searchLibrary": "البحث في المكتبة",
     "addCourse": "إضافة دورة",

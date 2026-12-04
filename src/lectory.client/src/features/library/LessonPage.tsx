@@ -1,7 +1,7 @@
 import QuizEditor from "./QuizEditor";
 import QuizRunner from "./QuizRunner";
 import { quizPath } from "./quizApi";
-import { Box, Skeleton } from "@mui/material";
+import { Box, Skeleton, Stack } from "@mui/material";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { lazy, Suspense, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -22,6 +22,9 @@ import { coursePath } from "./libraryRoutes";
 import { playbackKey, readPlayback, useStudyProgress } from "./studyApi";
 import LessonNotes from "./LessonNotes";
 import LessonHeading from "./LessonHeading";
+import LessonAttachmentEditor from "./LessonAttachmentEditor";
+import LessonAttachments from "./LessonAttachments";
+import { useLessonAttachments } from "./attachmentApi";
 
 const LessonPlayer = lazy(() => import("./LessonPlayer"));
 
@@ -42,6 +45,7 @@ function LessonViewer({ id, user, session }: AccountPage & { id: string }) {
     retry: false,
   });
   const lesson = entry.data;
+  const files = useLessonAttachments(user.id, id, Boolean(lesson));
   const snapshot = useQuery({
     queryKey: playbackKey(user.id, lesson?.id ?? id),
     queryFn: ({ signal }) => readPlayback(id, signal),
@@ -70,6 +74,17 @@ function LessonViewer({ id, user, session }: AccountPage & { id: string }) {
     );
   }
   const state = snapshot.data;
+  const attachments = (
+    <LessonAttachments
+      lesson={id}
+      files={files.data}
+      error={files.error}
+      retry={() => void files.refetch()}
+    />
+  );
+  const hasDetails = Boolean(
+    lesson.description || files.data?.length || files.error,
+  );
   const next = shelf.data
     ? nextCourseLesson(id, shelf.data.lessons, shelf.data.blocks)
     : undefined;
@@ -85,6 +100,13 @@ function LessonViewer({ id, user, session }: AccountPage & { id: string }) {
         editing ? (
           <QuizEditor
             lesson={lesson}
+            attachments={
+              <LessonAttachmentEditor
+                user={user.id}
+                lesson={id}
+                token={session.requestToken}
+              />
+            }
             course={lesson.categoryId}
             token={session.requestToken}
             close={() => setEditing(false)}
@@ -97,14 +119,17 @@ function LessonViewer({ id, user, session }: AccountPage & { id: string }) {
             onDelete={() => setDeleting(true)}
           />
         ) : (
-          <QuizRunner
-            key={lesson.quizVersion}
-            base={quizPath(id, lesson.quizVersion)}
-            user={user.id}
-            id={id}
-            course={lesson.categoryId}
-            token={session.requestToken}
-          />
+          <>
+            <QuizRunner
+              key={lesson.quizVersion}
+              base={quizPath(id, lesson.quizVersion)}
+              user={user.id}
+              id={id}
+              course={lesson.categoryId}
+              token={session.requestToken}
+            />
+            {attachments}
+          </>
         )
       ) : editing ? (
         <LessonEditor
@@ -134,7 +159,7 @@ function LessonViewer({ id, user, session }: AccountPage & { id: string }) {
               gap: { xs: 2, md: 3 },
               [`@media (min-width: ${theme.breakpoints.values.lg}px) and (min-height: 56rem)`]:
                 {
-                  gridTemplateAreas: lesson.description
+                  gridTemplateAreas: hasDetails
                     ? '"player player" "description notes"'
                     : '"player player" "notes notes"',
                   "& > [data-lesson-player], & > [data-standalone-notes]": {
@@ -163,6 +188,7 @@ function LessonViewer({ id, user, session }: AccountPage & { id: string }) {
                   key={state.videoKey}
                   lesson={lesson}
                   user={user.id}
+                  isAdmin={user.isAdmin}
                   token={session.requestToken}
                   initial={state}
                   videoRef={videoRef}
@@ -170,7 +196,7 @@ function LessonViewer({ id, user, session }: AccountPage & { id: string }) {
               </Suspense>
             </Box>
             <Box
-              data-standalone-notes={!lesson.description ? "" : undefined}
+              data-standalone-notes={hasDetails ? undefined : ""}
               sx={{ gridArea: "notes", minWidth: 0 }}
             >
               <LessonNotes
@@ -180,10 +206,16 @@ function LessonViewer({ id, user, session }: AccountPage & { id: string }) {
                 videoRef={videoRef}
               />
             </Box>
-            {lesson.description && (
-              <Box sx={{ gridArea: "description", minWidth: 0 }}>
-                <LibraryDescription text={lesson.description} />
-              </Box>
+            {hasDetails && (
+              <Stack
+                spacing={1.5}
+                sx={{ gridArea: "description", minWidth: 0 }}
+              >
+                {attachments}
+                {lesson.description && (
+                  <LibraryDescription text={lesson.description} />
+                )}
+              </Stack>
             )}
           </Box>
         )

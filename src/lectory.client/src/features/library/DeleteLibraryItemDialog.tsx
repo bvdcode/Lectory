@@ -12,35 +12,57 @@ import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import { ApiError } from "../../shared/apiRequest";
 import { apiErrorMessage } from "../../shared/apiErrorMessage";
+import { attachmentKey, deleteAttachment } from "./attachmentApi";
 import { deleteItem, libraryQueryKey } from "./libraryApi";
+
+type Collection =
+  | { collection: "categories" | "lessons" }
+  | { collection: "attachments"; lessonId: string };
+
+function titleKey(collection: Collection["collection"]) {
+  switch (collection) {
+    case "categories":
+      return "library.deleteCourse";
+    case "lessons":
+      return "library.deleteLesson";
+    case "attachments":
+      return "library.deleteAttachment";
+  }
+}
 
 export default function DeleteLibraryItemDialog({
   item,
-  collection,
   userId,
   requestToken,
   onClose,
   onDeleted,
+  ...target
 }: {
   item: { id: string; title: string };
-  collection: "categories" | "lessons";
   userId: string;
   requestToken: string;
   onClose: () => void;
   onDeleted: () => void;
-}) {
+} & Collection) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const titleId = useId();
   const deletion = useMutation({
-    mutationFn: () => deleteItem(collection, item.id, requestToken),
+    mutationFn: () =>
+      target.collection === "attachments"
+        ? deleteAttachment(target.lessonId, item.id, requestToken)
+        : deleteItem(target.collection, item.id, requestToken),
     onSuccess: () => {
       onDeleted();
-      void queryClient.invalidateQueries({ queryKey: libraryQueryKey(userId) });
+      const queryKey =
+        target.collection === "attachments"
+          ? attachmentKey(userId, target.lessonId)
+          : libraryQueryKey(userId);
+      void queryClient.invalidateQueries({ queryKey });
     },
   });
   const conflict =
-    collection === "categories" &&
+    target.collection === "categories" &&
     deletion.error instanceof ApiError &&
     deletion.error.status === 409;
   return (
@@ -49,13 +71,7 @@ export default function DeleteLibraryItemDialog({
       onClose={deletion.isPending ? undefined : onClose}
       aria-labelledby={titleId}
     >
-      <DialogTitle id={titleId}>
-        {t(
-          collection === "categories"
-            ? "library.deleteCourse"
-            : "library.deleteLesson",
-        )}
-      </DialogTitle>
+      <DialogTitle id={titleId}>{t(titleKey(target.collection))}</DialogTitle>
       <DialogContent dividers>
         <Typography sx={{ overflowWrap: "anywhere" }}>{item.title}</Typography>
         {deletion.isError && (

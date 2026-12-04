@@ -1,9 +1,15 @@
-import { Alert, Box, Button } from "@mui/material";
-import { useQueryClient } from "@tanstack/react-query";
+import { Alert, Box, Button, Stack } from "@mui/material";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import { apiErrorMessage } from "../../shared/apiErrorMessage";
-import { previewUrl, videoUrl, type Lesson } from "./libraryApi";
+import {
+  libraryQueryKey,
+  previewUrl,
+  readVideoInfo,
+  videoUrl,
+  type Lesson,
+} from "./libraryApi";
 import { PlaybackRecorder } from "./PlaybackRecorder";
 import LessonVideoChrome from "./LessonVideoChrome";
 import LessonVideoInfo from "./LessonVideoInfo";
@@ -12,18 +18,31 @@ import type { Playback } from "./studyApi";
 export default function LessonPlayer({
   lesson,
   user,
+  isAdmin,
   token,
   initial,
   videoRef,
 }: {
   lesson: Lesson;
   user: string;
+  isAdmin: boolean;
   token: string;
   initial: Playback;
   videoRef: RefObject<HTMLVideoElement | null>;
 }) {
   const { t } = useTranslation();
   const client = useQueryClient();
+  const videoInfo = useQuery({
+    queryKey: libraryQueryKey(
+      user,
+      "video-info",
+      lesson.id,
+      lesson.updatedAtVersion ?? "",
+    ),
+    queryFn: ({ signal }) => readVideoInfo(lesson.id, signal),
+    staleTime: 300000,
+    retry: false,
+  });
   const [mediaError, setMediaError] = useState(false);
   const [saveError, setSaveError] = useState<Error | null>(null);
   const initialState = useRef(initial);
@@ -81,12 +100,18 @@ export default function LessonPlayer({
     };
   }, [client, user, token, lesson.id, lesson.categoryId, videoRef]);
   return (
-    <>
+    <Stack spacing={1}>
       <Box
         sx={{ containerType: "inline-size", containerName: "lesson-player" }}
       >
         <LessonVideoChrome
-          info={<LessonVideoInfo lesson={lesson} user={user} />}
+          info={
+            <LessonVideoInfo
+              info={videoInfo.data}
+              loading={videoInfo.isPending}
+              error={videoInfo.error}
+            />
+          }
         >
           <video
             ref={videoRef}
@@ -100,6 +125,11 @@ export default function LessonPlayer({
           />
         </LessonVideoChrome>
       </Box>
+      {isAdmin && videoInfo.data?.matchesRecommendedFormat === false && (
+        <Alert severity="warning">
+          {t("study.videoDetails.compatibility")}
+        </Alert>
+      )}
       {mediaError && (
         <Alert
           severity="error"
@@ -129,6 +159,6 @@ export default function LessonPlayer({
           {t("study.progress")} · {apiErrorMessage(saveError, t)}
         </Alert>
       )}
-    </>
+    </Stack>
   );
 }

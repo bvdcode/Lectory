@@ -134,6 +134,9 @@
     "signInBody": "آپ کے Lectory اکاؤنٹ میں {{date}} کو سائن ان ہوا۔"
   },
   "library": {
+    "attachments": "منسلک فائلیں",
+    "addAttachments": "فائلیں شامل کریں",
+    "deleteAttachment": "منسلک فائل حذف کریں",
     "heading": "کورسز",
     "searchLibrary": "لائبریری میں تلاش کریں",
     "addCourse": "کورس شامل کریں",
