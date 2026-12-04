@@ -134,6 +134,8 @@
     "signInBody": "আপনার Lectory অ্যাকাউন্টে {{date}} তারিখে সাইন ইন করা হয়েছে।"
   },
   "library": {
+    "lessonTotal_one": "{{count}}টি পাঠ",
+    "lessonTotal_other": "{{count}}টি পাঠ",
     "courseContents": "সূচিপত্র",
     "unassignedLessons": "বিভাগের বাইরের পাঠ",
     "attachments": "সংযুক্তি",

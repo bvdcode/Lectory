@@ -134,6 +134,8 @@
     "signInBody": "آپ کے Lectory اکاؤنٹ میں {{date}} کو سائن ان ہوا۔"
   },
   "library": {
+    "lessonTotal_one": "{{count}} سبق",
+    "lessonTotal_other": "{{count}} اسباق",
     "courseContents": "کورس کی فہرست",
     "unassignedLessons": "حصوں سے باہر کے اسباق",
     "attachments": "منسلک فائلیں",

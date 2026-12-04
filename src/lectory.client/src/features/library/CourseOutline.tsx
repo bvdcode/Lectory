@@ -5,7 +5,6 @@ import {
   Button,
   Menu,
   MenuItem,
-  Tooltip,
   Typography,
   useMediaQuery,
 } from "@mui/material";
@@ -93,36 +92,34 @@ export default function CourseOutline({
         maxWidth: "min(100%, 22rem)",
       }}
     >
-      <Tooltip title={current?.title ?? label} describeChild>
-        <Button
-          id={buttonId}
-          ref={trigger}
-          variant="outlined"
-          size="small"
-          startIcon={current && <ListAltOutlined />}
-          endIcon={current && <ExpandMoreRounded />}
-          aria-label={label}
-          aria-description={current?.title}
-          aria-haspopup="menu"
-          aria-expanded={Boolean(anchor)}
-          aria-controls={anchor ? menuId : undefined}
-          onClick={(event) => setAnchor(event.currentTarget)}
-          sx={{
-            maxWidth: "100%",
-            minWidth: current ? undefined : 36,
-            px: current ? undefined : 0.75,
-            bgcolor: "background.paper",
-          }}
-        >
-          {current ? (
-            <Typography variant="inherit" component="span" noWrap dir="auto">
-              {current.title}
-            </Typography>
-          ) : (
-            <ListAltOutlined fontSize="small" />
-          )}
-        </Button>
-      </Tooltip>
+      <Button
+        id={buttonId}
+        ref={trigger}
+        variant="outlined"
+        size="small"
+        startIcon={current && <ListAltOutlined />}
+        endIcon={current && <ExpandMoreRounded />}
+        aria-label={label}
+        aria-description={current?.title}
+        aria-haspopup="menu"
+        aria-expanded={Boolean(anchor)}
+        aria-controls={anchor ? menuId : undefined}
+        onClick={(event) => setAnchor(event.currentTarget)}
+        sx={{
+          maxWidth: "100%",
+          minWidth: current ? undefined : 36,
+          px: current ? undefined : 0.75,
+          bgcolor: "background.paper",
+        }}
+      >
+        {current ? (
+          <Typography variant="inherit" component="span" noWrap dir="auto">
+            {current.title}
+          </Typography>
+        ) : (
+          <ListAltOutlined fontSize="small" />
+        )}
+      </Button>
       <Menu
         anchorEl={anchor}
         open={Boolean(anchor)}

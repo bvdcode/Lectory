@@ -7,7 +7,7 @@ import QuizEditor from "./QuizEditor";
 import LessonRows from "./LessonRows";
 import type { LessonProgress } from "./studyApi";
 import AddOutlined from "@mui/icons-material/AddOutlined";
-import { Alert, Paper, Stack, Typography } from "@mui/material";
+import { Alert, Box, Paper, Stack, Typography } from "@mui/material";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
@@ -163,27 +163,37 @@ export default function CourseLessons({
           {rows.length > 0 && <LessonRows lessons={rows} progress={progress} />}
         </Stack>
       ))}
-      <Stack
-        direction="row"
-        sx={{ alignItems: "center", justifyContent: "space-between", gap: 1 }}
+      <Box
+        sx={{
+          display: "grid",
+          gridTemplateColumns: "minmax(0, 1fr) auto minmax(0, 1fr)",
+          alignItems: "center",
+          gap: 1,
+        }}
       >
-        <Typography variant="caption" color="text.secondary">
-          {lessons.length > 0 &&
-            t("library.lessonCount", { count: lessons.length })}
-        </Typography>
+        {lessons.length > 0 && (
+          <Typography
+            variant="caption"
+            color="text.secondary"
+            sx={{ gridColumn: 2, textAlign: "center" }}
+          >
+            {t("library.lessonCount", { count: lessons.length })}
+          </Typography>
+        )}
         {user.isAdmin && !file && (
           <Tooltip title={t("library.addLesson")}>
             <IconButton
               aria-label={t("library.addLesson")}
               aria-haspopup="menu"
               aria-expanded={!!anchor}
+              sx={{ gridColumn: 3, justifySelf: "end" }}
               onClick={(e) => setAnchor(e.currentTarget)}
             >
               <AddOutlined />
             </IconButton>
           </Tooltip>
         )}
-      </Stack>
+      </Box>
       <Menu anchorEl={anchor} open={!!anchor} onClose={() => setAnchor(null)}>
         <MenuItem
           onClick={() => {

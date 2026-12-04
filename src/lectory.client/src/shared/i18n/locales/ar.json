@@ -134,6 +134,12 @@
     "signInBody": "تم تسجيل الدخول إلى حسابك في Lectory بتاريخ {{date}}."
   },
   "library": {
+    "lessonTotal_one": "{{count}} درس",
+    "lessonTotal_two": "{{count}} درس",
+    "lessonTotal_few": "{{count}} دروس",
+    "lessonTotal_many": "{{count}} درسًا",
+    "lessonTotal_zero": "{{count}} درس",
+    "lessonTotal_other": "{{count}} درس",
     "courseContents": "المحتويات",
     "unassignedLessons": "دروس خارج الأقسام",
     "attachments": "المرفقات",

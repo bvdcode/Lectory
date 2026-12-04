@@ -134,6 +134,8 @@
     "signInBody": "你的 Lectory 账户于 {{date}} 登录。"
   },
   "library": {
+    "lessonTotal_one": "{{count}} 节课",
+    "lessonTotal_other": "{{count}} 节课",
     "courseContents": "课程目录",
     "unassignedLessons": "未分组的课时",
     "attachments": "附件",

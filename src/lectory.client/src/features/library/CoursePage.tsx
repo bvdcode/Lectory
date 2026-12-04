@@ -127,6 +127,7 @@ function CourseShelf({ id, user, session }: AccountPage & { id: string }) {
                 <CourseMetadata
                   author={category.authorName}
                   percent={progress.data ? percent : undefined}
+                  lessonCount={lessons.length}
                 />
               </Stack>
             </Stack>

@@ -134,6 +134,9 @@
     "signInBody": "Connexion à votre compte Lectory le {{date}}."
   },
   "library": {
+    "lessonTotal_one": "{{count}} leçon",
+    "lessonTotal_many": "{{count}} leçons",
+    "lessonTotal_other": "{{count}} leçons",
     "courseContents": "Sommaire du cours",
     "unassignedLessons": "Leçons hors section",
     "attachments": "Pièces jointes",
