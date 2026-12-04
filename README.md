@@ -69,5 +69,3 @@ dotnet ef migrations add MigrationName --project src/Lectory.Server \
 
 dotnet publish src/Lectory.Server -c Release
 ```
-
-Lectory uses the application foundation from [Tusklet](https://github.com/bvdcode/Tusklet). Both projects use the [MIT License](LICENSE).
