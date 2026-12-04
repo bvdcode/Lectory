@@ -1,7 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { libraryQueryKey, type Block } from "./libraryApi";
 import { IconButton, Tooltip, Menu, MenuItem } from "@mui/material";
-import EditOutlined from "@mui/icons-material/EditOutlined";
 import CourseBlockEditor from "./CourseBlockEditor";
 import { groupCourseLessons } from "./courseLessonOrder";
 import QuizEditor from "./QuizEditor";
@@ -15,6 +14,7 @@ import { useNavigate } from "react-router-dom";
 import type { AccountPage } from "../accounts/AccountPageLayout";
 import LessonEditor from "./LessonEditor";
 import { LibrarySearch } from "./LibraryTiles";
+import LibraryTitle from "./LibraryTitle";
 import { matchesSearch, type Lesson } from "./libraryApi";
 import { lessonPath } from "./libraryRoutes";
 import { validVideo, videoAccept } from "./uploadLesson";
@@ -148,26 +148,19 @@ export default function CourseLessons({
         }
         return (
           <Stack spacing={1} key={block.id}>
-            <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
-              <Typography
-                component="h2"
-                variant="subtitle1"
-                sx={{ overflowWrap: "anywhere" }}
-              >
-                {block.title}
-              </Typography>
-              {user.isAdmin && (
-                <Tooltip title={t("quiz.editBlock")}>
-                  <IconButton
-                    size="small"
-                    aria-label={t("quiz.editBlock")}
-                    onClick={() => setEditBlock(block)}
-                  >
-                    <EditOutlined fontSize="small" />
-                  </IconButton>
-                </Tooltip>
-              )}
-            </Stack>
+            <LibraryTitle
+              component="h2"
+              variant="subtitle1"
+              title={block.title}
+              edit={
+                user.isAdmin
+                  ? {
+                      label: t("quiz.editBlock"),
+                      onClick: () => setEditBlock(block),
+                    }
+                  : undefined
+              }
+            />
             {rows.length > 0 && (
               <LessonRows lessons={rows} progress={progress} />
             )}

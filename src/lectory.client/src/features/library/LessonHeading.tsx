@@ -81,7 +81,12 @@ export default function LessonHeading({
             pointerEvents: "auto",
           })}
         >
-          <LibraryTitle title={lesson.title} variant="subtitle1" edit={edit} />
+          <LibraryTitle
+            title={lesson.title}
+            variant="subtitle1"
+            edit={edit}
+            centered
+          />
           <Stack
             direction="row"
             spacing={0.5}

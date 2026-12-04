@@ -1,6 +1,6 @@
 import StudyStatus from "./StudyStatus";
 import AutoStoriesOutlined from "@mui/icons-material/AutoStoriesOutlined";
-import SchoolOutlined from "@mui/icons-material/SchoolOutlined";
+import CourseMetadata from "./CourseMetadata";
 import SearchOutlined from "@mui/icons-material/SearchOutlined";
 import {
   Box,
@@ -163,27 +163,16 @@ export function LibraryTile({
             color: "text.secondary",
           }}
         >
-          {authorName && (
-            <Stack
-              direction="row"
-              spacing={0.75}
-              sx={{ alignItems: "center", minWidth: 0 }}
-            >
-              <SchoolOutlined fontSize="small" />
-              <Typography variant="body2" sx={{ overflowWrap: "anywhere" }}>
-                <bdi>{authorName}</bdi>
-              </Typography>
-            </Stack>
-          )}
-          <Stack
-            spacing={0.25}
-            sx={{ alignItems: "flex-end", marginInlineStart: "auto" }}
-          >
-            {percent !== undefined && percent < 100 && (
-              <StudyStatus percent={percent} />
-            )}
-            <Typography variant="caption">{detail}</Typography>
-          </Stack>
+          <CourseMetadata
+            author={authorName}
+            percent={
+              percent !== undefined && percent < 100 ? percent : undefined
+            }
+            variant="caption"
+          />
+          <Typography variant="caption" sx={{ marginInlineStart: "auto" }}>
+            {detail}
+          </Typography>
         </Stack>
       </CardActionArea>
     </Card>

@@ -6,12 +6,15 @@ export default function LibraryTitle({
   title,
   variant,
   edit,
+  component = "h1",
+  centered = false,
 }: {
   title: string;
   variant: "h3" | "h4" | "subtitle1";
   edit?: { label: string; onClick: () => void };
+  component?: "h1" | "h2";
+  centered?: boolean;
 }) {
-  const centered = variant === "subtitle1";
   return (
     <Box
       sx={{
@@ -24,7 +27,7 @@ export default function LibraryTitle({
       }}
     >
       <Typography
-        component="h1"
+        component={component}
         variant={variant}
         aria-label={edit ? title : undefined}
         sx={(theme) => ({

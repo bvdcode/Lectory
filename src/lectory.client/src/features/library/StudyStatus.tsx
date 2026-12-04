@@ -5,9 +5,11 @@ import { useTranslation } from "react-i18next";
 export default function StudyStatus({
   percent,
   compact = false,
+  textVariant = "caption",
 }: {
   percent: number;
   compact?: boolean;
+  textVariant?: "caption" | "inherit";
 }) {
   const { t, i18n } = useTranslation();
   const value = new Intl.NumberFormat(i18n.language, {
@@ -15,6 +17,7 @@ export default function StudyStatus({
   }).format(percent / 100);
   return (
     <Stack
+      component="span"
       direction="row"
       spacing={0.7}
       sx={{
@@ -40,9 +43,11 @@ export default function StudyStatus({
             ? t("study.completed", { percent: value })
             : undefined
         }
-        variant="caption"
+        variant={textVariant}
         noWrap={compact}
-        sx={{ fontWeight: percent === 100 ? 700 : 500 }}
+        sx={{
+          fontWeight: textVariant === "caption" && percent === 100 ? 700 : 500,
+        }}
       >
         {percent === 100
           ? compact

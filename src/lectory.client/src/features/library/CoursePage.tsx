@@ -1,7 +1,6 @@
-import StudyStatus from "./StudyStatus";
+import CourseMetadata from "./CourseMetadata";
 import { useStudyProgress, coursePercent } from "./studyApi";
-import SchoolOutlined from "@mui/icons-material/SchoolOutlined";
-import { Box, Divider, Stack, Typography } from "@mui/material";
+import { Box, Divider, Stack } from "@mui/material";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -78,35 +77,10 @@ function CourseShelf({ id, user, session }: AccountPage & { id: string }) {
                   : undefined
               }
             />
-            {(category.authorName || percent > 0) && (
-              <Stack
-                direction="row"
-                useFlexGap
-                spacing={1.5}
-                sx={{ alignItems: "center", flexWrap: "wrap" }}
-              >
-                {category.authorName && (
-                  <Stack
-                    direction="row"
-                    spacing={0.75}
-                    sx={{
-                      alignItems: "center",
-                      color: "text.secondary",
-                      minWidth: 0,
-                    }}
-                  >
-                    <SchoolOutlined fontSize="small" sx={{ flexShrink: 0 }} />
-                    <Typography
-                      variant="body2"
-                      sx={{ overflowWrap: "anywhere" }}
-                    >
-                      <bdi>{category.authorName}</bdi>
-                    </Typography>
-                  </Stack>
-                )}
-                {percent > 0 && <StudyStatus percent={percent} />}
-              </Stack>
-            )}
+            <CourseMetadata
+              author={category.authorName}
+              percent={progress.data ? percent : undefined}
+            />
           </Stack>
         </Stack>
         {category.description && (
