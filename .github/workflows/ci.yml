@@ -125,40 +125,24 @@ jobs:
     uses: bvdcode/github-workflows/.github/workflows/gitversion.yml@v1
 
   publish:
-    name: Publish to GitHub Container Registry
     needs: version
     permissions:
       contents: read
       packages: write
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7.0.1
-        with:
-          persist-credentials: false
-      - uses: docker/setup-qemu-action@v4.4.0
-      - uses: docker/setup-buildx-action@v4.4.1
-      - uses: docker/login-action@v4.7.0
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Build and publish
-        uses: docker/build-push-action@v7.4.0
-        with:
-          context: src
-          file: src/Lectory.Server/Dockerfile
-          push: true
-          platforms: linux/amd64,linux/arm64
-          tags: |
-            ghcr.io/bvdcode/lectory:${{ needs.version.outputs.version }}
-            ghcr.io/bvdcode/lectory:latest
-          build-args: BUILD_VERSION=${{ needs.version.outputs.version }}
-          labels: |
-            org.opencontainers.image.source=https://github.com/${{ github.repository }}
-            org.opencontainers.image.revision=${{ github.sha }}
-            org.opencontainers.image.version=${{ needs.version.outputs.version }}
-          cache-from: type=gha,scope=docker-${{ github.ref_name }}
-          cache-to: type=gha,mode=max,scope=docker-${{ github.ref_name }}
+    uses: bvdcode/github-workflows/.github/workflows/docker-publish.yml@v1
+    with:
+      version: ${{ needs.version.outputs.version }}
+      dockerhub-image: bvdcode/lectory
+      ghcr-image: ghcr.io/bvdcode/lectory
+      publish: true
+      context: src
+      file: src/Lectory.Server/Dockerfile
+      platforms: linux/amd64,linux/arm64
+      build-args: BUILD_VERSION=${{ needs.version.outputs.version }}
+    secrets:
+      DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+      DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+      GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   release:
     needs: [version, publish]
