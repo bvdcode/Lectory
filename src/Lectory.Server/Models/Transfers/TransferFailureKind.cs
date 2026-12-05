@@ -12,6 +12,7 @@ namespace Lectory.Server.Models.Transfers
         Connection,
         Timeout,
         SourceUnavailable,
+        SourceReserved,
         SourceChanged,
         SourceHttp,
         InvalidResponse,

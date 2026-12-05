@@ -153,6 +153,7 @@
         "connection": "无法连接到源服务器。",
         "timeout": "等待源服务器响应超时。",
         "sourceUnavailable": "源服务器未提供课程或文件。",
+        "sourceReserved": "此链接已被另一项未完成的导入占用。",
         "sourceChanged": "预览课程后，源文件已更改。",
         "sourceHttp": "源服务器返回 HTTP {{status}}。",
         "invalidResponse": "源服务器返回了异常的文件标头、大小或范围。",

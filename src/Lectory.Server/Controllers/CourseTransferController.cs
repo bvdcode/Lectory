@@ -87,6 +87,7 @@ namespace Lectory.Server.Controllers
         private ObjectResult SourceError(Exception exception) => StatusCode(exception switch
         {
             HttpRequestException { StatusCode: HttpStatusCode.NotFound or HttpStatusCode.Gone } => StatusCodes.Status410Gone,
+            HttpRequestException { StatusCode: HttpStatusCode.Locked } => StatusCodes.Status423Locked,
             InvalidDataException or JsonException or CultureNotFoundException
                 or HttpRequestException { StatusCode: HttpStatusCode.Conflict } => StatusCodes.Status422UnprocessableEntity,
             OperationCanceledException => StatusCodes.Status504GatewayTimeout,

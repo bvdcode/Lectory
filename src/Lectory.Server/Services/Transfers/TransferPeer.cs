@@ -151,6 +151,8 @@ namespace Lectory.Server.Services.Transfers
 
         public Task CompleteAsync(TransferSource source, CancellationToken ct) => PostAsync(source, "complete", ct);
 
+        public Task ReleaseAsync(TransferSource source, CancellationToken ct) => PostAsync(source, "release", ct);
+
         private async Task PostAsync(TransferSource source, string action, CancellationToken ct)
         {
             using HttpRequestMessage request = Request(source, action, HttpMethod.Post);

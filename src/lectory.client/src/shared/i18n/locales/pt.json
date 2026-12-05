@@ -153,6 +153,7 @@
         "connection": "Não foi possível conectar ao servidor de origem.",
         "timeout": "O servidor de origem demorou demais para responder.",
         "sourceUnavailable": "O servidor de origem não forneceu o curso ou o arquivo.",
+        "sourceReserved": "Este link está reservado para outra importação inacabada.",
         "sourceChanged": "O arquivo de origem mudou após a revisão do curso.",
         "sourceHttp": "O servidor de origem retornou HTTP {{status}}.",
         "invalidResponse": "O servidor de origem enviou cabeçalhos, tamanho ou intervalo inesperados.",

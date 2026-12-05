@@ -153,6 +153,7 @@
         "connection": "Impossible de joindre le serveur source.",
         "timeout": "Le serveur source a mis trop de temps à répondre.",
         "sourceUnavailable": "Le serveur source n’a pas fourni le cours ou le fichier.",
+        "sourceReserved": "Ce lien est réservé par une autre importation inachevée.",
         "sourceChanged": "Le fichier source a changé après la vérification du cours.",
         "sourceHttp": "Le serveur source a renvoyé HTTP {{status}}.",
         "invalidResponse": "Le serveur source a renvoyé des en-têtes, une taille ou une plage inattendus.",

@@ -81,6 +81,7 @@ namespace Lectory.Tests
                 TaskCompletionSource cancelling = new(TaskCreationOptions.RunContinuationsAsynchronously);
                 TaskCompletionSource releaseAttachment = new(TaskCreationOptions.RunContinuationsAsynchronously);
                 int completions = 0;
+                int releases = 0;
                 TaskCompletionSource receiving = new(TaskCreationOptions.RunContinuationsAsynchronously);
                 TaskCompletionSource continueVideo = new(TaskCreationOptions.RunContinuationsAsynchronously);
                 ConcurrentQueue<string> resumed = new();
@@ -89,6 +90,12 @@ namespace Lectory.Tests
                 await using WebApplication proxy = builder.Build();
                 proxy.Run(async context =>
                 {
+                    if (context.Request.Path.Value!.EndsWith("/release", StringComparison.Ordinal)
+                        && Interlocked.Increment(ref releases) == 1)
+                    {
+                        context.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
+                        return;
+                    }
                     if (Volatile.Read(ref refuseAttachment) == 3
                         && context.Request.Path.Value!.Contains("/files/Cover/", StringComparison.Ordinal))
                     {
@@ -150,7 +157,8 @@ namespace Lectory.Tests
                 Assert.That(cards.Single().Progress.Title, Is.EqualTo("Drawing"));
                 Assert.That(cards.Single().Progress.CurrentItem, Is.EqualTo("01. Video"));
                 using HttpResponseMessage competing = await SendAsync(importer, receiver, HttpMethod.Post, transfers + "/preview", remoteLink);
-                Assert.That(competing.IsSuccessStatusCode, Is.False);
+                Assert.That(competing.StatusCode, Is.EqualTo(HttpStatusCode.Locked));
+                Assert.That((await competing.Content.ReadFromJsonAsync<TransferFailure>())!.Kind, Is.EqualTo(TransferFailureKind.SourceReserved));
                 continueVideo.SetResult();
                 TransferProgress status = await WaitForCourseTransferAsync(importer, $"{transfers}/imports/{import}");
                 Assert.That(status.Phase, Is.EqualTo(TransferPhase.Complete));
@@ -260,6 +268,8 @@ namespace Lectory.Tests
                 Assert.That(Directory.Exists(Path.Join(root.FullName, "target", "courses", unfinished.ToString("N"))), Is.False);
                 Assert.That((await importer.GetFromJsonAsync<CourseDto[]>(library))!.Select(course => course.Id), Is.EquivalentTo(new[] { import, failed }));
                 Volatile.Write(ref refuseAttachment, 0);
+                string removedFolder = Path.Join(root.FullName, "target", ".course-imports", unfinished.ToString("N"));
+                await VerifyImportLinkReleasedAsync(importer, receiver, cancelRemote, cancelTicket, removedFolder);
 
                 using HttpResponseMessage coverShare = await SendAsync(admin, session, HttpMethod.Post, sharePath);
                 Uri coverShareLink = new((await coverShare.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("url").GetString()!);
@@ -282,11 +292,14 @@ namespace Lectory.Tests
                 string secret = unused.Fragment["#import=".Length..];
                 string[] receivers = [new string('A', 64), new string('B', 64)];
                 HttpStatusCode[] results = await Task.WhenAll(receivers.Select(key => ExportRequestAsync(exporter, "claim", secret, key)));
-                Assert.That(results, Is.EquivalentTo(new[] { HttpStatusCode.NoContent, HttpStatusCode.NotFound }));
+                Assert.That(results, Is.EquivalentTo(new[] { HttpStatusCode.NoContent, HttpStatusCode.Locked }));
                 string winner = receivers[Array.IndexOf(results, HttpStatusCode.NoContent)];
                 string other = receivers.Single(key => key != winner);
-                Assert.That(await ExportRequestAsync(exporter, "complete", secret, other), Is.EqualTo(HttpStatusCode.NotFound));
+                Assert.That(await ExportRequestAsync(exporter, "release", secret, other), Is.EqualTo(HttpStatusCode.NoContent));
+                Assert.That(await ExportRequestAsync(exporter, "claim", secret, other), Is.EqualTo(HttpStatusCode.Locked));
+                Assert.That(await ExportRequestAsync(exporter, "complete", secret, other), Is.EqualTo(HttpStatusCode.Locked));
                 Assert.That(await ExportRequestAsync(exporter, "complete", secret, winner), Is.EqualTo(HttpStatusCode.NoContent));
+                Assert.That(await ExportRequestAsync(exporter, "release", secret, winner), Is.EqualTo(HttpStatusCode.NoContent));
                 using HttpResponseMessage own = await SendAsync(admin, session, HttpMethod.Post, sharePath);
                 string ownUrl = (await own.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("url").GetString()!;
                 using HttpResponseMessage localPreview = await SendAsync(admin, session, HttpMethod.Post, transfers + "/preview", ownUrl);

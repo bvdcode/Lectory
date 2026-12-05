@@ -115,15 +115,47 @@ namespace Lectory.Server.Handlers.Transfers
             TransferProgress? status = await store.ReadProgressAsync(id, ct);
             if (status?.Phase != TransferPhase.Complete && !await IsPublishedAsync(id, ct))
             {
-                if (await store.ReadJobAsync(id, ct) is TransferJobState job)
+                TransferJobState? job = await store.ReadJobAsync(id, ct);
+                if (status?.Phase != TransferPhase.Removed)
                 {
-                    storage.ClearUnpublished(id, job.Manifest);
+                    if (job is not null)
+                    {
+                        storage.ClearUnpublished(id, job.Manifest);
+                    }
+                    store.ClearParts(id);
+                    await store.UpdateAsync(id, new(TransferPhase.Removed, 0, 0, null), ct);
+                }
+
+                if (job is not null && !await ReleaseAsync(id, job, ct))
+                {
+                    return;
                 }
                 store.ClearDownloads(id);
-                await store.UpdateAsync(id, new(TransferPhase.Removed, 0, 0, null), ct);
             }
 
             store.ClearRemoval(id);
+        }
+
+        private async Task<bool> ReleaseAsync(Guid id, TransferJobState job, CancellationToken ct)
+        {
+            if (!store.AcknowledgementDue(id))
+            {
+                return false;
+            }
+
+            store.RecordAcknowledgementAttempt(id);
+            try
+            {
+                TransferSource source = await peer.ResolveAsync(Source(job), ct);
+                await peer.ReleaseAsync(source, ct);
+                return true;
+            }
+            catch (Exception exception) when (exception is HttpRequestException or InvalidDataException
+                || (exception is OperationCanceledException && !ct.IsCancellationRequested))
+            {
+                logger.LogWarning(exception, "Will retry release of the source link for import {ImportId}", id);
+                return false;
+            }
         }
 
         private void StopIfRemoving(Guid id)

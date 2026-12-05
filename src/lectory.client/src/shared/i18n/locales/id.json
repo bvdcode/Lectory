@@ -153,6 +153,7 @@
         "connection": "Tidak dapat terhubung ke server sumber.",
         "timeout": "Waktu tunggu server sumber habis.",
         "sourceUnavailable": "Server sumber tidak menyediakan kursus atau file tersebut.",
+        "sourceReserved": "Tautan ini digunakan oleh impor lain yang belum selesai.",
         "sourceChanged": "File sumber berubah setelah kursus ditinjau.",
         "sourceHttp": "Server sumber mengembalikan HTTP {{status}}.",
         "invalidResponse": "Server sumber mengirim header, ukuran, atau rentang file yang tidak sesuai.",

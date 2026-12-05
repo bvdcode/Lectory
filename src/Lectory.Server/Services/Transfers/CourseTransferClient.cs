@@ -48,6 +48,10 @@ namespace Lectory.Server.Services.Transfers
         public Task CompleteAsync(TransferSource source, CancellationToken ct) => source.Local
             ? AuthorizeAsync(source, ExportAction.Complete, ct) : peer.CompleteAsync(source, ct);
 
+        public Task ReleaseAsync(TransferSource source, CancellationToken ct) => source.Local
+            ? mediator.Send(new AuthorizeCourseExport(source.Token, source.Receiver ?? "", ExportAction.Release), ct)
+            : peer.ReleaseAsync(source, ct);
+
         public async Task DownloadAsync(TransferSource source, TransferAsset asset, string destination,
             Func<long, CancellationToken, Task> progress, CancellationToken ct)
         {
@@ -79,9 +83,13 @@ namespace Lectory.Server.Services.Transfers
             }
         }
 
-        private async Task<Guid> AuthorizeAsync(TransferSource source, ExportAction action, CancellationToken ct) =>
-            await mediator.Send(new AuthorizeCourseExport(source.Token, source.Receiver ?? "", action), ct) ?? throw Unavailable();
+        private async Task<Guid> AuthorizeAsync(TransferSource source, ExportAction action, CancellationToken ct)
+        {
+            ExportAuthorization authorization = await mediator.Send(new AuthorizeCourseExport(source.Token, source.Receiver ?? "", action), ct);
+            return authorization.CourseId ?? throw Unavailable(authorization.Denial);
+        }
 
-        private static HttpRequestException Unavailable() => new("Course export unavailable.", null, HttpStatusCode.NotFound);
+        private static HttpRequestException Unavailable(HttpStatusCode status = HttpStatusCode.NotFound) =>
+            new("Course export unavailable.", null, status);
     }
 }

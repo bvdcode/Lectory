@@ -153,6 +153,7 @@
         "connection": "Could not connect to the source server.",
         "timeout": "The source server timed out.",
         "sourceUnavailable": "The source server did not provide the course or file.",
+        "sourceReserved": "This link is reserved by another unfinished import.",
         "sourceChanged": "The source file changed since the import was reviewed.",
         "sourceHttp": "The source server returned HTTP {{status}}.",
         "invalidResponse": "The source sent unexpected file headers, size, or range.",

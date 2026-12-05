@@ -12,7 +12,7 @@ namespace Lectory.Server.Models.Transfers
     public record TransferFailure(TransferFailureKind Kind, int? HttpStatus = null)
     {
         internal bool CanRetry => Kind is TransferFailureKind.Dns or TransferFailureKind.Connection or TransferFailureKind.Timeout
-            or TransferFailureKind.SourceHttp or TransferFailureKind.InvalidResponse or TransferFailureKind.Interrupted
+            or TransferFailureKind.SourceHttp or TransferFailureKind.SourceReserved or TransferFailureKind.InvalidResponse or TransferFailureKind.Interrupted
             or TransferFailureKind.InvalidRange or TransferFailureKind.InvalidLength or TransferFailureKind.InvalidRevision
             or TransferFailureKind.EncodedResponse
             or TransferFailureKind.Storage or TransferFailureKind.Database;
@@ -23,6 +23,7 @@ namespace Lectory.Server.Models.Transfers
             HttpRequestException { StatusCode: HttpStatusCode.PreconditionFailed } => new(TransferFailureKind.SourceChanged, 412),
             HttpRequestException { StatusCode: HttpStatusCode.NotFound or HttpStatusCode.Gone } unavailable
                 => new(TransferFailureKind.SourceUnavailable, (int?)unavailable.StatusCode),
+            HttpRequestException { StatusCode: HttpStatusCode.Locked } => new(TransferFailureKind.SourceReserved, 423),
             HttpRequestException { StatusCode: not null } remote => new(TransferFailureKind.SourceHttp, (int?)remote.StatusCode),
             HttpRequestException { HttpRequestError: HttpRequestError.NameResolutionError } => new(TransferFailureKind.Dns),
             HttpRequestException { InnerException: HttpRequestException { HttpRequestError: HttpRequestError.NameResolutionError } }

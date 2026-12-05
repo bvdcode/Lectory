@@ -17,6 +17,7 @@ export type CourseTransferFailure = {
     | "Connection"
     | "Timeout"
     | "SourceUnavailable"
+    | "SourceReserved"
     | "SourceChanged"
     | "SourceHttp"
     | "InvalidResponse"

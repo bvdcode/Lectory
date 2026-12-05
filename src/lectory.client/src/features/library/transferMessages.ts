@@ -18,6 +18,7 @@ const failureLabels = {
   Connection: "library.transfer.failures.connection",
   Timeout: "library.transfer.failures.timeout",
   SourceUnavailable: "library.transfer.failures.sourceUnavailable",
+  SourceReserved: "library.transfer.failures.sourceReserved",
   SourceChanged: "library.transfer.failures.sourceChanged",
   SourceHttp: "library.transfer.failures.sourceHttp",
   InvalidResponse: "library.transfer.failures.invalidResponse",

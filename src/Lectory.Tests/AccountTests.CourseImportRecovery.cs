@@ -11,6 +11,46 @@ namespace Lectory.Tests
 {
     public partial class AccountTests
     {
+        private static async Task VerifyImportLinkReleasedAsync(HttpClient importer, JsonElement receiver, string link,
+            string oldTicket, string folder)
+        {
+            const string transfers = "/api/library/transfers";
+            string receipt = Path.Join(folder, "ack-attempt");
+            using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(25));
+            while (!File.Exists(receipt))
+            {
+                await Task.Delay(100, timeout.Token);
+            }
+
+            using HttpResponseMessage locked = await SendAsync(importer, receiver, HttpMethod.Post, transfers + "/preview", link);
+            Assert.That(locked.StatusCode, Is.EqualTo(HttpStatusCode.Locked));
+            Assert.That(File.Exists(Path.Join(folder, "job.json")), Is.True);
+            File.SetLastWriteTimeUtc(receipt, DateTime.UtcNow.AddMinutes(-2));
+            while (File.Exists(Path.Join(folder, "job.json")))
+            {
+                await Task.Delay(100, timeout.Token);
+            }
+
+            using HttpResponseMessage stale = await SendAsync(importer, receiver, HttpMethod.Post, transfers + "/imports", oldTicket);
+            Assert.That(stale.StatusCode, Is.EqualTo(HttpStatusCode.Conflict));
+            using HttpResponseMessage preview = await SendAsync(importer, receiver, HttpMethod.Post, transfers + "/preview", link);
+            preview.EnsureSuccessStatusCode();
+            TransferPreview restored = (await preview.Content.ReadFromJsonAsync<TransferPreview>())!;
+            using HttpResponseMessage queued = await SendAsync(importer, receiver, HttpMethod.Post, transfers + "/imports", restored.Confirmation);
+            Guid import = await ResultIdAsync(queued);
+            Assert.That((await WaitForCourseTransferAsync(importer, $"{transfers}/imports/{import}")).Phase, Is.EqualTo(TransferPhase.Complete));
+            while (true)
+            {
+                using HttpResponseMessage closed = await SendAsync(importer, receiver, HttpMethod.Post, transfers + "/preview", link);
+                if (closed.StatusCode != HttpStatusCode.Locked)
+                {
+                    Assert.That(closed.StatusCode, Is.EqualTo(HttpStatusCode.Gone));
+                    break;
+                }
+                await Task.Delay(100, timeout.Token);
+            }
+        }
+
         [Test]
         public async Task LegacyFailedImportCanBeRemovedWithoutTheOriginalJob()
         {

@@ -18,9 +18,10 @@ namespace Lectory.Server.Controllers
         [HttpGet("manifest")]
         public async Task<IActionResult> ManifestAsync(CancellationToken ct)
         {
-            if (await AuthorizeAsync(ExportAction.Preview, ct) is not Guid id)
+            ExportAuthorization authorization = await AuthorizeAsync(ExportAction.Preview, ct);
+            if (authorization.CourseId is not Guid id)
             {
-                return NotFound();
+                return StatusCode((int)authorization.Denial);
             }
 
             try
@@ -38,8 +39,12 @@ namespace Lectory.Server.Controllers
         [HttpGet("files/{kind}/{id:guid}")]
         public async Task<IActionResult> FileAsync(TransferFileKind kind, Guid id, CancellationToken ct)
         {
-            if (await AuthorizeAsync(ExportAction.ReadFile, ct) is not Guid courseId
-                || await mediator.Send(new ReadTransferAsset(courseId, kind, id), ct) is not TransferAssetFile file)
+            ExportAuthorization authorization = await AuthorizeAsync(ExportAction.ReadFile, ct);
+            if (authorization.CourseId is not Guid courseId)
+            {
+                return StatusCode((int)authorization.Denial);
+            }
+            if (await mediator.Send(new ReadTransferAsset(courseId, kind, id), ct) is not TransferAssetFile file)
             {
                 return NotFound();
             }
@@ -50,20 +55,31 @@ namespace Lectory.Server.Controllers
         }
 
         [HttpPost("claim")]
-        public async Task<IActionResult> ClaimAsync(CancellationToken ct) =>
-            await AuthorizeAsync(ExportAction.Claim, ct) is null ? NotFound() : NoContent();
+        public Task<IActionResult> ClaimAsync(CancellationToken ct) => ChangeClaimAsync(ExportAction.Claim, ct);
 
         [HttpPost("complete")]
-        public async Task<IActionResult> CompleteAsync(CancellationToken ct) =>
-            await AuthorizeAsync(ExportAction.Complete, ct) is null ? NotFound() : NoContent();
+        public Task<IActionResult> CompleteAsync(CancellationToken ct) => ChangeClaimAsync(ExportAction.Complete, ct);
 
-        private Task<Guid?> AuthorizeAsync(ExportAction action, CancellationToken ct)
+        [HttpPost("release")]
+        public async Task<IActionResult> ReleaseAsync(CancellationToken ct)
+        {
+            await AuthorizeAsync(ExportAction.Release, ct);
+            return NoContent();
+        }
+
+        private async Task<IActionResult> ChangeClaimAsync(ExportAction action, CancellationToken ct)
+        {
+            ExportAuthorization authorization = await AuthorizeAsync(action, ct);
+            return authorization.CourseId is null ? StatusCode((int)authorization.Denial) : NoContent();
+        }
+
+        private Task<ExportAuthorization> AuthorizeAsync(ExportAction action, CancellationToken ct)
         {
             string header = Request.Headers.Authorization.ToString();
             const string prefix = "Bearer ";
             return header.Length is > 7 and <= 520 && header.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)
                 ? mediator.Send(new AuthorizeCourseExport(header[prefix.Length..], Request.Headers[TransferPeer.ReceiverHeader].ToString(), action), ct)
-                : Task.FromResult<Guid?>(null);
+                : Task.FromResult(new ExportAuthorization());
         }
     }
 }
