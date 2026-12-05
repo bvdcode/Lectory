@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Lectory.Server.Handlers.Library
 {
-    internal record ReadLessonAttachment(Guid LessonId, Guid Id) : IRequest<LessonAttachmentDownload?>;
+    internal record ReadLessonAttachment(Guid LessonId, Guid Id, bool PreviewPdf = false) : IRequest<LessonAttachmentDownload?>;
 
     internal class ReadLessonAttachmentHandler(LectoryDbContext db, LessonAttachmentStorage storage)
         : IRequestHandler<ReadLessonAttachment, LessonAttachmentDownload?>
@@ -19,9 +19,33 @@ namespace Lectory.Server.Handlers.Library
             LessonAttachment? file = await db.LessonAttachments.AsNoTracking()
                 .SingleOrDefaultAsync(file => file.LessonId == request.LessonId && file.Id == request.Id, ct);
 
-            return file is not null && storage.Open(file.LessonId, file.StorageId) is FileStream stream
-                ? new LessonAttachmentDownload(file.Name, stream)
-                : null;
+            if (file is null || (request.PreviewPdf && !string.Equals(Path.GetExtension(file.Name), ".pdf", StringComparison.OrdinalIgnoreCase))
+                || storage.Open(file.LessonId, file.StorageId) is not FileStream stream)
+            {
+                return null;
+            }
+
+            if (!request.PreviewPdf)
+            {
+                return new LessonAttachmentDownload(file.Name, stream);
+            }
+
+            bool isPdf = false;
+            try
+            {
+                byte[] header = new byte["%PDF-"u8.Length];
+                int read = await stream.ReadAtLeastAsync(header, header.Length, throwOnEndOfStream: false, cancellationToken: ct);
+                stream.Position = 0;
+                isPdf = read == header.Length && header.AsSpan().SequenceEqual("%PDF-"u8);
+                return isPdf ? new LessonAttachmentDownload(file.Name, stream) : null;
+            }
+            finally
+            {
+                if (!isPdf)
+                {
+                    await stream.DisposeAsync();
+                }
+            }
         }
     }
 }

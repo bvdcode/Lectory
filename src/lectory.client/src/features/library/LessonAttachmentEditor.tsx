@@ -45,6 +45,7 @@ export default function LessonAttachmentEditor({
   return (
     <Stack spacing={1}>
       <LessonAttachments
+        user={user}
         lesson={lesson}
         files={files.data}
         error={files.error}

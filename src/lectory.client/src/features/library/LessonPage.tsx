@@ -78,6 +78,7 @@ function LessonViewer({ id, user, session }: AccountPage & { id: string }) {
   const state = snapshot.data;
   const attachments = (
     <LessonAttachments
+      user={user.id}
       lesson={id}
       files={files.data}
       error={files.error}

@@ -9,6 +9,7 @@ using Lectory.Server.Models.Dto;
 using Lectory.Server.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Net.Http.Headers;
 
 namespace Lectory.Server.Controllers
 {
@@ -35,6 +36,23 @@ namespace Lectory.Server.Controllers
 
             Response.Headers.XContentTypeOptions = "nosniff";
             return File(download.Content, "application/octet-stream", download.Name, enableRangeProcessing: true);
+        }
+
+        [HttpGet("{id:guid}/preview")]
+        [HttpHead("{id:guid}/preview")]
+        public async Task<IActionResult> PreviewPdfAsync(Guid lessonId, Guid id, CancellationToken ct)
+        {
+            LessonAttachmentDownload? preview = await mediator.Send(new ReadLessonAttachment(lessonId, id, PreviewPdf: true), ct);
+            if (preview is null)
+            {
+                return NotFound();
+            }
+
+            ContentDispositionHeaderValue disposition = new("inline");
+            disposition.SetHttpFileName(preview.Name);
+            Response.GetTypedHeaders().ContentDisposition = disposition;
+            Response.Headers.XContentTypeOptions = "nosniff";
+            return File(preview.Content, "application/pdf", enableRangeProcessing: true);
         }
 
         [Authorize(Roles = Session.AdminRole)]

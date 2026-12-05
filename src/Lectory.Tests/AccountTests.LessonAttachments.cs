@@ -5,6 +5,7 @@ using Lectory.Server.Models.Dto;
 using NUnit.Framework;
 using System.Net;
 using System.Net.Http.Json;
+using System.Net.Http.Headers;
 using System.Text.Json;
 
 namespace Lectory.Tests
@@ -70,6 +71,19 @@ namespace Lectory.Tests
                 Assert.That(downloaded.Content.Headers.ContentDisposition?.DispositionType, Is.EqualTo("attachment"));
                 Assert.That(downloaded.Content.Headers.ContentDisposition?.FileNameStar, Is.EqualTo(name));
                 Assert.That(await downloaded.Content.ReadAsByteArrayAsync(), Is.EqualTo(content));
+                string previewUrl = fileUrl + "/preview";
+                using HttpResponseMessage privatePreview = await anonymous.GetAsync(previewUrl);
+                Assert.That(privatePreview.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized));
+
+                using HttpRequestMessage rangeRequest = new(HttpMethod.Get, previewUrl);
+                rangeRequest.Headers.Range = new RangeHeaderValue(0, 2);
+                using HttpResponseMessage preview = await member.SendAsync(rangeRequest);
+                Assert.That(preview.StatusCode, Is.EqualTo(HttpStatusCode.PartialContent));
+                Assert.That(preview.Content.Headers.ContentDisposition?.DispositionType, Is.EqualTo("inline"));
+                Assert.That(preview.Content.Headers.ContentDisposition?.FileNameStar, Is.EqualTo(name));
+                Assert.That(preview.Content.Headers.ContentType?.MediaType, Is.EqualTo("application/pdf"));
+                Assert.That(preview.Headers.GetValues("X-Content-Type-Options"), Is.EqualTo(new[] { "nosniff" }));
+                Assert.That(await preview.Content.ReadAsByteArrayAsync(), Is.EqualTo(content[..3]));
                 using HttpResponseMessage noDelete = await SendAsync(member, memberSession, HttpMethod.Delete, fileUrl);
                 Assert.That(noDelete.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
 
@@ -81,6 +95,21 @@ namespace Lectory.Tests
 
                 using HttpResponseMessage second = await UploadMaterialAsync(admin, session, fileUrl, name, content);
                 Assert.That(second.StatusCode, Is.EqualTo(HttpStatusCode.NoContent));
+                string invalidPdfUrl = $"{listUrl}/{Guid.NewGuid()}";
+                using HttpResponseMessage invalidPdf = await UploadMaterialAsync(admin, session, invalidPdfUrl, "Notes.pdf", [1, 2, 3]);
+                Assert.That(invalidPdf.StatusCode, Is.EqualTo(HttpStatusCode.NoContent));
+                using HttpResponseMessage invalidPreview = await member.GetAsync(invalidPdfUrl + "/preview");
+                Assert.That(invalidPreview.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+
+                string markdownUrl = $"{listUrl}/{Guid.NewGuid()}";
+                byte[] markdown = "# Summary"u8.ToArray();
+                using HttpResponseMessage uploadedMarkdown = await UploadMaterialAsync(admin, session, markdownUrl, "Summary.md", markdown);
+                Assert.That(uploadedMarkdown.StatusCode, Is.EqualTo(HttpStatusCode.NoContent));
+                using HttpResponseMessage readMarkdown = await member.GetAsync(markdownUrl);
+                Assert.That(await readMarkdown.Content.ReadAsByteArrayAsync(), Is.EqualTo(markdown));
+                using HttpResponseMessage unavailablePreview = await member.GetAsync(markdownUrl + "/preview");
+                Assert.That(unavailablePreview.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+
                 using HttpResponseMessage removedLesson = await SendAsync(admin, session, HttpMethod.Delete, lessonUrl);
                 Assert.That(removedLesson.StatusCode, Is.EqualTo(HttpStatusCode.NoContent));
                 Assert.That(Directory.GetFiles(folder, "*.bin", SearchOption.AllDirectories), Is.Empty);

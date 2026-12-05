@@ -10,6 +10,17 @@ const attachmentsPath = (lesson: string) =>
 export const attachmentUrl = (lesson: string, id: string) =>
   `${attachmentsPath(lesson)}/${id}`;
 
+export const attachmentPreviewUrl = (lesson: string, id: string) =>
+  attachmentUrl(lesson, id) + "/preview";
+
+export async function readAttachmentText(
+  lesson: string,
+  id: string,
+  signal: AbortSignal,
+) {
+  return (await fetchApi(attachmentUrl(lesson, id), { signal })).text();
+}
+
 export const attachmentKey = (user: string, lesson: string) =>
   libraryQueryKey(user, "attachments", lesson);
 
