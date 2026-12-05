@@ -13,9 +13,9 @@
 
 ## Run Lectory
 
-Create a UTF-8 PostgreSQL database and a login with permission to manage its schema. Lectory applies migrations at startup. Use a PostgreSQL host reachable from inside the container.
+Create a PostgreSQL database and a user with permission to manage its schema. Lectory applies migrations at startup.
 
-Create a dedicated media directory on the Docker host. Replace `/absolute/path/to/videos` below with its absolute path and bind-mount it at `/media` in the container with write access. Lectory stores uploaded videos and course covers there, so they persist when the container is replaced.
+Replace `/path/to/lectory` with your media directory on the Docker host.
 
 ```sh
 export LECTORY_PG_HOST='<postgres host>'
@@ -25,9 +25,9 @@ export LECTORY_PG_PASSWORD='<password>'
 
 docker run -d --name lectory --restart unless-stopped \
   -p 127.0.0.1:8080:8080 \
-  -e LECTORY_PG_HOST -e LECTORY_PG_DATABASE \
+  -e LECTORY_PG_HOST -e LECTORY_PG_PORT -e LECTORY_PG_DATABASE \
   -e LECTORY_PG_USERNAME -e LECTORY_PG_PASSWORD \
-  --mount 'type=bind,src=/absolute/path/to/videos,dst=/media' \
+  -v /path/to/lectory:/media \
   bvdcode/lectory:latest
 ```
 
