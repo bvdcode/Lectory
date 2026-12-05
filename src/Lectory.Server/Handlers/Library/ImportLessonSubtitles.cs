@@ -6,6 +6,7 @@ using EasyExtensions.Mediator.Contracts;
 using Lectory.Server.Models;
 using Lectory.Server.Services;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Npgsql;
 using System.Globalization;
 using System.Text;
@@ -71,7 +72,7 @@ namespace Lectory.Server.Handlers.Library
                 return LibraryWriteStatus.Saved;
             }
 
-            db.LessonSubtitleSegments.AddRange(cues.Select((cue, index) => new LessonSubtitleSegment(Guid.CreateVersion7())
+            LessonSubtitleSegment[] segments = cues.Select((cue, index) => new LessonSubtitleSegment(Guid.CreateVersion7())
             {
                 LessonId = request.LessonId,
                 VideoKey = videoKey,
@@ -82,11 +83,18 @@ namespace Lectory.Server.Handlers.Library
                 StartMs = cue.StartMs,
                 EndMs = cue.EndMs,
                 Text = cue.Text,
-            }));
+            }).ToArray();
 
             try
             {
+                await using IDbContextTransaction transaction =
+                    await db.Database.BeginTransactionAsync(ct);
+                db.LessonSubtitleSegments.Add(segments[0]);
                 await db.SaveChangesAsync(ct);
+
+                db.LessonSubtitleSegments.AddRange(segments.Skip(1));
+                await db.SaveChangesAsync(ct);
+                await transaction.CommitAsync(ct);
                 return LibraryWriteStatus.Saved;
             }
             catch (DbUpdateException exception) when (exception.InnerException is PostgresException
