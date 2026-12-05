@@ -50,6 +50,7 @@ export default function LessonHeading({
           minWidth: compact ? 36 : { xs: 36, sm: 64 },
           px: compact ? 0.75 : undefined,
           gap: 0.75,
+          flexShrink: 0,
         }}
       >
         {!compact && (
@@ -69,17 +70,11 @@ export default function LessonHeading({
 
   if (compact) {
     return createPortal(
-      <>
+      <Stack direction="row" spacing={0.5} sx={{ alignItems: "center" }}>
         <Stack
           data-lesson-toolbar-title
-          sx={(theme) => ({
-            position: "absolute",
-            insetInline: { xs: theme.spacing(11.5), sm: theme.spacing(22) },
-            insetBlock: 0,
-            justifyContent: "center",
-            gap: 0.25,
-            pointerEvents: "auto",
-          })}
+          spacing={0.25}
+          sx={{ flex: 1, minWidth: 0 }}
         >
           <LibraryTitle
             title={lesson.title}
@@ -99,27 +94,17 @@ export default function LessonHeading({
               variant="caption"
               color="text.secondary"
               underline="hover"
+              dir="auto"
               noWrap
+              sx={{ minWidth: 0 }}
             >
-              <bdi>{lesson.categoryTitle}</bdi>
+              {lesson.categoryTitle}
             </Link>
             {completion}
           </Stack>
         </Stack>
-        {action && (
-          <Box
-            sx={(theme) => ({
-              position: "absolute",
-              insetInlineEnd: theme.spacing(6.25),
-              insetBlockStart: "50%",
-              transform: "translateY(-50%)",
-              pointerEvents: "auto",
-            })}
-          >
-            {action}
-          </Box>
-        )}
-      </>,
+        {action}
+      </Stack>,
       toolbar,
     );
   }

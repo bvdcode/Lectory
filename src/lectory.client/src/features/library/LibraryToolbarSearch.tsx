@@ -85,13 +85,16 @@ export default function LibraryToolbarSearch({ userId }: { userId: string }) {
             sx={(theme) => ({
               position: "absolute",
               insetBlock: 0,
-              insetInlineStart: 0,
               insetInlineEnd: { xs: 0, sm: theme.spacing(6.5) },
+              width: {
+                xs: "100%",
+                sm: `min(32rem, calc(100% - ${theme.spacing(6.5)}))`,
+              },
               zIndex: 2,
               alignItems: "center",
               bgcolor: "background.paper",
               transformOrigin:
-                theme.direction === "rtl" ? "right center" : "left center",
+                theme.direction === "rtl" ? "left center" : "right center",
             })}
             onKeyDownCapture={(event) => {
               if (event.key === "Escape") {

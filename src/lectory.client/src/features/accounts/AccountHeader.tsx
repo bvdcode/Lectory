@@ -118,45 +118,38 @@ export default function AccountHeader({
             },
           }}
         >
-          <Stack direction="row" spacing={0.75} sx={{ alignItems: "center" }}>
-            <Box
-              component={Link}
-              to={libraryPath}
-              aria-label={t("appName")}
-              data-toolbar-brand
-              sx={{
-                color: "inherit",
-                textDecoration: "none",
-                WebkitTapHighlightColor: "transparent",
-                borderRadius: 1,
-                flexShrink: 0,
-                justifySelf: "start",
-              }}
-            >
-              <Brand />
-            </Box>
-            {expanded && <LibraryToolbarSearch userId={user.id} />}
-          </Stack>
+          <Box
+            component={Link}
+            to={libraryPath}
+            aria-label={t("appName")}
+            data-toolbar-brand
+            sx={{
+              color: "inherit",
+              textDecoration: "none",
+              WebkitTapHighlightColor: "transparent",
+              borderRadius: 1,
+              flexShrink: 0,
+            }}
+          >
+            <Brand />
+          </Box>
 
           <Box
             ref={pageToolbarRef}
             data-account-toolbar-page
             sx={{
-              position: "absolute",
-              inset: 0,
-              pointerEvents: "none",
+              minWidth: 0,
+              flex: 1,
               "&:empty": { display: "none" },
             }}
           />
 
           <Stack
             direction="row"
-            sx={{
-              alignItems: "center",
-              justifySelf: "end",
-              flexShrink: 0,
-            }}
+            spacing={{ xs: 0.25, sm: 0.75 }}
+            sx={{ alignItems: "center", flexShrink: 0 }}
           >
+            {expanded && <LibraryToolbarSearch userId={user.id} />}
             <IconButton
               id="account-menu-button"
               aria-label={t("auth.accountMenu")}

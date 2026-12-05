@@ -167,11 +167,6 @@ function LessonViewer({ id, user, session }: AccountPage & { id: string }) {
                   gridTemplateAreas: hasDetails
                     ? '"player player" "notes notes" "description description"'
                     : '"player player" "notes notes"',
-                  "& > [data-lesson-player], & > [data-lesson-notes]": {
-                    width: "100%",
-                    maxWidth: "56rem",
-                    justifySelf: "center",
-                  },
                 },
             })}
           >
