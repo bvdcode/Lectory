@@ -178,7 +178,6 @@ export function LibraryTile({
             justifyContent: "space-between",
             px: 2,
             py: 1.25,
-            flexWrap: "wrap",
             color: "text.secondary",
           }}
         >
@@ -228,8 +227,13 @@ export function LibraryTile({
                   percent !== undefined && percent < 100 ? percent : undefined
                 }
                 variant="caption"
+                noWrap
               />
-              <Typography variant="caption" sx={{ marginInlineStart: "auto" }}>
+              <Typography
+                variant="caption"
+                noWrap
+                sx={{ flexShrink: 0, marginInlineStart: "auto" }}
+              >
                 {detail}
               </Typography>
             </>

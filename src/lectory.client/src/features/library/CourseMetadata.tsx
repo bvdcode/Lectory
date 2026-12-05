@@ -14,11 +14,13 @@ export default function CourseMetadata({
   percent,
   lessonCount,
   variant = "body2",
+  noWrap = false,
 }: {
   author?: string | null;
   percent?: number;
   lessonCount?: number;
   variant?: "body2" | "caption";
+  noWrap?: boolean;
 }) {
   const { t } = useTranslation();
   if (!author && percent === undefined && lessonCount === undefined) {
@@ -32,7 +34,8 @@ export default function CourseMetadata({
       sx={{
         display: "flex",
         alignItems: "center",
-        flexWrap: "wrap",
+        flex: noWrap ? "1 1 0%" : undefined,
+        flexWrap: noWrap ? "nowrap" : "wrap",
         columnGap: 0.75,
         minWidth: 0,
         overflowWrap: "anywhere",
@@ -51,11 +54,24 @@ export default function CourseMetadata({
           }}
         >
           <SchoolOutlined sx={{ fontSize: "1.15em", flexShrink: 0 }} />
-          <bdi>{author}</bdi>
+          <Typography
+            component="bdi"
+            variant="inherit"
+            noWrap={noWrap}
+            title={noWrap ? author : undefined}
+          >
+            {author}
+          </Typography>
         </Box>
       )}
       {percent !== undefined && (
-        <Box component="span" sx={metadataItem}>
+        <Box
+          component="span"
+          sx={[
+            metadataItem,
+            noWrap && { flexShrink: 0, whiteSpace: "nowrap" },
+          ]}
+        >
           {author && <span aria-hidden="true">·</span>}
           {percent === 0 ? (
             <span>{t("study.notStarted")}</span>
