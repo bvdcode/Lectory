@@ -1,11 +1,13 @@
 import { useCourseAddedAt } from "./useCourseAddedAt";
 import CourseMetadata from "./CourseMetadata";
 import { useStudyProgress, coursePercent } from "./studyApi";
-import { Box, Chip, Divider, Stack } from "@mui/material";
+import { Box, ButtonBase, Chip, Divider, Stack } from "@mui/material";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import { PhotoProvider, PhotoView } from "react-photo-view";
+import "react-photo-view/dist/react-photo-view.css";
 import type { AccountPage } from "../accounts/AccountPageLayout";
 import usePageTitle from "../../shared/usePageTitle";
 import CourseLessons from "./CourseLessons";
@@ -100,18 +102,37 @@ function CourseShelf({ id, user, session }: AccountPage & { id: string }) {
               sx={{ alignItems: "flex-start" }}
             >
               {cover && (
-                <Box
-                  component="img"
-                  alt=""
-                  src={cover}
-                  sx={{
-                    width: { xs: 64, sm: 104 },
-                    aspectRatio: "4 / 3",
-                    objectFit: "cover",
-                    borderRadius: 1.5,
-                    flexShrink: 0,
-                  }}
-                />
+                <PhotoProvider className="course-cover-gallery">
+                  <PhotoView src={cover}>
+                    <ButtonBase
+                      aria-label={t("library.viewCover")}
+                      sx={{
+                        width: { xs: 64, sm: 104 },
+                        aspectRatio: "4 / 3",
+                        flexShrink: 0,
+                        borderRadius: 1.5,
+                        overflow: "hidden",
+                        cursor: "zoom-in",
+                        "&.Mui-focusVisible": {
+                          outline: "2px solid",
+                          outlineColor: "primary.main",
+                          outlineOffset: 2,
+                        },
+                      }}
+                    >
+                      <Box
+                        component="img"
+                        alt=""
+                        src={cover}
+                        sx={{
+                          width: "100%",
+                          height: "100%",
+                          objectFit: "cover",
+                        }}
+                      />
+                    </ButtonBase>
+                  </PhotoView>
+                </PhotoProvider>
               )}
               <Stack spacing={0.75} sx={{ minWidth: 0, flex: 1 }}>
                 <LibraryTitle

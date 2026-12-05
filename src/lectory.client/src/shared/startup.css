@@ -6,6 +6,14 @@
   color-scheme: dark;
 }
 
+.course-cover-gallery .PhotoView-Slider__BannerWrap {
+  justify-content: flex-end;
+}
+
+.course-cover-gallery .PhotoView-Slider__Counter {
+  display: none;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .library-enter {
     animation: library-enter 180ms ease-out;
