@@ -12,6 +12,7 @@ import {
   readImportCards,
   type ImportCard,
 } from "./courseTransferApi";
+import { useCourseAddedAt } from "./useCourseAddedAt";
 import CourseImportDialog from "./CourseImportDialog";
 import CourseEditor from "./CourseEditor";
 import LibrarySurface, { LibraryEmpty, LibraryLoading } from "./LibrarySurface";
@@ -22,6 +23,7 @@ import { coursePath } from "./libraryRoutes";
 export default function CoursesPage({ user, session }: AccountPage) {
   const { t, i18n } = useTranslation();
   const cache = useQueryClient();
+  const addedAt = useCourseAddedAt();
   usePageTitle(t("library.heading"));
   const progress = useStudyProgress(user.id);
   const navigate = useNavigate();
@@ -75,6 +77,10 @@ export default function CoursesPage({ user, session }: AccountPage) {
     );
   }
 
+  const counts = new Map<string, number>();
+  for (const course of categories.data) {
+    counts.set(course.title, (counts.get(course.title) ?? 0) + 1);
+  }
   const available = new Set(categories.data.map((course) => course.id));
   const cards = [
     ...categories.data.map((course) => ({
@@ -115,6 +121,11 @@ export default function CoursesPage({ user, session }: AccountPage) {
               <LibraryTile
                 key={category.id}
                 title={category.title}
+                addedAt={
+                  user.isAdmin && (counts.get(category.title) ?? 0) > 1
+                    ? addedAt(category.createdAt)
+                    : undefined
+                }
                 authorName={category.authorName}
                 coverUrl={courseCoverUrl(category)}
                 percent={

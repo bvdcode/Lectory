@@ -21,11 +21,30 @@ namespace Lectory.Server.Handlers.Library
             LessonInput input = request.Input;
             string title = input.Title.Trim();
             if (title.Contains('\0') || input.Description?.Contains('\0') == true
-                || media.FindFile(input.VideoPath) is null)
+                || media.FindFile(input.VideoPath) is not MediaFile video)
             {
                 return new(LibraryWriteStatus.InvalidInput);
             }
 
+            if (!RemovedMediaFiles.ManagedVideo(input.VideoPath, out _))
+            {
+                return await SaveAsync(request, input, title, ct);
+            }
+
+            try
+            {
+                using FileStream reference = new(video.PhysicalPath, FileMode.Open, FileAccess.Read, FileShare.Read);
+                return media.FindFile(input.VideoPath) is null ? new(LibraryWriteStatus.Changed) : await SaveAsync(request, input, title, ct);
+            }
+            catch (IOException exception)
+            {
+                logger.LogInformation(exception, "Managed video changed while saving a lesson");
+                return new(LibraryWriteStatus.Changed);
+            }
+        }
+
+        private async Task<LibraryWriteResult> SaveAsync(SaveLesson request, LessonInput input, string title, CancellationToken ct)
+        {
             if (!await db.Courses.AnyAsync(course => course.Id == input.CourseId, ct))
             {
                 return new(LibraryWriteStatus.Missing);

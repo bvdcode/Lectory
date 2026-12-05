@@ -1,3 +1,4 @@
+import { useCourseAddedAt } from "./useCourseAddedAt";
 import CourseMetadata from "./CourseMetadata";
 import { useStudyProgress, coursePercent } from "./studyApi";
 import { Box, Divider, Stack } from "@mui/material";
@@ -29,6 +30,7 @@ export default function CoursePage(account: AccountPage) {
 
 function CourseShelf({ id, user, session }: AccountPage & { id: string }) {
   const { t } = useTranslation();
+  const addedAt = useCourseAddedAt();
   const navigate = useNavigate();
   const progress = useStudyProgress(user.id);
   const [dialog, setDialog] = useState<"edit" | "delete" | null>(null);
@@ -149,9 +151,7 @@ function CourseShelf({ id, user, session }: AccountPage & { id: string }) {
             <CourseEditor
               {...credentials}
               course={category}
-              onDelete={
-                lessons.length === 0 ? () => setDialog("delete") : undefined
-              }
+              onDelete={() => setDialog("delete")}
               onClose={close}
               onSaved={close}
             />
@@ -161,6 +161,8 @@ function CourseShelf({ id, user, session }: AccountPage & { id: string }) {
               {...credentials}
               item={category}
               collection="categories"
+              addedAt={addedAt(category.createdAt)}
+              lessonCount={lessons.length}
               onClose={close}
               onDeleted={() => void navigate(libraryPath)}
             />

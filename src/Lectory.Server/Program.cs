@@ -21,6 +21,7 @@ namespace Lectory.Server
             builder.Services.AddSignalR();
             builder.Services.AddClientAddressForwarding();
             builder.Services.AddSingleton<MediaLibrary>();
+            builder.Services.AddSingleton<RemovedMediaFiles>();
             builder.Services.AddSingleton<CourseCoverStorage>();
             builder.Services.AddSingleton<QuizPackages>();
             builder.Services.AddSingleton<LessonAttachmentStorage>();

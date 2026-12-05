@@ -18,6 +18,7 @@ namespace Lectory.Server.Handlers.Library
                 .Select(course => new CourseDto
                 {
                     Id = course.Id,
+                    CreatedAt = course.CreatedAt,
                     Title = course.Title,
                     Description = course.Description,
                     AuthorName = course.Author == null ? null : course.Author.Name,

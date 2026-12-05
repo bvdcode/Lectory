@@ -211,6 +211,21 @@ namespace Lectory.Tests
                 using HttpResponseMessage expiredLocal = await SendAsync(admin, session, HttpMethod.Post, transfers + "/preview", ownUrl);
                 Assert.That(expiredLocal.StatusCode, Is.EqualTo(HttpStatusCode.Gone));
 
+                string copyUrl = $"{library}/{localId}?includeLessons=true";
+                using HttpResponseMessage deniedDelete = await SendAsync(member, await SessionAsync(member), HttpMethod.Delete, copyUrl);
+                Assert.That(deniedDelete.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
+                using HttpResponseMessage copyNote = await SendAsync(admin, session, HttpMethod.Put,
+                    $"/api/library/lessons/{localVideo}/notes/{Guid.NewGuid()}", new { atMs = 0, text = "Copy note" });
+                copyNote.EnsureSuccessStatusCode();
+                using HttpResponseMessage deletion = await SendAsync(admin, session, HttpMethod.Delete, copyUrl);
+                Assert.That(deletion.StatusCode, Is.EqualTo(HttpStatusCode.NoContent));
+                Assert.That(Directory.Exists(Path.Join(sourceMedia.FullName, "courses", localId.ToString("N"))), Is.False);
+                Assert.That(Directory.Exists(Path.Join(sourceMedia.FullName, "attachments", localVideo.ToString("N"))), Is.False);
+                Assert.That((await admin.GetFromJsonAsync<CourseDto[]>(library))!.Single().Id, Is.EqualTo(categoryId));
+                Assert.That(await admin.GetByteArrayAsync(sourceLesson + "/video"), Is.EqualTo(video));
+                Assert.That(await admin.GetByteArrayAsync(sourceCourse + "/cover"), Is.EqualTo(image));
+                Assert.That((await admin.GetFromJsonAsync<LessonNoteDto[]>(sourceLesson + "/notes"))!.Single().Text, Is.EqualTo("This note is private"));
+
                 await using WebApplicationFactory<Program> replacement = source.ReplaceContainer();
                 using HttpClient restarted = source.CreateBrowser(replacement);
                 Assert.That(await ExportRequestAsync(restarted, "claim", secret, winner), Is.EqualTo(HttpStatusCode.NotFound));

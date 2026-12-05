@@ -3,6 +3,7 @@ import { changeAccount } from "../accounts/accountsApi";
 
 export type Course = {
   id: string;
+  createdAt: string;
   title: string;
   description: string | null;
   lessonCount: number;
@@ -125,4 +126,9 @@ export const deleteItem = (
   collection: "categories" | "lessons",
   id: string,
   token: string,
-) => changeAccount(`${api}/${collection}/${id}`, token, "DELETE");
+) =>
+  changeAccount(
+    `${api}/${collection}/${id}${collection === "categories" ? "?includeLessons=true" : ""}`,
+    token,
+    "DELETE",
+  );

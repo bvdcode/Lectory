@@ -38,6 +38,7 @@ export function LibraryTile({
   percent,
   authorName,
   coverUrl,
+  addedAt,
   transfer,
 }: {
   to: string;
@@ -47,6 +48,7 @@ export function LibraryTile({
   percent?: number;
   authorName?: string | null;
   coverUrl?: string;
+  addedAt?: string;
   transfer?: CourseTransferProgress;
 }) {
   const { t, i18n } = useTranslation();
@@ -143,6 +145,11 @@ export function LibraryTile({
           >
             <bdi>{title}</bdi>
           </Typography>
+          {addedAt && (
+            <Typography variant="caption" color="text.secondary">
+              {addedAt}
+            </Typography>
+          )}
           {description && (
             <Typography
               variant="body2"

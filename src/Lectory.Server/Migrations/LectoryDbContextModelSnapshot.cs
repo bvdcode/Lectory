@@ -18,7 +18,7 @@ namespace Lectory.Server.Migrations
         // If you encounter a merge conflict in the line below, it means you need to
         // discard one of the migration branches and recreate its migrations on top of
         // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-        public override string LastMigrationId => "20261205062247_AddCourseExportClaims";
+        public override string LastMigrationId => "20261205070319_AddMediaRemovals";
 
         protected override void BuildModel(ModelBuilder modelBuilder)
         {
@@ -493,6 +493,40 @@ namespace Lectory.Server.Migrations
                         .IsUnique();
 
                     b.ToTable("lesson_subtitle_segments");
+                });
+
+            modelBuilder.Entity("Lectory.Server.Database.MediaRemoval", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("CourseId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.PrimitiveCollection<Guid[]>("LessonIds")
+                        .IsRequired()
+                        .HasColumnType("uuid[]");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.PrimitiveCollection<string[]>("VideoPaths")
+                        .IsRequired()
+                        .HasColumnType("text[]");
+
+                    b.Property<bool>("WholeCourse")
+                        .HasColumnType("boolean");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("media_removals");
                 });
 
             modelBuilder.Entity("Lectory.Server.Database.OpenIdProvider", b =>

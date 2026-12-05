@@ -10,13 +10,13 @@ import {
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
-import { ApiError } from "../../shared/apiRequest";
 import { apiErrorMessage } from "../../shared/apiErrorMessage";
 import { attachmentKey, deleteAttachment } from "./attachmentApi";
 import { deleteItem, libraryQueryKey } from "./libraryApi";
 
 type Collection =
-  | { collection: "categories" | "lessons" }
+  | { collection: "categories"; addedAt: string; lessonCount: number }
+  | { collection: "lessons" }
   | { collection: "attachments"; lessonId: string };
 
 function titleKey(collection: Collection["collection"]) {
@@ -61,10 +61,6 @@ export default function DeleteLibraryItemDialog({
       void queryClient.invalidateQueries({ queryKey });
     },
   });
-  const conflict =
-    target.collection === "categories" &&
-    deletion.error instanceof ApiError &&
-    deletion.error.status === 409;
   return (
     <Dialog
       open
@@ -74,11 +70,20 @@ export default function DeleteLibraryItemDialog({
       <DialogTitle id={titleId}>{t(titleKey(target.collection))}</DialogTitle>
       <DialogContent dividers>
         <Typography sx={{ overflowWrap: "anywhere" }}>{item.title}</Typography>
+        {target.collection === "categories" && (
+          <>
+            <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+              {target.addedAt} ·{" "}
+              {t("library.lessonCount", { count: target.lessonCount })}
+            </Typography>
+            <Typography variant="body2" sx={{ mt: 2 }}>
+              {t("library.deleteCourseMaterials")}
+            </Typography>
+          </>
+        )}
         {deletion.isError && (
           <Alert severity="error" sx={{ mt: 1.5 }}>
-            {conflict
-              ? t("library.courseNotEmpty")
-              : apiErrorMessage(deletion.error, t)}
+            {apiErrorMessage(deletion.error, t)}
           </Alert>
         )}
       </DialogContent>

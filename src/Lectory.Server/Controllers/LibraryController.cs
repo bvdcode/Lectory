@@ -84,8 +84,8 @@ namespace Lectory.Server.Controllers
 
         [Authorize(Roles = Session.AdminRole)]
         [HttpDelete("categories/{id:guid}")]
-        public async Task<IActionResult> DeleteCourseAsync(Guid id, CancellationToken ct)
-            => WriteResult(new(await mediator.Send(new DeleteCourse(id), ct)));
+        public async Task<IActionResult> DeleteCourseAsync(Guid id, [FromQuery] bool includeLessons, CancellationToken ct)
+            => WriteResult(new(await mediator.Send(new DeleteCourse(id, includeLessons), ct)));
 
         [Authorize(Roles = Session.AdminRole)]
         [HttpPost("lessons")]
