@@ -25,6 +25,14 @@ namespace Lectory.Server.Controllers
             [FromQuery, MaxLength(SearchLibraryHandler.MaxQueryLength)] string? q, CancellationToken ct)
             => mediator.Send(new SearchLibrary(Session.GetUserId(User)!.Value, q), ct);
 
+        [HttpGet("catalog")]
+        public Task<CatalogEntryDto[]> ReadCatalogIndexAsync(CancellationToken ct)
+            => mediator.Send(new ReadCatalogIndex(), ct);
+
+        [HttpGet("catalog/cards")]
+        public Task<CourseDto[]> ReadCatalogCardsAsync([FromQuery, MaxLength(32)] Guid[] ids, CancellationToken ct)
+            => mediator.Send(new ReadCourses(ids), ct);
+
         [HttpGet("categories")]
         public Task<CourseDto[]> ReadCoursesAsync(CancellationToken ct)
             => mediator.Send(new ReadCourses(), ct);

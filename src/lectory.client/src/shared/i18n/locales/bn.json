@@ -200,7 +200,18 @@
     "dropVideo": "এখানে ভিডিও টেনে আনুন অথবা একটি ফাইল বাছুন।",
     "invalidVideo": "খালি নয় এমন MP4, M4V, WebM বা OGV ভিডিও বাছুন।",
     "pauseUpload": "বিরতি",
-    "resumeUpload": "আপলোড চালিয়ে যান"
+    "resumeUpload": "আপলোড চালিয়ে যান",
+    "catalog": {
+      "resume": "শেখা চালিয়ে যান",
+      "recommended": "আপনার জন্য প্রস্তাবিত",
+      "all": "সব কোর্স",
+      "filters": "ফিল্টার",
+      "category": "বিভাগ",
+      "school": "স্কুল",
+      "tag": "ট্যাগ",
+      "tags": "ট্যাগসমূহ",
+      "noMatches": "এই ফিল্টারে কোনো কোর্স পাওয়া যায়নি।"
+    }
   },
   "study": {
     "notStarted": "শুরু হয়নি",

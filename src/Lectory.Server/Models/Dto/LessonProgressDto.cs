@@ -3,5 +3,5 @@
 
 namespace Lectory.Server.Models.Dto
 {
-    public record LessonProgressDto(Guid LessonId, Guid CourseId, int Percent);
+    public record LessonProgressDto(Guid LessonId, Guid CourseId, int Percent, DateTime LastStudiedAt);
 }

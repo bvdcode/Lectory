@@ -1,4 +1,3 @@
-import { coursePercent, useStudyProgress } from "./studyApi";
 import AddOutlined from "@mui/icons-material/AddOutlined";
 import { Fab, Menu, MenuItem, Tooltip } from "@mui/material";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -12,20 +11,17 @@ import {
   readImportCards,
   type ImportCard,
 } from "./courseTransferApi";
-import { useCourseAddedAt } from "./useCourseAddedAt";
+import CatalogShelf from "./CatalogShelf";
 import CourseImportDialog from "./CourseImportDialog";
 import CourseEditor from "./CourseEditor";
-import LibrarySurface, { LibraryEmpty, LibraryLoading } from "./LibrarySurface";
-import { LibraryTile, LibraryTiles } from "./LibraryTiles";
-import { courseCoverUrl, libraryQueryKey, readCourses } from "./libraryApi";
+import LibrarySurface from "./LibrarySurface";
+import { catalogKey, libraryQueryKey } from "./libraryApi";
 import { coursePath } from "./libraryRoutes";
 
 export default function CoursesPage({ user, session }: AccountPage) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const cache = useQueryClient();
-  const addedAt = useCourseAddedAt();
   usePageTitle(t("library.heading"));
-  const progress = useStudyProgress(user.id);
   const navigate = useNavigate();
   const [adding, setAdding] = useState(false);
   const [importing, setImporting] = useState(false);
@@ -54,7 +50,7 @@ export default function CoursesPage({ user, session }: AccountPage) {
         previous.some((item) => !incoming.some((entry) => item.id === entry.id))
       ) {
         await cache.invalidateQueries({
-          queryKey: libraryQueryKey(user.id, "categories"),
+          queryKey: catalogKey(user.id),
         });
       }
       return incoming;
@@ -64,91 +60,12 @@ export default function CoursesPage({ user, session }: AccountPage) {
         ? 2500
         : false,
   });
-  const categories = useQuery({
-    queryKey: libraryQueryKey(user.id, "categories"),
-    queryFn: ({ signal }) => readCourses(signal),
-  });
-  if (!categories.data) {
-    return (
-      <LibraryLoading
-        error={categories.error}
-        retry={() => void categories.refetch()}
-      />
-    );
-  }
-
-  const counts = new Map<string, number>();
-  for (const course of categories.data) {
-    counts.set(course.title, (counts.get(course.title) ?? 0) + 1);
-  }
-  const available = new Set(categories.data.map((course) => course.id));
-  const cards = [
-    ...categories.data.map((course) => ({
-      id: course.id,
-      title: course.title,
-      course,
-    })),
-    ...(user.isAdmin ? (imports.data ?? []) : [])
-      .filter((item) => !available.has(item.id))
-      .map((item) => ({
-        id: item.id,
-        title: item.progress.title,
-        transfer: item.progress,
-      })),
-  ].sort(
-    (a, b) =>
-      a.title.localeCompare(b.title, i18n.language) || a.id.localeCompare(b.id),
-  );
-
   return (
-    <LibrarySurface hasFloatingAction={user.isAdmin}>
-      {cards.length ? (
-        <LibraryTiles>
-          {cards.map((card) => {
-            if ("transfer" in card) {
-              return (
-                <LibraryTile
-                  key={card.id}
-                  title={card.title}
-                  description={null}
-                  to={"?import=" + card.id}
-                  transfer={card.transfer}
-                />
-              );
-            }
-            const category = card.course;
-            return (
-              <LibraryTile
-                key={category.id}
-                title={category.title}
-                addedAt={
-                  user.isAdmin && (counts.get(category.title) ?? 0) > 1
-                    ? addedAt(category.createdAt)
-                    : undefined
-                }
-                authorName={category.authorName}
-                coverUrl={courseCoverUrl(category)}
-                percent={
-                  progress.data
-                    ? coursePercent(
-                        progress.data,
-                        category.id,
-                        category.lessonCount,
-                      )
-                    : undefined
-                }
-                detail={t("library.lessonCount", {
-                  count: category.lessonCount,
-                })}
-                description={category.description}
-                to={coursePath(category.id)}
-              />
-            );
-          })}
-        </LibraryTiles>
-      ) : (
-        <LibraryEmpty>{t("library.emptyCourses")}</LibraryEmpty>
-      )}
+    <LibrarySurface hasFloatingAction={user.isAdmin} showScrollTop>
+      <CatalogShelf
+        user={user}
+        imports={user.isAdmin ? (imports.data ?? []) : []}
+      />
       {user.isAdmin && (
         <>
           <Tooltip title={t("library.addCourse")}>

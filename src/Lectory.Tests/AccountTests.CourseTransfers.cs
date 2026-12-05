@@ -37,8 +37,13 @@ namespace Lectory.Tests
                 JsonElement session = await SessionAsync(admin);
                 const string library = "/api/library/categories";
                 using HttpResponseMessage created = await SendAsync(admin, session, HttpMethod.Post, library,
-                    new { title = "Drawing", authorName = "School", description = "Course details", coverData = Convert.ToBase64String(image) });
+                    new { title = "Drawing", authorName = "School", category = " Art ", tags = new[] { " Charcoal ", "CHARCOAL" }, description = "Course details", coverData = Convert.ToBase64String(image) });
                 Guid categoryId = await ResultIdAsync(created);
+                CatalogEntryDto[] index = (await admin.GetFromJsonAsync<CatalogEntryDto[]>("/api/library/catalog"))!;
+                Assert.That(index.Single().Category, Is.EqualTo("Art"));
+                Assert.That(index.Single().Tags, Is.EqualTo(new[] { "Charcoal" }));
+                Assert.That((await admin.GetFromJsonAsync<CourseDto[]>($"/api/library/catalog/cards?ids={categoryId}"))!.Single().Id, Is.EqualTo(categoryId));
+                Assert.That((await admin.GetFromJsonAsync<LibrarySearchHitDto[]>("/api/library/search?q=harco"))!.Single().CourseId, Is.EqualTo(categoryId));
                 string sourceCourse = $"{library}/{categoryId}";
                 string description = "## Full transcript\n" + new string('x', 3100);
                 using HttpResponseMessage videoLesson = await SendAsync(admin, session, HttpMethod.Post, "/api/library/lessons",
@@ -139,6 +144,8 @@ namespace Lectory.Tests
                 Assert.That(import, Is.Not.EqualTo(categoryId));
 
                 CourseShelfDto copied = (await importer.GetFromJsonAsync<CourseShelfDto>($"{library}/{import}"))!;
+                Assert.That(copied.Course.Category, Is.EqualTo("Art"));
+                Assert.That(copied.Course.Tags, Is.EqualTo(new[] { "Charcoal" }));
                 Assert.That(copied.Course.Title, Is.EqualTo("Drawing"));
                 Assert.That(copied.Course.AuthorName, Is.EqualTo("School"));
                 Assert.That(copied.Course.Description, Is.EqualTo("Course details"));

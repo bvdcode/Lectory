@@ -71,7 +71,7 @@ namespace Lectory.Server.Handlers.Study
                 if (previous != entry.Percent)
                 {
                     await hub.Clients.User(request.UserId.ToString()).SendAsync("ProgressChanged",
-                        new LessonProgressDto(entry.LessonId, lesson.CourseId, entry.Percent), ct);
+                        new LessonProgressDto(entry.LessonId, lesson.CourseId, entry.Percent, entry.UpdatedAt), ct);
                 }
                 return LibraryWriteStatus.Saved;
             }

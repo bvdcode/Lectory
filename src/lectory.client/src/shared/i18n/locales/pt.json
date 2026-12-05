@@ -201,7 +201,18 @@
     "dropVideo": "Arraste um vídeo para cá ou escolha um arquivo.",
     "invalidVideo": "Escolha um vídeo MP4, M4V, WebM ou OGV que não esteja vazio.",
     "pauseUpload": "Pausar",
-    "resumeUpload": "Retomar envio"
+    "resumeUpload": "Retomar envio",
+    "catalog": {
+      "resume": "Continuar aprendendo",
+      "recommended": "Recomendados para você",
+      "all": "Todos os cursos",
+      "filters": "Filtros",
+      "category": "Categoria",
+      "school": "Escola",
+      "tag": "Tag",
+      "tags": "Tags",
+      "noMatches": "Nenhum curso corresponde a estes filtros."
+    }
   },
   "study": {
     "notStarted": "Não iniciado",

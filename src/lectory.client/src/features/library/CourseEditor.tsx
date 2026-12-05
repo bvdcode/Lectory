@@ -1,5 +1,6 @@
 import {
   Alert,
+  Autocomplete,
   Box,
   Button,
   Divider,
@@ -10,15 +11,18 @@ import {
   Stack,
   TextField,
 } from "@mui/material";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useId, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { apiErrorMessage } from "../../shared/apiErrorMessage";
 import CourseImportLink from "./CourseImportLink";
+import { catalogOptions } from "./courseCatalog";
 import CourseFields from "./CourseFields";
 import { courseCoverInput, type CourseCoverEdit } from "./courseCoverEdit";
 import {
   courseCoverUrl,
+  catalogKey,
+  readCatalog,
   libraryQueryKey,
   saveItem,
   type Course,
@@ -39,7 +43,14 @@ export default function CourseEditor({
   userId: string;
   requestToken: string;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const [category, setCategory] = useState(course?.category ?? "");
+  const [tags, setTags] = useState<string[]>(course?.tags ?? []);
+  const catalog = useQuery({
+    queryKey: catalogKey(userId),
+    queryFn: ({ signal }) => readCatalog(signal),
+  });
+  const options = catalogOptions(catalog.data ?? [], i18n.language);
   const queryClient = useQueryClient();
   const titleId = useId();
   const [author, setAuthor] = useState(course?.authorName ?? "");
@@ -54,6 +65,8 @@ export default function CourseEditor({
           title: title.trim(),
           description,
           authorName: author.trim(),
+          category: category.trim(),
+          tags: tags.map((tag) => tag.trim()).filter(Boolean),
           ...(await courseCoverInput(cover)),
         },
         course?.id,
@@ -127,7 +140,59 @@ export default function CourseEditor({
               cover={cover}
               setCover={setCover}
               busy={save.isPending}
-            />
+            >
+              <Autocomplete
+                freeSolo
+                disabled={save.isPending}
+                options={options.category}
+                inputValue={category}
+                onInputChange={(_, value) => setCategory(value)}
+                renderInput={(params) => (
+                  <TextField
+                    {...params}
+                    label={t("library.catalog.category")}
+                    slotProps={{
+                      ...params.slotProps,
+                      htmlInput: {
+                        ...params.slotProps.htmlInput,
+                        maxLength: 80,
+                      },
+                    }}
+                  />
+                )}
+              />
+              <Autocomplete
+                freeSolo
+                multiple
+                autoSelect
+                filterSelectedOptions
+                disabled={save.isPending}
+                options={options.tag}
+                value={tags}
+                onChange={(_, values) =>
+                  setTags(
+                    [
+                      ...new Set(
+                        values.map((tag) => tag.trim()).filter(Boolean),
+                      ),
+                    ].slice(0, 24),
+                  )
+                }
+                renderInput={(params) => (
+                  <TextField
+                    {...params}
+                    label={t("library.catalog.tags")}
+                    slotProps={{
+                      ...params.slotProps,
+                      htmlInput: {
+                        ...params.slotProps.htmlInput,
+                        maxLength: 80,
+                      },
+                    }}
+                  />
+                )}
+              />
+            </CourseFields>
             {course && (
               <CourseImportLink
                 course={course.id}

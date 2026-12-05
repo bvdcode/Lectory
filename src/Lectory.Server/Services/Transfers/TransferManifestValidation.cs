@@ -14,6 +14,7 @@ namespace Lectory.Server.Services.Transfers
         {
             if (manifest.Version != TransferManifest.FormatVersion || !Text(manifest.Title, 120)
                 || !OptionalText(manifest.Description, 2000) || !OptionalText(manifest.Author, CourseAuthor.NameLimit)
+                || !CourseClassification.IsValid(manifest.Category, manifest.Tags)
                 || manifest.Blocks is null || manifest.Lessons is null)
             {
                 throw new InvalidDataException("Unsupported course manifest.");

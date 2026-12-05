@@ -8,7 +8,7 @@ import {
   TextField,
 } from "@mui/material";
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { apiErrorMessage } from "../../shared/apiErrorMessage";
 import {
@@ -20,6 +20,7 @@ import { libraryQueryKey, readAuthorNames } from "./libraryApi";
 
 export default function CourseFields({
   userId,
+  children,
   author,
   setAuthor,
   existingCover,
@@ -28,6 +29,7 @@ export default function CourseFields({
   busy,
 }: {
   userId: string;
+  children: ReactNode;
   author: string;
   setAuthor: (name: string) => void;
   existingCover?: string;
@@ -89,6 +91,7 @@ export default function CourseFields({
           />
         )}
       />
+      {children}
       {invalidCover && (
         <Alert severity="error">{t("library.invalidCover")}</Alert>
       )}

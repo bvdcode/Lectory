@@ -3,6 +3,7 @@ import { fetchApi } from "../../shared/apiRequest";
 import { libraryQueryKey } from "./libraryApi";
 
 export type LessonProgress = {
+  lastStudiedAt: string;
   lessonId: string;
   courseId: string;
   percent: number;
@@ -43,7 +44,7 @@ export function useStudyProgress(user: string) {
   });
 }
 export function coursePercent(
-  entries: LessonProgress[] | undefined,
+  entries: Pick<LessonProgress, "courseId" | "percent">[] | undefined,
   courseId: string,
   count: number,
 ) {

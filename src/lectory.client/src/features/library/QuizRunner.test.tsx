@@ -102,7 +102,12 @@ test("question cards retain earlier answers and grade them together on the last 
     expect((await screen.findByRole("alert")).textContent).toContain("2 of 2");
     await waitFor(() => {
       expect(client.getQueryData(libraryQueryKey(user, "progress"))).toEqual([
-        { lessonId: "quiz", courseId: "course", percent: 100 },
+        {
+          lessonId: "quiz",
+          courseId: "course",
+          percent: 100,
+          lastStudiedAt: expect.any(String),
+        },
       ]);
     });
     expect(fetch).toHaveBeenCalledExactlyOnceWith(

@@ -54,7 +54,7 @@ namespace Lectory.Server.Handlers.Transfers
                 ? files.Cover(course.Id, course.CoverVersion)?.Asset ?? throw new InvalidDataException("The course cover is unavailable.")
                 : null;
             return new TransferManifest(TransferManifest.FormatVersion, course.Title, course.Description, course.Author?.Name,
-                cover, blocks, [.. lessons]);
+                cover, blocks, [.. lessons], course.Category, course.Tags);
         }
 
         private TransferSubtitle[] ReadSubtitles(Lesson lesson, IEnumerable<LessonSubtitleSegment> segments)

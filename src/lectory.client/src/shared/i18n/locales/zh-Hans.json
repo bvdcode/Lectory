@@ -200,7 +200,18 @@
     "dropVideo": "将视频拖到此处，或选择文件。",
     "invalidVideo": "请选择非空的 MP4、M4V、WebM 或 OGV 视频文件。",
     "pauseUpload": "暂停",
-    "resumeUpload": "继续上传"
+    "resumeUpload": "继续上传",
+    "catalog": {
+      "resume": "继续学习",
+      "recommended": "为你推荐",
+      "all": "全部课程",
+      "filters": "筛选",
+      "category": "分类",
+      "school": "学校",
+      "tag": "标签",
+      "tags": "标签",
+      "noMatches": "没有符合筛选条件的课程。"
+    }
   },
   "study": {
     "notStarted": "未开始",

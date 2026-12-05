@@ -1,11 +1,11 @@
 import { useCourseAddedAt } from "./useCourseAddedAt";
 import CourseMetadata from "./CourseMetadata";
 import { useStudyProgress, coursePercent } from "./studyApi";
-import { Box, Divider, Stack } from "@mui/material";
+import { Box, Chip, Divider, Stack } from "@mui/material";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import type { AccountPage } from "../accounts/AccountPageLayout";
 import usePageTitle from "../../shared/usePageTitle";
 import CourseLessons from "./CourseLessons";
@@ -133,6 +133,41 @@ function CourseShelf({ id, user, session }: AccountPage & { id: string }) {
                 />
               </Stack>
             </Stack>
+            {(category.category || Boolean(category.tags?.length)) && (
+              <Stack
+                direction="row"
+                spacing={0.75}
+                useFlexGap
+                sx={{ flexWrap: "wrap" }}
+              >
+                {category.category && (
+                  <Chip
+                    component={Link}
+                    clickable
+                    size="small"
+                    label={category.category}
+                    to={
+                      libraryPath +
+                      "?" +
+                      new URLSearchParams({ category: category.category })
+                    }
+                    sx={{ maxWidth: "100%" }}
+                  />
+                )}
+                {category.tags?.map((tag) => (
+                  <Chip
+                    key={tag}
+                    component={Link}
+                    clickable
+                    size="small"
+                    variant="outlined"
+                    label={tag}
+                    to={libraryPath + "?" + new URLSearchParams({ tag })}
+                    sx={{ maxWidth: "100%" }}
+                  />
+                ))}
+              </Stack>
+            )}
             {category.description && (
               <LibraryDescription text={category.description} />
             )}

@@ -201,7 +201,18 @@
     "dropVideo": "Déposez une vidéo ici ou choisissez un fichier.",
     "invalidVideo": "Choisissez une vidéo MP4, M4V, WebM ou OGV non vide.",
     "pauseUpload": "Mettre en pause",
-    "resumeUpload": "Reprendre l’importation"
+    "resumeUpload": "Reprendre l’importation",
+    "catalog": {
+      "resume": "Reprendre un cours",
+      "recommended": "Suggestions pour vous",
+      "all": "Tous les cours",
+      "filters": "Filtres",
+      "category": "Catégorie",
+      "school": "École",
+      "tag": "Étiquette",
+      "tags": "Étiquettes",
+      "noMatches": "Aucun cours ne correspond à ces filtres."
+    }
   },
   "study": {
     "notStarted": "À commencer",

@@ -200,7 +200,18 @@
     "dropVideo": "یہاں ویڈیو گھسیٹ کر لائیں یا فائل منتخب کریں۔",
     "invalidVideo": "MP4، M4V، WebM یا OGV فارمیٹ کی غیر خالی ویڈیو منتخب کریں۔",
     "pauseUpload": "وقفہ دیں",
-    "resumeUpload": "اپ لوڈ جاری رکھیں"
+    "resumeUpload": "اپ لوڈ جاری رکھیں",
+    "catalog": {
+      "resume": "سیکھنا جاری رکھیں",
+      "recommended": "آپ کے لیے تجویز کردہ",
+      "all": "تمام کورسز",
+      "filters": "فلٹرز",
+      "category": "زمرہ",
+      "school": "اسکول",
+      "tag": "ٹیگ",
+      "tags": "ٹیگز",
+      "noMatches": "ان فلٹرز سے کوئی کورس نہیں ملا۔"
+    }
   },
   "study": {
     "notStarted": "شروع نہیں ہوا",

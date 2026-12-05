@@ -21,6 +21,11 @@ namespace Lectory.Server.Database
         [MaxLength(2000)]
         public string? Description { get; set; }
 
+        [MaxLength(CourseClassification.LabelLimit)]
+        public string? Category { get; set; }
+
+        public string[]? Tags { get; set; }
+
         public Guid? AuthorId { get; set; }
 
         [ForeignKey(nameof(AuthorId)), DeleteBehavior(DeleteBehavior.Restrict)]

@@ -204,7 +204,18 @@
     "dropVideo": "أفلت فيديو هنا أو اختر ملفًا.",
     "invalidVideo": "اختر ملف فيديو غير فارغ بصيغة MP4 أو M4V أو WebM أو OGV.",
     "pauseUpload": "إيقاف مؤقت",
-    "resumeUpload": "استئناف الرفع"
+    "resumeUpload": "استئناف الرفع",
+    "catalog": {
+      "resume": "تابع التعلّم",
+      "recommended": "دورات مقترحة لك",
+      "all": "كل الدورات",
+      "filters": "تصفية",
+      "category": "الفئة",
+      "school": "المدرسة",
+      "tag": "الوسم",
+      "tags": "الوسوم",
+      "noMatches": "لا توجد دورات تطابق هذه الخيارات."
+    }
   },
   "study": {
     "notStarted": "لم يبدأ",

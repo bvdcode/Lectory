@@ -4,7 +4,7 @@
 namespace Lectory.Server.Models.Transfers
 {
     internal record TransferManifest(int Version, string Title, string? Description, string? Author,
-        TransferAsset? Cover, TransferBlock[] Blocks, TransferLesson[] Lessons)
+        TransferAsset? Cover, TransferBlock[] Blocks, TransferLesson[] Lessons, string? Category = null, string[]? Tags = null)
     {
         internal const int FormatVersion = 1;
 

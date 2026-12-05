@@ -200,7 +200,18 @@
     "dropVideo": "वीडियो यहाँ खींचें या फ़ाइल चुनें।",
     "invalidVideo": "MP4, M4V, WebM या OGV की कोई गैर-रिक्त वीडियो फ़ाइल चुनें।",
     "pauseUpload": "रोकें",
-    "resumeUpload": "अपलोड जारी रखें"
+    "resumeUpload": "अपलोड जारी रखें",
+    "catalog": {
+      "resume": "पढ़ाई जारी रखें",
+      "recommended": "आपके लिए सुझाए गए कोर्स",
+      "all": "सभी कोर्स",
+      "filters": "फ़िल्टर",
+      "category": "श्रेणी",
+      "school": "स्कूल",
+      "tag": "टैग",
+      "tags": "टैग",
+      "noMatches": "इन फ़िल्टर से कोई कोर्स नहीं मिला।"
+    }
   },
   "study": {
     "notStarted": "शुरू नहीं हुआ",

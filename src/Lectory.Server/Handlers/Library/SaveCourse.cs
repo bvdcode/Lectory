@@ -19,7 +19,7 @@ namespace Lectory.Server.Handlers.Library
         {
             CourseInput input = request.Input;
             string title = input.Title.Trim();
-            if (title.Length == 0 || title.Contains('\0') || input.Description?.Contains('\0') == true
+            if (!CourseClassification.IsValid(input.Category, input.Tags) || title.Length == 0 || title.Contains('\0') || input.Description?.Contains('\0') == true
                 || input.AuthorName?.Contains('\0') == true || (input.RemoveCover && input.CoverData is not null))
             {
                 return new(LibraryWriteStatus.InvalidInput);
@@ -33,6 +33,7 @@ namespace Lectory.Server.Handlers.Library
                 return new(LibraryWriteStatus.Missing);
             }
 
+            CourseClassification.Apply(course, input.Category ?? course.Category, input.Tags ?? course.Tags);
             course.Title = title;
             course.Description = input.Description?.Trim();
             await CourseAuthorChanges.ApplyAsync(db, course, input.AuthorName, ct);

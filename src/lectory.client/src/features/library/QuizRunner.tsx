@@ -47,6 +47,7 @@ export default function QuizRunner({
       if (r.correct === r.total) {
         updateProgress(client, user, {
           lessonId: id,
+          lastStudiedAt: new Date().toISOString(),
           courseId: course,
           percent: 100,
         });

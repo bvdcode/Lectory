@@ -32,6 +32,8 @@ namespace Lectory.Server.Handlers.Library
 
             LibrarySearchHitDto[] courses = await db.Courses
                 .Where(course => EF.Functions.ILike(course.Title, pattern, EscapeCharacter)
+                    || (course.Category != null && EF.Functions.ILike(course.Category, pattern, EscapeCharacter))
+                    || (course.Tags != null && course.Tags.Any(tag => EF.Functions.ILike(tag, pattern, EscapeCharacter)))
                     || (course.Author != null && EF.Functions.ILike(course.Author.Name, pattern, EscapeCharacter))
                     || (course.Description != null && EF.Functions.ILike(course.Description, pattern, EscapeCharacter)))
                 .OrderByDescending(course => EF.Functions.ILike(course.Title, pattern, EscapeCharacter))

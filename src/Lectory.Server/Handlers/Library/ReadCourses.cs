@@ -8,13 +8,18 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Lectory.Server.Handlers.Library
 {
-    internal record ReadCourses : IRequest<CourseDto[]>;
+    internal record ReadCourses(Guid[]? Ids = null) : IRequest<CourseDto[]>;
 
     internal class ReadCoursesHandler(LectoryDbContext db) : IRequestHandler<ReadCourses, CourseDto[]>
     {
         public Task<CourseDto[]> Handle(ReadCourses request, CancellationToken ct)
         {
-            return db.Courses.AsNoTracking().OrderBy(course => course.Title).ThenBy(course => course.Id)
+            IQueryable<Course> courses = db.Courses.AsNoTracking();
+            if (request.Ids is { } ids)
+            {
+                courses = courses.Where(course => ids.Contains(course.Id));
+            }
+            return courses.OrderBy(course => course.Title).ThenBy(course => course.Id)
                 .Select(course => new CourseDto
                 {
                     Id = course.Id,
@@ -22,6 +27,8 @@ namespace Lectory.Server.Handlers.Library
                     Title = course.Title,
                     Description = course.Description,
                     AuthorName = course.Author == null ? null : course.Author.Name,
+                    Category = course.Category,
+                    Tags = course.Tags,
                     CoverVersion = course.CoverVersion,
                     LessonCount = course.Lessons.Count,
                 }).ToArrayAsync(ct);

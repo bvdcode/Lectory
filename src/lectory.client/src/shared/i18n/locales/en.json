@@ -200,7 +200,18 @@
     "dropVideo": "Drop a video here or choose a file.",
     "invalidVideo": "Choose a non-empty MP4, M4V, WebM or OGV video.",
     "pauseUpload": "Pause",
-    "resumeUpload": "Resume upload"
+    "resumeUpload": "Resume upload",
+    "catalog": {
+      "resume": "Continue learning",
+      "recommended": "Recommended for you",
+      "all": "All courses",
+      "filters": "Filters",
+      "category": "Category",
+      "school": "School",
+      "tag": "Tag",
+      "tags": "Tags",
+      "noMatches": "No courses match these filters."
+    }
   },
   "study": {
     "notStarted": "Not started",

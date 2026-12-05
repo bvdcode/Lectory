@@ -43,6 +43,8 @@ Sign in as an administrator and choose **Add course**. Add a title, an optional 
 
 Videos upload in 8 MiB requests. Pause and resume in the form. After reloading the page, select the same file in the same browser to continue from the last saved byte. Course covers are stored under `/media/courses/<course-id>/covers`, and uploaded videos under `/media/courses/<course-id>/lessons/<upload-id>`. Existing catalog entries keep their original paths. Administrators can delete a lesson or confirm deletion of an entire course in its editor. Deletion removes the selected material, notes and progress. Lectory retains videos referenced by other lessons and media supplied outside its managed directories. Pending file cleanup resumes after a restart.
 
+The library displays 12 courses per page. Use the category, school and tag filters together, or resume a recent unfinished course from the home page. Recommendations use categories, tags and schools from courses you have studied. Administrators can set a category and tags in the course editor. These labels travel with course imports.
+
 Each account has its own viewing history and timestamped lesson notes. Lectory remembers the playback position and counts distinct watched intervals. Watching 90% completes a lesson. Course progress averages all its lessons, including partial views. Signed-in devices receive live progress updates.
 
 Courses can contain a flat list or optional blocks. In the course footer, choose **Add lesson → Add block**, set its order and select the lessons that belong to it. Removing a block returns its lessons to the course list.

@@ -7,6 +7,8 @@ export type Course = {
   title: string;
   description: string | null;
   lessonCount: number;
+  category: string | null;
+  tags: string[] | null;
   authorName: string | null;
   coverVersion: string | null;
 };
@@ -47,6 +49,8 @@ type LibraryTextInput = {
 
 export type CourseInput = LibraryTextInput & {
   authorName: string;
+  category: string;
+  tags: string[];
   coverData?: string;
   removeCover?: boolean;
 };
@@ -71,8 +75,20 @@ async function read<T>(path: string, signal: AbortSignal): Promise<T> {
   return (await fetchApi(`${api}/${path}`, { signal })).json();
 }
 
-export const readCourses = (signal: AbortSignal) =>
-  read<Course[]>("categories", signal);
+export type CatalogEntry = Pick<
+  Course,
+  "id" | "title" | "authorName" | "category" | "tags" | "lessonCount"
+>;
+export const catalogKey = (user: string) => libraryQueryKey(user, "catalog");
+export const readCatalog = (signal: AbortSignal) =>
+  read<CatalogEntry[]>("catalog", signal);
+export function readCourseCards(ids: string[], signal: AbortSignal) {
+  const params = new URLSearchParams();
+  for (const id of ids) {
+    params.append("ids", id);
+  }
+  return read<Course[]>("catalog/cards?" + params.toString(), signal);
+}
 
 export const readCourse = (id: string, signal: AbortSignal) =>
   read<CourseShelf>(`categories/${id}`, signal);

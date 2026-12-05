@@ -94,7 +94,7 @@ export default function LibrarySurface({
             sx={(theme) => ({
               position: "fixed",
               insetInlineEnd: { xs: theme.spacing(2), sm: theme.spacing(3) },
-              bottom: `calc(env(safe-area-inset-bottom) + ${theme.spacing(2)})`,
+              bottom: `calc(env(safe-area-inset-bottom) + ${theme.spacing(hasFloatingAction ? 10 : 2)})`,
               zIndex: 2,
             })}
           >

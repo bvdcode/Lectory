@@ -200,7 +200,18 @@
     "dropVideo": "Tarik video ke sini atau pilih berkas.",
     "invalidVideo": "Pilih video MP4, M4V, WebM, atau OGV yang tidak kosong.",
     "pauseUpload": "Jeda",
-    "resumeUpload": "Lanjutkan unggahan"
+    "resumeUpload": "Lanjutkan unggahan",
+    "catalog": {
+      "resume": "Lanjutkan belajar",
+      "recommended": "Rekomendasi untuk Anda",
+      "all": "Semua kursus",
+      "filters": "Filter",
+      "category": "Kategori",
+      "school": "Sekolah",
+      "tag": "Tag",
+      "tags": "Tag",
+      "noMatches": "Tidak ada kursus yang cocok dengan filter ini."
+    }
   },
   "study": {
     "notStarted": "Belum dimulai",

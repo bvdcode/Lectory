@@ -37,11 +37,12 @@ export default function AccountPageLayout({
       />
       <Container
         component="main"
+        disableGutters={expanded}
         maxWidth={expanded ? false : pageMaxWidth}
         sx={{
           flex: 1,
           minHeight: 0,
-          p: expanded ? { ...pagePadding, xs: 0 } : pagePadding,
+          p: expanded ? 0 : pagePadding,
           display: "flex",
           flexDirection: "column",
           overflow: "hidden",

@@ -23,6 +23,8 @@ namespace Lectory.Server.Handlers.Library
                         Title = course.Title,
                         Description = course.Description,
                         AuthorName = course.Author == null ? null : course.Author.Name,
+                        Category = course.Category,
+                        Tags = course.Tags,
                         CoverVersion = course.CoverVersion,
                         LessonCount = course.Lessons.Count,
                     },

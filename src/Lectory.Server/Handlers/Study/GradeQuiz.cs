@@ -42,7 +42,7 @@ namespace Lectory.Server.Handlers.Study
                 { logger.LogInformation(e, "Quiz passed concurrently"); }
                 catch (DbUpdateException e) when (e.InnerException is PostgresException { SqlState: PostgresErrorCodes.ForeignKeyViolation })
                 { logger.LogInformation(e, "Quiz removed during grading"); return null; }
-                await hub.Clients.User(request.User.ToString()).SendAsync("ProgressChanged",new LessonProgressDto(request.Lesson,courseId,100),ct);
+                await hub.Clients.User(request.User.ToString()).SendAsync("ProgressChanged",new LessonProgressDto(request.Lesson,courseId,100,DateTime.UtcNow),ct);
             }
             return new(correct,doc.Questions.Length);
         }

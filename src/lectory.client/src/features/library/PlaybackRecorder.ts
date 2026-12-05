@@ -82,6 +82,7 @@ export class PlaybackRecorder {
       );
       updateProgress(this.client, this.user, {
         lessonId: this.lesson,
+        lastStudiedAt: new Date().toISOString(),
         courseId: this.course,
         percent,
       });

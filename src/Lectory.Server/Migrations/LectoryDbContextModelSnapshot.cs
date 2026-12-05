@@ -18,7 +18,7 @@ namespace Lectory.Server.Migrations
         // If you encounter a merge conflict in the line below, it means you need to
         // discard one of the migration branches and recreate its migrations on top of
         // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-        public override string LastMigrationId => "20261205070319_AddMediaRemovals";
+        public override string LastMigrationId => "20261205071728_AddCourseClassification";
 
         protected override void BuildModel(ModelBuilder modelBuilder)
         {
@@ -81,6 +81,10 @@ namespace Lectory.Server.Migrations
                     b.Property<Guid?>("AuthorId")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("Category")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
                     b.Property<string>("CoverVersion")
                         .IsConcurrencyToken()
                         .HasMaxLength(48)
@@ -93,6 +97,9 @@ namespace Lectory.Server.Migrations
                     b.Property<string>("Description")
                         .HasMaxLength(2000)
                         .HasColumnType("character varying(2000)");
+
+                    b.PrimitiveCollection<string[]>("Tags")
+                        .HasColumnType("text[]");
 
                     b.Property<string>("Title")
                         .IsRequired()

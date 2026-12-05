@@ -26,6 +26,7 @@ namespace Lectory.Server.Handlers.Transfers
                 Description = manifest.Description,
             };
 
+            CourseClassification.Apply(course, manifest.Category, manifest.Tags);
             storage.ClearUnpublished(course.Id, manifest);
             if (manifest.Cover is TransferAsset cover)
             {
