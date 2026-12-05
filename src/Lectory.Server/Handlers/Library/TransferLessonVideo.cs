@@ -117,7 +117,7 @@ namespace Lectory.Server.Handlers.Library
             {
                 await db.SaveChangesAsync(ct);
                 await transaction.CommitAsync(ct);
-                await previews.PrepareAsync(files.RelativePath,ct);
+                await previews.PrepareAsync(files.RelativePath, poster: false, ct);
                 return new(StatusCodes.Status200OK, offset);
             }
             catch (DbUpdateException exception) when (exception.InnerException is PostgresException

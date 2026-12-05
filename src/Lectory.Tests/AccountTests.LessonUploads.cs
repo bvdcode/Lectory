@@ -3,6 +3,7 @@
 
 using Lectory.Server.Models.Dto;
 using NUnit.Framework;
+using System.Buffers.Binary;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
@@ -51,6 +52,12 @@ namespace Lectory.Tests
                 Assert.That(publish.StatusCode, Is.EqualTo(HttpStatusCode.OK));
                 using HttpResponseMessage preview = await member.GetAsync($"/api/library/lessons/{id}/preview");
                 Assert.That(preview.Content.Headers.ContentType?.MediaType, Is.EqualTo("image/png"));
+                using HttpResponseMessage poster = await member.GetAsync($"/api/library/lessons/{id}/preview?poster=true");
+                Assert.That(poster.Content.Headers.ContentType?.MediaType, Is.EqualTo("image/png"));
+                byte[] frame = await poster.Content.ReadAsByteArrayAsync();
+                Assert.That(BinaryPrimitives.ReadInt32BigEndian(frame.AsSpan(16, 4)), Is.EqualTo(48));
+                Assert.That(BinaryPrimitives.ReadInt32BigEndian(frame.AsSpan(20, 4)), Is.EqualTo(32));
+                Assert.That(Directory.GetFiles(Path.Combine(media.FullName, "previews"), "*.png"), Has.Length.EqualTo(2));
                 string infoUrl = $"/api/library/lessons/{id}/video-info";
                 using HttpClient anonymous = factory.CreateBrowser();
                 using HttpResponseMessage privateInfo = await anonymous.GetAsync(infoUrl);

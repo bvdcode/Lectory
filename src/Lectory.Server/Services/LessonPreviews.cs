@@ -29,6 +29,10 @@ namespace Lectory.Server.Services
     internal class LessonPreviews(MediaLibrary media, IMemoryCache cache, ILogger<LessonPreviews> logger) : IDisposable
     {
         private const long Budget = 192 * 1024 * 1024;
+        internal const string PosterSuffix = ".poster";
+        private const int PosterMaximumEdge = 1920;
+        private const int ThumbnailMaximumWidth = 480;
+        private const int ThumbnailMaximumHeight = 270;
         private readonly SemaphoreSlim _workers = new(1);
         private readonly MediaEngine _engine = new MediaEngineBuilder().AddContainer(new Mp4ReaderFactory(new() { TimestampMode = Mp4TimestampMode.LinearMovie }))
             .AddContainer(new MatroskaReaderFactory()).AddContainer(new OggReaderFactory())
@@ -81,10 +85,14 @@ namespace Lectory.Server.Services
             }
         }
 
-        public async Task<string?> PrepareAsync(string relative, CancellationToken ct)
+        public async Task<string?> PrepareAsync(string relative, bool poster, CancellationToken ct)
         {
             if (media.FindFile(relative) is not { } file) { return null; }
             string key = file.ReadVideoRevision(relative);
+            if (poster)
+            {
+                key += PosterSuffix;
+            }
             string target = $"previews/{key}.png";
             if (media.ResolveFile(target) is string cached) { return cached; }
             await _workers.WaitAsync(ct);
@@ -96,7 +104,7 @@ namespace Lectory.Server.Services
                 string draft = Path.Join(folder.FullName,Guid.NewGuid().ToString("N")+".tmp");
                 try
                 {
-                    await RenderAsync(file.PhysicalPath,draft,ct);
+                    await RenderAsync(file.PhysicalPath, draft, poster, ct);
                     string output = Path.Join(folder.FullName,key+".png");
                     File.Move(draft,output,true);
                     return output;
@@ -131,7 +139,7 @@ namespace Lectory.Server.Services
             }
         }
 
-        private async Task RenderAsync(string file,string output,CancellationToken ct)
+        private async Task RenderAsync(string file, string output, bool poster, CancellationToken ct)
         {
             await using RandomAccessStreamByteSource source = new(File.OpenRead(file));
             await using ContainerSession container = await _engine.OpenContainerAsync(source,new MediaOpenOptions { BufferBudgetBytes=Budget },ct);
@@ -145,8 +153,10 @@ namespace Lectory.Server.Services
             if (video.CanSeek) { await video.SeekAsync(time,ct); }
             using VideoFrame frame = await video.ReadFrameAtOrAfterAsync(time,ct) ?? throw new InvalidDataException("Missing preview frame.");
             MediaBufferAllocator allocator = new(Budget);
+            int width = poster ? PosterMaximumEdge : ThumbnailMaximumWidth;
+            int height = poster ? PosterMaximumEdge : ThumbnailMaximumHeight;
             using VideoFrame preview = SrgbPreview.Fit(frame,SdrPreviewColorPolicy.Resolve(frame.Format),
-                video.Stream.DisplayMatrix ?? VideoDisplayMatrix.Identity, 480,270,allocator,ct);
+                video.Stream.DisplayMatrix ?? VideoDisplayMatrix.Identity, width, height, allocator, ct);
             await using FileStream destination = new(output,FileMode.CreateNew,FileAccess.Write,FileShare.None);
             await PngEncoder.EncodeAsync(preview,destination,allocator,ct);
         }

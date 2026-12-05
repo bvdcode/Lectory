@@ -41,6 +41,8 @@ export type Block = { id: string; title: string; position: number };
 type CourseShelf = { category: Course; lessons: Lesson[]; blocks: Block[] };
 export const previewUrl = (lesson: Lesson) =>
   `/api/library/lessons/${lesson.id}/preview?v=${encodeURIComponent(lesson.updatedAtVersion ?? "")}`;
+export const posterUrl = (lesson: Lesson) =>
+  previewUrl(lesson) + "&poster=true";
 
 type LibraryTextInput = {
   title: string;

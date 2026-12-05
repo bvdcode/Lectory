@@ -27,6 +27,8 @@ namespace Lectory.Server.Services
             string key = new MediaFile(lease.Name, "video").ReadVideoRevision(relative);
             Delete("previews/" + key + ".png");
             Delete("previews/" + key + ".unsupported");
+            Delete("previews/" + key + LessonPreviews.PosterSuffix + ".png");
+            Delete("previews/" + key + LessonPreviews.PosterSuffix + ".unsupported");
             File.Delete(lease.Name);
         }
 

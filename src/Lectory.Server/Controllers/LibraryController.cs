@@ -111,8 +111,8 @@ namespace Lectory.Server.Controllers
             => WriteResult(new(await mediator.Send(new DeleteLesson(id), ct)));
 
         [HttpGet("lessons/{id:guid}/preview")]
-        public async Task<IActionResult> PreviewAsync(Guid id, CancellationToken ct)
-            => await mediator.Send(new ReadLessonPreview(id), ct) is string file ? PhysicalFile(file, "image/png") : NotFound();
+        public async Task<IActionResult> PreviewAsync(Guid id, [FromQuery] bool poster, CancellationToken ct)
+            => await mediator.Send(new ReadLessonPreview(id, poster), ct) is string file ? PhysicalFile(file, "image/png") : NotFound();
 
         [Authorize(Roles = Session.AdminRole), HttpPost("categories/{course:guid}/blocks")]
         public async Task<IActionResult> AddBlockAsync(Guid course, CourseBlockInput input, CancellationToken ct)

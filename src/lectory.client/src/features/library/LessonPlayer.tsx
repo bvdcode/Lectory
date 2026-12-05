@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 import { apiErrorMessage } from "../../shared/apiErrorMessage";
 import {
   libraryQueryKey,
-  previewUrl,
+  posterUrl,
   readVideoInfo,
   videoUrl,
   type Lesson,
@@ -146,7 +146,7 @@ export default function LessonPlayer({
             ref={videoRef}
             slot="media"
             src={videoUrl(lesson.id)}
-            poster={previewUrl(lesson)}
+            poster={posterUrl(lesson)}
             playsInline
             preload="metadata"
             aria-label={lesson.title}
