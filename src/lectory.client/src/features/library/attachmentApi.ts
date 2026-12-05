@@ -2,7 +2,12 @@ import { useQuery } from "@tanstack/react-query";
 import { fetchApi } from "../../shared/apiRequest";
 import { libraryQueryKey } from "./libraryApi";
 
-export type LessonAttachment = { id: string; name: string; sizeBytes: number };
+export type LessonAttachment = {
+  id: string;
+  name: string;
+  sizeBytes: number;
+  canPreview: boolean;
+};
 
 const attachmentsPath = (lesson: string) =>
   `/api/library/lessons/${lesson}/attachments`;

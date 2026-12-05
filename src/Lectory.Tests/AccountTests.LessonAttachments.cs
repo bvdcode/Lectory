@@ -108,7 +108,52 @@ namespace Lectory.Tests
                 using HttpResponseMessage readMarkdown = await member.GetAsync(markdownUrl);
                 Assert.That(await readMarkdown.Content.ReadAsByteArrayAsync(), Is.EqualTo(markdown));
                 using HttpResponseMessage unavailablePreview = await member.GetAsync(markdownUrl + "/preview");
-                Assert.That(unavailablePreview.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+                Assert.That(unavailablePreview.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+                Assert.That(unavailablePreview.Content.Headers.ContentType?.MediaType, Is.EqualTo("text/plain"));
+
+                foreach ((string fileName, string? mimeType, bool sandbox) in new (string, string?, bool)[]
+                {
+                    ("Illustration.PNG", "image/png", false),
+                    ("Cover.avif", "image/avif", false),
+                    ("Notes.txt", "text/plain", false),
+                    ("Results.csv", "text/plain", false),
+                    ("Example.js", "text/plain", false),
+                    ("Example.html", "text/html", true),
+                    ("Drawing.svg", "image/svg+xml", true),
+                    ("Recording.mp3", "audio/mpeg", false),
+                    ("Lesson.webm", "video/webm", false),
+                    ("Materials.zip", null, false),
+                })
+                {
+                    Guid attachmentId = Guid.NewGuid();
+                    string url = $"{listUrl}/{attachmentId}";
+                    using HttpResponseMessage upload = await UploadMaterialAsync(admin, session, url, fileName, markdown);
+                    Assert.That(upload.StatusCode, Is.EqualTo(HttpStatusCode.NoContent), fileName);
+
+                    JsonElement attachments = await member.GetFromJsonAsync<JsonElement>(listUrl);
+                    bool canPreview = attachments.EnumerateArray().Single(item => item.GetProperty("id").GetGuid() == attachmentId)
+                        .GetProperty("canPreview").GetBoolean();
+                    Assert.That(canPreview, Is.EqualTo(mimeType is not null), fileName);
+
+                    using HttpResponseMessage inline = await member.GetAsync(url + "/preview");
+                    if (mimeType is null)
+                    {
+                        Assert.That(inline.StatusCode, Is.EqualTo(HttpStatusCode.NotFound), fileName);
+                        using HttpResponseMessage archive = await member.GetAsync(url);
+                        Assert.That(archive.Content.Headers.ContentDisposition?.DispositionType, Is.EqualTo("attachment"), fileName);
+                        continue;
+                    }
+
+                    Assert.That(inline.StatusCode, Is.EqualTo(HttpStatusCode.OK), fileName);
+                    Assert.That(inline.Content.Headers.ContentType?.MediaType, Is.EqualTo(mimeType), fileName);
+                    Assert.That(inline.Content.Headers.ContentDisposition?.DispositionType, Is.EqualTo("inline"), fileName);
+                    Assert.That(await inline.Content.ReadAsByteArrayAsync(), Is.EqualTo(markdown), fileName);
+                    if (sandbox)
+                    {
+                        Assert.That(inline.Headers.GetValues("Content-Security-Policy").Single(), Does.StartWith("sandbox;"), fileName);
+                        Assert.That(inline.Headers.GetValues("Referrer-Policy").Single(), Is.EqualTo("no-referrer"), fileName);
+                    }
+                }
 
                 using HttpResponseMessage removedLesson = await SendAsync(admin, session, HttpMethod.Delete, lessonUrl);
                 Assert.That(removedLesson.StatusCode, Is.EqualTo(HttpStatusCode.NoContent));

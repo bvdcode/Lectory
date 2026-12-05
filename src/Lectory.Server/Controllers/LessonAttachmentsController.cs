@@ -35,14 +35,14 @@ namespace Lectory.Server.Controllers
             }
 
             Response.Headers.XContentTypeOptions = "nosniff";
-            return File(download.Content, "application/octet-stream", download.Name, enableRangeProcessing: true);
+            return File(download.Content, download.ContentType, download.Name, enableRangeProcessing: true);
         }
 
         [HttpGet("{id:guid}/preview")]
         [HttpHead("{id:guid}/preview")]
-        public async Task<IActionResult> PreviewPdfAsync(Guid lessonId, Guid id, CancellationToken ct)
+        public async Task<IActionResult> PreviewAsync(Guid lessonId, Guid id, CancellationToken ct)
         {
-            LessonAttachmentDownload? preview = await mediator.Send(new ReadLessonAttachment(lessonId, id, PreviewPdf: true), ct);
+            LessonAttachmentDownload? preview = await mediator.Send(new ReadLessonAttachment(lessonId, id, Preview: true), ct);
             if (preview is null)
             {
                 return NotFound();
@@ -52,7 +52,12 @@ namespace Lectory.Server.Controllers
             disposition.SetHttpFileName(preview.Name);
             Response.GetTypedHeaders().ContentDisposition = disposition;
             Response.Headers.XContentTypeOptions = "nosniff";
-            return File(preview.Content, "application/pdf", enableRangeProcessing: true);
+            if (AttachmentPreview.RequiresSandbox(preview.ContentType))
+            {
+                Response.Headers.ContentSecurityPolicy = AttachmentPreview.DocumentPolicy;
+                Response.Headers["Referrer-Policy"] = "no-referrer";
+            }
+            return File(preview.Content, preview.ContentType, enableRangeProcessing: true);
         }
 
         [Authorize(Roles = Session.AdminRole)]

@@ -9,5 +9,6 @@ namespace Lectory.Server.Models.Dto
     {
         public required string Name { get; init; }
         public long SizeBytes { get; init; }
+        public bool CanPreview => AttachmentPreview.ContentType(Name) is not null;
     }
 }

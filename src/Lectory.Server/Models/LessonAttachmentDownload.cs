@@ -3,5 +3,5 @@
 
 namespace Lectory.Server.Models
 {
-    internal record LessonAttachmentDownload(string Name, Stream Content);
+    internal record LessonAttachmentDownload(string Name, Stream Content, string ContentType);
 }

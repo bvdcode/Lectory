@@ -76,7 +76,6 @@ export default function LessonAttachments({
           {files.map((file) => {
             const name = file.name.toLowerCase();
             const markdown = name.endsWith(".md") || name.endsWith(".markdown");
-            const pdf = name.endsWith(".pdf");
             const label = (
               <Box
                 component="bdi"
@@ -114,13 +113,13 @@ export default function LessonAttachments({
                     {...button}
                     component="a"
                     href={
-                      pdf
+                      file.canPreview
                         ? attachmentPreviewUrl(lesson, file.id)
                         : attachmentUrl(lesson, file.id)
                     }
-                    download={pdf ? undefined : file.name}
-                    target={pdf ? "_blank" : undefined}
-                    rel={pdf ? "noopener" : undefined}
+                    download={file.canPreview ? undefined : file.name}
+                    target={file.canPreview ? "_blank" : undefined}
+                    rel={file.canPreview ? "noopener" : undefined}
                   >
                     {label}
                   </Button>

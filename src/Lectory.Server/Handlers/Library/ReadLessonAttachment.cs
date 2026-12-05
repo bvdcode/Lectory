@@ -6,10 +6,11 @@ using EasyExtensions.Mediator.Contracts;
 using Lectory.Server.Models;
 using Lectory.Server.Services;
 using Microsoft.EntityFrameworkCore;
+using System.Net.Mime;
 
 namespace Lectory.Server.Handlers.Library
 {
-    internal record ReadLessonAttachment(Guid LessonId, Guid Id, bool PreviewPdf = false) : IRequest<LessonAttachmentDownload?>;
+    internal record ReadLessonAttachment(Guid LessonId, Guid Id, bool Preview = false) : IRequest<LessonAttachmentDownload?>;
 
     internal class ReadLessonAttachmentHandler(LectoryDbContext db, LessonAttachmentStorage storage)
         : IRequestHandler<ReadLessonAttachment, LessonAttachmentDownload?>
@@ -19,15 +20,22 @@ namespace Lectory.Server.Handlers.Library
             LessonAttachment? file = await db.LessonAttachments.AsNoTracking()
                 .SingleOrDefaultAsync(file => file.LessonId == request.LessonId && file.Id == request.Id, ct);
 
-            if (file is null || (request.PreviewPdf && !string.Equals(Path.GetExtension(file.Name), ".pdf", StringComparison.OrdinalIgnoreCase))
-                || storage.Open(file.LessonId, file.StorageId) is not FileStream stream)
+            if (file is null)
             {
                 return null;
             }
 
-            if (!request.PreviewPdf)
+            string? contentType = request.Preview
+                ? AttachmentPreview.ContentType(file.Name)
+                : MediaTypeNames.Application.Octet;
+            if (contentType is null || storage.Open(file.LessonId, file.StorageId) is not FileStream stream)
             {
-                return new LessonAttachmentDownload(file.Name, stream);
+                return null;
+            }
+
+            if (contentType != MediaTypeNames.Application.Pdf)
+            {
+                return new LessonAttachmentDownload(file.Name, stream, contentType);
             }
 
             bool isPdf = false;
@@ -37,7 +45,7 @@ namespace Lectory.Server.Handlers.Library
                 int read = await stream.ReadAtLeastAsync(header, header.Length, throwOnEndOfStream: false, cancellationToken: ct);
                 stream.Position = 0;
                 isPdf = read == header.Length && header.AsSpan().SequenceEqual("%PDF-"u8);
-                return isPdf ? new LessonAttachmentDownload(file.Name, stream) : null;
+                return isPdf ? new LessonAttachmentDownload(file.Name, stream, contentType) : null;
             }
             finally
             {
