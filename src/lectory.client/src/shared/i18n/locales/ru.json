@@ -218,6 +218,7 @@
     }
   },
   "study": {
+    "watched": "Просмотрено {{percent}}",
     "notStarted": "Не начат",
     "completed": "Пройдено · {{percent}}",
     "progress": "Прогресс",

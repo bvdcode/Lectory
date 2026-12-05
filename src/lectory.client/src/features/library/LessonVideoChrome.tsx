@@ -7,6 +7,7 @@ import {
   MediaMuteButton,
   MediaPipButton,
   MediaPlaybackRateButton,
+  MediaPreviewThumbnail,
   MediaPreviewTimeDisplay,
   MediaPlayButton,
   MediaTimeDisplay,
@@ -47,7 +48,7 @@ export default function LessonVideoChrome({
         bgcolor: "brand.video",
         borderRadius: "var(--lesson-video-radius)",
         overflow: "visible",
-        "--lesson-video-radius": theme.spacing(3),
+        "--lesson-video-radius": theme.spacing(1.5),
         "--media-primary-color": theme.palette.common.white,
         "--media-control-background": "transparent",
         "--media-control-hover-background": alpha(
@@ -85,7 +86,11 @@ export default function LessonVideoChrome({
         "& > video": {
           display: "block",
           objectFit: "contain",
+          outline: "none",
           borderRadius: "var(--lesson-video-radius)",
+        },
+        "&:has(> video:focus-visible) media-time-range": {
+          "--media-range-thumb-box-shadow": `0 0 0 2px ${theme.palette.primary.main}`,
         },
         "& media-control-bar": { alignItems: "center" },
         "& media-control-bar > :where([role=button], [role=switch])": {
@@ -157,6 +162,21 @@ export default function LessonVideoChrome({
         "& media-time-range::part(preview-box)": {
           top: `calc(var(--media-control-height) / 2 + var(--media-range-padding) + ${theme.spacing(1)})`,
           bottom: "auto",
+          width: 160,
+        },
+        "& media-time-range[mediapreviewimage] media-preview-time-display": {
+          minWidth: 0,
+        },
+        "& media-preview-thumbnail": {
+          position: "absolute",
+          bottom: `calc(100% + ${theme.spacing(4)})`,
+          maxWidth: 160,
+          maxHeight: 90,
+          bgcolor: "brand.video",
+          borderRadius: 0.75,
+          boxShadow: theme.shadows[4],
+          outline: `1px solid ${alpha(theme.palette.common.white, 0.24)}`,
+          pointerEvents: "none",
         },
         "& media-volume-range": {
           width: 64,
@@ -208,6 +228,7 @@ export default function LessonVideoChrome({
           <MediaFullscreenButton />
         </Box>
         <Box component={MediaTimeRange} sx={{ display: "flex", width: "100%" }}>
+          <MediaPreviewThumbnail slot="preview" aria-hidden />
           <MediaPreviewTimeDisplay slot="preview" />
           <Box
             component="span"

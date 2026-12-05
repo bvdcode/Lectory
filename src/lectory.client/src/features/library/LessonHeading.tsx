@@ -36,7 +36,9 @@ export default function LessonHeading({
   const edit = onEdit
     ? { label: t("library.editLesson"), onClick: onEdit }
     : undefined;
-  const completion = percent > 0 && <StudyStatus percent={percent} compact />;
+  const completion = percent > 0 && (
+    <StudyStatus percent={percent} compact showWatched={!lesson.quizVersion} />
+  );
   const action = next && (
     <Tooltip title={next.title}>
       <Button
@@ -83,8 +85,8 @@ export default function LessonHeading({
             centered
           />
           <Stack
-            direction="row"
-            spacing={0.5}
+            direction={{ xs: "column", sm: "row" }}
+            spacing={{ xs: 0, sm: 0.5 }}
             sx={{ justifyContent: "center", alignItems: "center" }}
           >
             <Link
@@ -96,7 +98,7 @@ export default function LessonHeading({
               underline="hover"
               dir="auto"
               noWrap
-              sx={{ minWidth: 0 }}
+              sx={{ minWidth: 0, maxWidth: "100%" }}
             >
               {lesson.categoryTitle}
             </Link>

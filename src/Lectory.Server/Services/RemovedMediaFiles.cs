@@ -29,6 +29,15 @@ namespace Lectory.Server.Services
             Delete("previews/" + key + ".unsupported");
             Delete("previews/" + key + LessonPreviews.PosterSuffix + ".png");
             Delete("previews/" + key + LessonPreviews.PosterSuffix + ".unsupported");
+            string timeline = "previews/" + key + LessonTimeline.FolderSuffix;
+            foreach (string frame in Files(timeline))
+            {
+                if (Path.GetExtension(frame) is ".png" or ".unsupported")
+                {
+                    Delete(timeline + "/" + frame);
+                }
+            }
+            Prune(timeline);
             File.Delete(lease.Name);
         }
 

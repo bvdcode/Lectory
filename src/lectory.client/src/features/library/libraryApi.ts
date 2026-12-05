@@ -44,6 +44,9 @@ export const previewUrl = (lesson: Lesson) =>
 export const posterUrl = (lesson: Lesson) =>
   previewUrl(lesson) + "&poster=true";
 
+export const timelineUrl = (lesson: Lesson) =>
+  `/api/library/lessons/${lesson.id}/timeline.vtt?v=${encodeURIComponent(lesson.updatedAtVersion ?? "")}`;
+
 type LibraryTextInput = {
   title: string;
   description: string;

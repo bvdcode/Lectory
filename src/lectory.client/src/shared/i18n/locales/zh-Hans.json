@@ -216,6 +216,7 @@
     }
   },
   "study": {
+    "watched": "已观看 {{percent}}",
     "notStarted": "未开始",
     "completed": "已完成 · {{percent}}",
     "progress": "学习进度",

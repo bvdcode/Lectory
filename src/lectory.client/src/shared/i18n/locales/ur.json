@@ -216,6 +216,7 @@
     }
   },
   "study": {
+    "watched": "{{percent}} دیکھا",
     "notStarted": "شروع نہیں ہوا",
     "completed": "مکمل · {{percent}}",
     "progress": "پیش رفت",

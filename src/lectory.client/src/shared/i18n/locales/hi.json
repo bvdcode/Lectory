@@ -216,6 +216,7 @@
     }
   },
   "study": {
+    "watched": "{{percent}} देखा गया",
     "notStarted": "शुरू नहीं हुआ",
     "completed": "पूरा हुआ · {{percent}}",
     "progress": "प्रगति",

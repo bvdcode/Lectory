@@ -7,6 +7,7 @@ using Lectory.Server.Handlers.Library;
 using Lectory.Server.Models;
 using Lectory.Server.Models.Dto;
 using Lectory.Server.Models.Requests;
+using Lectory.Server.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.ComponentModel.DataAnnotations;
@@ -113,6 +114,18 @@ namespace Lectory.Server.Controllers
         [HttpGet("lessons/{id:guid}/preview")]
         public async Task<IActionResult> PreviewAsync(Guid id, [FromQuery] bool poster, CancellationToken ct)
             => await mediator.Send(new ReadLessonPreview(id, poster), ct) is string file ? PhysicalFile(file, "image/png") : NotFound();
+
+        [HttpGet("lessons/{id:guid}/timeline.vtt")]
+        public async Task<IActionResult> ReadTimelineAsync(Guid id, CancellationToken ct)
+            => await mediator.Send(new ReadLessonTimeline(id), ct) is LessonTimeline timeline
+                ? Content(SubtitleFiles.WriteWebVtt(timeline.Cues()), "text/vtt")
+                : NotFound();
+
+        [HttpGet("lessons/{id:guid}/timeline/{index:int}")]
+        public async Task<IActionResult> ReadTimelineFrameAsync(Guid id, int index, string? revision, CancellationToken ct)
+            => await mediator.Send(new ReadLessonTimelineFrame(id, index, revision), ct) is string file
+                ? PhysicalFile(file, "image/png")
+                : NotFound();
 
         [Authorize(Roles = Session.AdminRole), HttpPost("categories/{course:guid}/blocks")]
         public async Task<IActionResult> AddBlockAsync(Guid course, CourseBlockInput input, CancellationToken ct)

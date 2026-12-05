@@ -216,6 +216,7 @@
     }
   },
   "study": {
+    "watched": "{{percent}} ditonton",
     "notStarted": "Belum dimulai",
     "completed": "Selesai · {{percent}}",
     "progress": "Kemajuan",

@@ -7,6 +7,7 @@ import {
   libraryQueryKey,
   posterUrl,
   readVideoInfo,
+  timelineUrl,
   videoUrl,
   type Lesson,
 } from "./libraryApi";
@@ -152,6 +153,12 @@ export default function LessonPlayer({
             aria-label={lesson.title}
             onError={() => setMediaError(true)}
           >
+            <track
+              kind="metadata"
+              label="thumbnails"
+              src={timelineUrl(lesson)}
+              default
+            />
             {tracks.map((track) => (
               <track
                 key={`${track.language}/${track.fingerprint}`}

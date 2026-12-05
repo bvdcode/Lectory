@@ -217,6 +217,7 @@
     }
   },
   "study": {
+    "watched": "{{percent}} visto",
     "notStarted": "Sin empezar",
     "completed": "Completado · {{percent}}",
     "progress": "Progreso",

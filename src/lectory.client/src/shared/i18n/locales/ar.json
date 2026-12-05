@@ -220,6 +220,7 @@
     }
   },
   "study": {
+    "watched": "شوهد {{percent}}",
     "notStarted": "لم يبدأ",
     "completed": "مكتمل · {{percent}}",
     "progress": "التقدم",

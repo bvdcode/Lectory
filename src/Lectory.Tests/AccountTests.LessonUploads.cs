@@ -58,10 +58,27 @@ namespace Lectory.Tests
                 Assert.That(BinaryPrimitives.ReadInt32BigEndian(frame.AsSpan(16, 4)), Is.EqualTo(48));
                 Assert.That(BinaryPrimitives.ReadInt32BigEndian(frame.AsSpan(20, 4)), Is.EqualTo(32));
                 Assert.That(Directory.GetFiles(Path.Combine(media.FullName, "previews"), "*.png"), Has.Length.EqualTo(2));
+                string timelineUrl = $"/api/library/lessons/{id}/timeline.vtt";
+                string timeline = await member.GetStringAsync(timelineUrl);
+                Assert.That(timeline, Does.Contain("00:00:00.000 --> 00:00:03.000"));
+                string[] entries = timeline.Split('\n').Where(line => line.StartsWith("timeline/", StringComparison.Ordinal)).ToArray();
+                Assert.That(entries, Has.Length.EqualTo(2));
+                Uri firstFrame = new(new Uri(member.BaseAddress!, timelineUrl), entries[0]);
+                using HttpResponseMessage frameResponse = await member.GetAsync(firstFrame);
+                Assert.That(frameResponse.Content.Headers.ContentType?.MediaType, Is.EqualTo("image/png"));
+                byte[] thumbnail = await frameResponse.Content.ReadAsByteArrayAsync();
+                Assert.That(BinaryPrimitives.ReadInt32BigEndian(thumbnail.AsSpan(16, 4)), Is.EqualTo(160));
+                Assert.That(BinaryPrimitives.ReadInt32BigEndian(thumbnail.AsSpan(20, 4)), Is.EqualTo(90));
+                using HttpResponseMessage staleFrame = await member.GetAsync(firstFrame.AbsolutePath + "?revision=stale");
+                Assert.That(staleFrame.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+                Assert.That(Directory.GetFiles(Path.Combine(media.FullName, "previews"), "*.png", SearchOption.AllDirectories),
+                    Has.Length.EqualTo(3));
                 string infoUrl = $"/api/library/lessons/{id}/video-info";
                 using HttpClient anonymous = factory.CreateBrowser();
                 using HttpResponseMessage privateInfo = await anonymous.GetAsync(infoUrl);
                 Assert.That(privateInfo.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized));
+                using HttpResponseMessage privateFrame = await anonymous.GetAsync(firstFrame);
+                Assert.That(privateFrame.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized));
                 LessonVideoInfoDto? info = await member.GetFromJsonAsync<LessonVideoInfoDto>(infoUrl);
                 Assert.That(info, Is.Not.Null);
                 Assert.Multiple(() =>
@@ -90,6 +107,10 @@ namespace Lectory.Tests
                 using HttpResponseMessage range = await member.SendAsync(request);
                 Assert.That(range.StatusCode, Is.EqualTo(HttpStatusCode.PartialContent));
                 Assert.That(await range.Content.ReadAsByteArrayAsync(), Is.EqualTo(video[2..5]));
+                using HttpResponseMessage removed = await SendAsync(admin, session, HttpMethod.Delete, $"/api/library/lessons/{id}");
+                Assert.That(removed.StatusCode, Is.EqualTo(HttpStatusCode.NoContent));
+                Assert.That(Directory.GetFiles(Path.Combine(media.FullName, "previews"), "*.png", SearchOption.AllDirectories),
+                    Is.Empty);
             }
             finally
             {

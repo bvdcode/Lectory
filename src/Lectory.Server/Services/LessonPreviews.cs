@@ -23,6 +23,7 @@ using Lectory.Server.Models;
 using Lectory.Server.Models.Dto;
 using Mediana.Containers;
 using Microsoft.Extensions.Caching.Memory;
+using System.Globalization;
 
 namespace Lectory.Server.Services
 {
@@ -85,40 +86,80 @@ namespace Lectory.Server.Services
             }
         }
 
-        public async Task<string?> PrepareAsync(string relative, bool poster, CancellationToken ct)
+        public async Task<LessonTimeline?> ReadTimelineAsync(string relative, CancellationToken ct)
         {
-            if (media.FindFile(relative) is not { } file) { return null; }
-            string key = file.ReadVideoRevision(relative);
-            if (poster)
+            if (media.FindFile(relative) is not MediaFile file)
             {
-                key += PosterSuffix;
+                return null;
             }
-            string target = $"previews/{key}.png";
+
+            string revision = file.ReadVideoRevision(relative);
+            LessonVideoInfoDto? info = await ReadVideoInfoAsync(file, ct);
+            if (info?.DurationSeconds is not double duration || !double.IsFinite(duration)
+                || duration <= 0 || duration >= TimeSpan.MaxValue.TotalSeconds)
+            {
+                return null;
+            }
+
+            return new LessonTimeline(file, revision, Math.Max(1, (long)Math.Ceiling(duration * 1000)));
+        }
+
+        public Task<string?> PrepareTimelineFrameAsync(LessonTimeline timeline, int index, CancellationToken ct)
+            => PrepareFrameAsync(timeline.Video, index.ToString(CultureInfo.InvariantCulture),
+                timeline.Revision + LessonTimeline.FolderSuffix, LessonTimeline.Width, LessonTimeline.Height,
+                index * timeline.StepMs, ct);
+
+        public Task<string?> PrepareAsync(string relative, bool poster, CancellationToken ct)
+        {
+            if (media.FindFile(relative) is not MediaFile file)
+            {
+                return Task.FromResult<string?>(null);
+            }
+
+            string revision = file.ReadVideoRevision(relative);
+            return PrepareFrameAsync(file, poster ? revision + PosterSuffix : revision, null,
+                poster ? PosterMaximumEdge : ThumbnailMaximumWidth,
+                poster ? PosterMaximumEdge : ThumbnailMaximumHeight, null, ct);
+        }
+
+        private async Task<string?> PrepareFrameAsync(MediaFile file, string key, string? subfolder, int width,
+            int height, long? timelineMs, CancellationToken ct)
+        {
+            string location = subfolder is null ? "previews" : $"previews/{subfolder}";
+            string target = $"{location}/{key}.png";
             if (media.ResolveFile(target) is string cached) { return cached; }
             await _workers.WaitAsync(ct);
             try
             {
                 if (media.ResolveFile(target) is string ready) { return ready; }
-                if (media.ResolveFile($"previews/{key}.unsupported") is not null) { return null; }
-                DirectoryInfo folder = MediaLibrary.CreateStorageDirectory(Directory.CreateDirectory(media.Root),"previews");
-                string draft = Path.Join(folder.FullName,Guid.NewGuid().ToString("N")+".tmp");
+                if (media.ResolveFile($"{location}/{key}.unsupported") is not null) { return null; }
+                DirectoryInfo folder = MediaLibrary.CreateStorageDirectory(Directory.CreateDirectory(media.Root), "previews");
+                if (subfolder is not null)
+                {
+                    folder = MediaLibrary.CreateStorageDirectory(folder, subfolder);
+                }
+                string draft = Path.Join(folder.FullName, Guid.NewGuid().ToString("N") + ".tmp");
                 try
                 {
-                    await RenderAsync(file.PhysicalPath, draft, poster, ct);
-                    string output = Path.Join(folder.FullName,key+".png");
-                    File.Move(draft,output,true);
+                    await RenderAsync(file.PhysicalPath, draft, width, height, timelineMs, ct);
+                    string output = Path.Join(folder.FullName, key + ".png");
+                    File.Move(draft, output, true);
                     return output;
                 }
-                catch (Exception e) when (e is InvalidDataException or NotSupportedException or ArgumentException or InvalidOperationException or OverflowException or EndOfStreamException)
+                catch (Exception exception) when (exception is InvalidDataException or NotSupportedException or ArgumentException
+                    or InvalidOperationException or OverflowException or EndOfStreamException)
                 {
-                    logger.LogInformation(e,"Preview unavailable for {Video}",relative);
-                    await File.WriteAllBytesAsync(Path.Join(folder.FullName,key+".unsupported"),[],ct);
+                    logger.LogInformation(exception, "Preview unavailable for {Video}", file.PhysicalPath);
+                    await File.WriteAllBytesAsync(Path.Join(folder.FullName, key + ".unsupported"), [], ct);
                     return null;
                 }
                 finally { File.Delete(draft); }
             }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-            { logger.LogWarning(e,"Preview storage unavailable for {Video}",relative); return null; }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                logger.LogWarning(exception, "Preview storage unavailable for {Video}", file.PhysicalPath);
+                return null;
+            }
             finally { _workers.Release(); }
         }
 
@@ -139,12 +180,16 @@ namespace Lectory.Server.Services
             }
         }
 
-        private async Task RenderAsync(string file, string output, bool poster, CancellationToken ct)
+        private async Task RenderAsync(string file, string output, int width, int height, long? timelineMs, CancellationToken ct)
         {
             await using RandomAccessStreamByteSource source = new(File.OpenRead(file));
             await using ContainerSession container = await _engine.OpenContainerAsync(source,new MediaOpenOptions { BufferBudgetBytes=Budget },ct);
             MediaTimestamp time = new(0,TimeBase.TimeSpanTicks);
-            if (container.Info.DeclaredDuration is MediaDuration duration)
+            if (timelineMs is long offset)
+            {
+                time = new MediaTimestamp(offset * TimeSpan.TicksPerMillisecond, TimeBase.TimeSpanTicks);
+            }
+            else if (container.Info.DeclaredDuration is MediaDuration duration)
             {
                 long ticks = new MediaTimestamp(duration.Value,duration.TimeBase).Rescale(TimeBase.TimeSpanTicks,TimestampRounding.Floor).Value;
                 time = new(ticks > 3 * TimeSpan.TicksPerSecond ? 3 * TimeSpan.TicksPerSecond : Math.Max(0,ticks/2),TimeBase.TimeSpanTicks);
@@ -153,12 +198,26 @@ namespace Lectory.Server.Services
             if (video.CanSeek) { await video.SeekAsync(time,ct); }
             using VideoFrame frame = await video.ReadFrameAtOrAfterAsync(time,ct) ?? throw new InvalidDataException("Missing preview frame.");
             MediaBufferAllocator allocator = new(Budget);
-            int width = poster ? PosterMaximumEdge : ThumbnailMaximumWidth;
-            int height = poster ? PosterMaximumEdge : ThumbnailMaximumHeight;
             using VideoFrame preview = SrgbPreview.Fit(frame,SdrPreviewColorPolicy.Resolve(frame.Format),
                 video.Stream.DisplayMatrix ?? VideoDisplayMatrix.Identity, width, height, allocator, ct);
-            await using FileStream destination = new(output,FileMode.CreateNew,FileAccess.Write,FileShare.None);
-            await PngEncoder.EncodeAsync(preview,destination,allocator,ct);
+            await using FileStream destination = new(output, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+            using VideoFrame image = timelineMs is not null ? PadTimelineFrame(preview, width, height, allocator, ct) : preview.Retain();
+            await PngEncoder.EncodeAsync(image, destination, allocator, ct);
+        }
+
+        private static VideoFrame PadTimelineFrame(VideoFrame frame, int width, int height,
+            MediaBufferAllocator allocator, CancellationToken ct)
+        {
+            int bytesPerPixel = VideoPixelFormat.Rgba32.Planes[0].BytesPerElement;
+            int stride = width * bytesPerPixel;
+            byte[] pixels = new byte[stride * height];
+            int left = (width - frame.Format.Width) / 2 * bytesPerPixel;
+            int top = (height - frame.Format.Height) / 2;
+            for (int row = 0; row < frame.Format.Height; row++)
+            {
+                frame.GetRow(0, row).CopyTo(pixels.AsSpan((row + top) * stride + left));
+            }
+            return RgbaFrame.CopyFrom(pixels, width, height, frame.Format.Color!, allocator, SampleAspectRatio.Square, ct);
         }
 
         public void Dispose() => _workers.Dispose();

@@ -6,10 +6,12 @@ export default function StudyStatus({
   percent,
   compact = false,
   textVariant = "caption",
+  showWatched = false,
 }: {
   percent: number;
   compact?: boolean;
   textVariant?: "caption" | "inherit";
+  showWatched?: boolean;
 }) {
   const { t, i18n } = useTranslation();
   const value = new Intl.NumberFormat(i18n.language, {
@@ -54,7 +56,9 @@ export default function StudyStatus({
             ? value
             : t("study.completed", { percent: value })
           : percent > 0
-            ? value
+            ? showWatched
+              ? t("study.watched", { percent: value })
+              : value
             : t("study.notStarted")}
       </Typography>
     </Stack>
