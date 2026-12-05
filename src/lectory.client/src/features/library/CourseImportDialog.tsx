@@ -6,27 +6,27 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
-  LinearProgress,
   Stack,
   TextField,
   Typography,
 } from "@mui/material";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useId, useState, type FormEvent } from "react";
-import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
-import { apiErrorMessage } from "../../shared/apiErrorMessage";
 import { ApiError } from "../../shared/apiRequest";
 import {
   courseTransferKey,
-  type CourseTransferProgress,
+  importCardsKey,
+  removeCourseImport,
+  retryCourseImport,
   previewCourseImport,
   readCourseImport,
   startCourseImport,
 } from "./courseTransferApi";
-import { formatBytes } from "./formatBytes";
 import { libraryQueryKey } from "./libraryApi";
-import { LibraryDescriptionExcerpt } from "./LibraryDescription";
+import CourseImportStatus from "./CourseImportStatus";
+import CourseImportPreview from "./CourseImportPreview";
+import { transferError } from "./transferMessages";
 
 export default function CourseImportDialog({
   user,
@@ -34,6 +34,7 @@ export default function CourseImportDialog({
   id,
   onStarted,
   onOpenCourse,
+  onNewLink,
   onClose,
 }: {
   user: string;
@@ -41,12 +42,14 @@ export default function CourseImportDialog({
   id: string;
   onStarted: (id: string) => void;
   onOpenCourse: (id: string) => void;
+  onNewLink: () => void;
   onClose: () => void;
 }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const titleId = useId();
   const client = useQueryClient();
   const [url, setUrl] = useState("");
+  const [confirmRemoval, setConfirmRemoval] = useState(false);
   const preview = useMutation({
     mutationFn: (link: string) => previewCourseImport(link, token),
   });
@@ -54,13 +57,31 @@ export default function CourseImportDialog({
     mutationFn: (ticket: string) => startCourseImport(ticket, token),
     onSuccess: ({ id: started }) => onStarted(started),
   });
+  async function refresh() {
+    await Promise.all([
+      client.invalidateQueries({ queryKey: courseTransferKey(user, id) }),
+      client.invalidateQueries({ queryKey: importCardsKey(user) }),
+    ]);
+  }
+  const retry = useMutation({
+    mutationFn: () => retryCourseImport(id, token),
+    onSuccess: refresh,
+  });
+  const remove = useMutation({
+    mutationFn: () => removeCourseImport(id, token),
+    onSuccess: async () => {
+      onClose();
+      await client.invalidateQueries({ queryKey: importCardsKey(user) });
+    },
+    onError: () => setConfirmRemoval(false),
+  });
   const progress = useQuery({
     queryKey: courseTransferKey(user, id),
     queryFn: ({ signal }) => readCourseImport(id, signal),
     enabled: Boolean(id),
     retry: false,
     refetchInterval: (query) => {
-      if (query.state.data?.phase === 0) {
+      if (query.state.data?.phase === 0 || query.state.data?.phase === 3) {
         return 2500;
       }
       const error = query.state.error;
@@ -77,8 +98,16 @@ export default function CourseImportDialog({
     }
   }, [client, courseId, user]);
 
-  const busy = preview.isPending || start.isPending;
-  const error = start.error ?? preview.error ?? progress.error;
+  const busy =
+    preview.isPending || start.isPending || retry.isPending || remove.isPending;
+  const error =
+    remove.error ??
+    retry.error ??
+    start.error ??
+    preview.error ??
+    progress.error;
+  const failed = progress.data?.phase === 2;
+  const removable = failed || progress.data?.phase === 0;
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -98,58 +127,35 @@ export default function CourseImportDialog({
       fullWidth
       maxWidth="sm"
       aria-labelledby={titleId}
-      onClose={busy ? undefined : onClose}
+      onClose={
+        busy
+          ? undefined
+          : confirmRemoval
+            ? () => setConfirmRemoval(false)
+            : onClose
+      }
     >
       <Box
         component="form"
         onSubmit={submit}
         sx={{ display: "flex", flexDirection: "column", minHeight: 0 }}
       >
-        <DialogTitle id={titleId}>{t("library.transfer.import")}</DialogTitle>
+        <DialogTitle id={titleId}>
+          {t(
+            confirmRemoval
+              ? "library.transfer.remove"
+              : "library.transfer.import",
+          )}
+        </DialogTitle>
         <DialogContent dividers>
           <Stack spacing={2}>
             {error && <Alert severity="error">{transferError(error, t)}</Alert>}
-            {id ? (
-              importStatus(progress.data, t, i18n.language)
+            {confirmRemoval ? (
+              <Typography>{t("library.transfer.confirmRemoval")}</Typography>
+            ) : id ? (
+              <CourseImportStatus status={progress.data} />
             ) : preview.data ? (
-              <Stack spacing={1}>
-                <Typography
-                  component="h2"
-                  variant="h6"
-                  dir="auto"
-                  sx={{ overflowWrap: "anywhere" }}
-                >
-                  {preview.data.title}
-                </Typography>
-                {preview.data.author && (
-                  <Typography
-                    variant="body2"
-                    color="text.secondary"
-                    dir="auto"
-                    sx={{ overflowWrap: "anywhere" }}
-                  >
-                    {preview.data.author}
-                  </Typography>
-                )}
-                <Typography variant="body2" color="text.secondary">
-                  {t("library.lessonCount", {
-                    count: preview.data.lessonCount,
-                  })}{" "}
-                  · {formatBytes(preview.data.totalBytes, i18n.language)}
-                </Typography>
-                {preview.data.description && (
-                  <Typography
-                    variant="body2"
-                    color="text.secondary"
-                    dir="auto"
-                    sx={{ overflowWrap: "anywhere" }}
-                  >
-                    <LibraryDescriptionExcerpt
-                      text={preview.data.description}
-                    />
-                  </Typography>
-                )}
-              </Stack>
+              <CourseImportPreview preview={preview.data} />
             ) : (
               <TextField
                 autoFocus
@@ -166,106 +172,99 @@ export default function CourseImportDialog({
           </Stack>
         </DialogContent>
         <DialogActions disableSpacing sx={{ flexWrap: "wrap", gap: 0.5 }}>
-          {!id && preview.data ? (
-            <Button
-              disabled={busy}
-              onClick={() => {
-                preview.reset();
-                start.reset();
-              }}
-            >
-              {t("common.back")}
-            </Button>
+          {confirmRemoval ? (
+            <>
+              <Button
+                autoFocus
+                onClick={() => setConfirmRemoval(false)}
+                disabled={busy}
+              >
+                {t("common.cancel")}
+              </Button>
+              <Button
+                color="error"
+                variant="contained"
+                onClick={() => remove.mutate()}
+                loading={remove.isPending}
+              >
+                {t("library.transfer.remove")}
+              </Button>
+            </>
           ) : (
-            <Button onClick={onClose} disabled={busy}>
-              {t(id ? "common.close" : "common.cancel")}
-            </Button>
-          )}
-          {courseId && (
-            <Button variant="contained" onClick={() => onOpenCourse(courseId)}>
-              {t("library.transfer.open")}
-            </Button>
-          )}
-          {!id && (
-            <Button
-              type="submit"
-              variant="contained"
-              disabled={!url.trim()}
-              loading={busy}
-            >
-              {t(
-                preview.data
-                  ? "library.transfer.confirm"
-                  : "library.transfer.preview",
+            <>
+              {!id && preview.data ? (
+                <Button
+                  disabled={busy}
+                  onClick={() => {
+                    preview.reset();
+                    start.reset();
+                  }}
+                >
+                  {t("common.back")}
+                </Button>
+              ) : (
+                <Button onClick={onClose} disabled={busy}>
+                  {t(id ? "common.close" : "common.cancel")}
+                </Button>
               )}
-            </Button>
+              {removable && (
+                <Button
+                  color="error"
+                  disabled={busy}
+                  onClick={() => {
+                    remove.reset();
+                    setConfirmRemoval(true);
+                  }}
+                  sx={{ marginInlineEnd: "auto" }}
+                >
+                  {t("library.transfer.remove")}
+                </Button>
+              )}
+              {failed &&
+                (progress.data?.canRetry ? (
+                  <Button
+                    variant="contained"
+                    onClick={() => retry.mutate()}
+                    loading={retry.isPending}
+                    disabled={busy}
+                  >
+                    {t("common.retry")}
+                  </Button>
+                ) : (
+                  <Button
+                    variant="contained"
+                    onClick={onNewLink}
+                    disabled={busy}
+                  >
+                    {t("library.transfer.newLink")}
+                  </Button>
+                ))}
+              {courseId && (
+                <Button
+                  variant="contained"
+                  onClick={() => onOpenCourse(courseId)}
+                >
+                  {t("library.transfer.open")}
+                </Button>
+              )}
+              {!id && (
+                <Button
+                  type="submit"
+                  variant="contained"
+                  disabled={!url.trim()}
+                  loading={busy}
+                >
+                  {t(
+                    preview.data
+                      ? "library.transfer.confirm"
+                      : "library.transfer.preview",
+                  )}
+                </Button>
+              )}
+            </>
           )}
         </DialogActions>
       </Box>
     </Dialog>
   );
-}
-
-function transferError(error: Error, t: TFunction) {
-  if (error instanceof ApiError) {
-    switch (error.status) {
-      case 410:
-        return t("library.transfer.unavailableLink");
-      case 422:
-        return t("library.transfer.unavailableMedia");
-      case 502:
-        return t("library.transfer.unreachable");
-    }
-  }
-  return apiErrorMessage(error, t);
-}
-
-function importStatus(
-  status: CourseTransferProgress | undefined,
-  t: TFunction,
-  language: string,
-) {
-  switch (status?.phase) {
-    case 1:
-      return <Alert severity="success">{t("library.transfer.complete")}</Alert>;
-    case 2:
-      return <Alert severity="error">{t("library.transfer.failed")}</Alert>;
-    case 0:
-    case undefined: {
-      const total = status?.totalBytes ?? 0;
-      const percent =
-        total > 0 && status
-          ? Math.min(100, Math.floor((100 * status.copiedBytes) / total))
-          : 0;
-      return (
-        <Stack spacing={1}>
-          <Typography variant="body2">
-            {t("library.transfer.copying")}
-          </Typography>
-          <LinearProgress
-            aria-label={t("library.transfer.copying")}
-            variant={total > 0 ? "determinate" : "indeterminate"}
-            value={percent}
-          />
-          {status?.currentItem && (
-            <Typography
-              variant="body2"
-              color="text.secondary"
-              noWrap
-              title={status.currentItem}
-            >
-              <bdi>{status.currentItem}</bdi>
-            </Typography>
-          )}
-          {total > 0 && (
-            <Typography variant="caption" color="text.secondary">
-              {new Intl.NumberFormat(language, { style: "percent" }).format(
-                percent / 100,
-              )}
-            </Typography>
-          )}
-        </Stack>
-      );
-    }
-  }
 }

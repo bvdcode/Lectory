@@ -8,5 +8,7 @@ namespace Lectory.Server.Models.Transfers
         Copying,
         Complete,
         Failed,
+        Removing,
+        Removed,
     }
 }

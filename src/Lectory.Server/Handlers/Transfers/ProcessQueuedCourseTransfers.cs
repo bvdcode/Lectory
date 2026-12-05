@@ -30,7 +30,22 @@ namespace Lectory.Server.Handlers.Transfers
 
                 try
                 {
-                    await ProcessAsync(id, ct);
+                    if (!store.RemovalRequested(id))
+                    {
+                        try
+                        {
+                            await ProcessAsync(id, ct);
+                        }
+                        catch (OperationCanceledException exception) when (!ct.IsCancellationRequested && store.RemovalRequested(id))
+                        {
+                            logger.LogDebug(exception, "Course import {ImportId} was stopped", id);
+                        }
+                    }
+
+                    if (store.RemovalRequested(id))
+                    {
+                        await DiscardAsync(id, ct);
+                    }
                 }
                 catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or DbUpdateException)
                 {
@@ -47,16 +62,16 @@ namespace Lectory.Server.Handlers.Transfers
 
         private async Task ProcessAsync(Guid id, CancellationToken ct)
         {
-            TransferJobState? job = await store.ReadJobAsync(id, ct);
-            if (job is null)
-            {
-                return;
-            }
-
             TransferProgress? status = await store.ReadProgressAsync(id, ct);
             if (status?.Phase == TransferPhase.Failed)
             {
-                store.ClearDownloads(id);
+                return;
+            }
+            StopIfRemoving(id);
+
+            TransferJobState? job = await store.ReadJobAsync(id, ct);
+            if (job is null)
+            {
                 return;
             }
 
@@ -73,26 +88,50 @@ namespace Lectory.Server.Handlers.Transfers
                 await peer.ClaimAsync(source, ct);
                 storage.RecoverUnpublishedVideo(id, job.Manifest);
                 await DownloadAsync(id, job.Manifest, source, total, ct);
+                StopIfRemoving(id);
                 await mediator.Send(new PublishCourseTransfer(id, job.Manifest), ct);
             }
             catch (Exception exception) when (exception is IOException or InvalidDataException or HttpRequestException
-                or UnauthorizedAccessException or DbUpdateException or CryptographicException or JsonException
-                || (exception is OperationCanceledException && !ct.IsCancellationRequested))
+                or UnauthorizedAccessException or DbUpdateException or CryptographicException or JsonException or TransferSourceException
+                || (exception is OperationCanceledException && !ct.IsCancellationRequested && !store.RemovalRequested(id)))
             {
                 logger.LogWarning(exception, "Course import {ImportId} failed", id);
                 db.ChangeTracker.Clear();
                 if (!await IsPublishedAsync(id, ct))
                 {
-                    storage.ClearUnpublished(id, job.Manifest);
                     TransferProgress? last = await store.ReadProgressAsync(id, ct);
+                    TransferFailure failure = TransferFailure.Describe(exception);
                     await store.UpdateAsync(id, new(TransferPhase.Failed, last?.CopiedBytes ?? 0, total, null,
-                        job.Manifest.Title, last?.CurrentItem), ct);
-                    store.ClearDownloads(id);
+                        job.Manifest.Title, last?.CurrentItem, failure, failure.CanRetry), ct);
                     return;
                 }
             }
 
             await CompleteAsync(id, job, total, false, ct);
+        }
+
+        private async Task DiscardAsync(Guid id, CancellationToken ct)
+        {
+            TransferProgress? status = await store.ReadProgressAsync(id, ct);
+            if (status?.Phase != TransferPhase.Complete && !await IsPublishedAsync(id, ct))
+            {
+                if (await store.ReadJobAsync(id, ct) is TransferJobState job)
+                {
+                    storage.ClearUnpublished(id, job.Manifest);
+                }
+                store.ClearDownloads(id);
+                await store.UpdateAsync(id, new(TransferPhase.Removed, 0, 0, null), ct);
+            }
+
+            store.ClearRemoval(id);
+        }
+
+        private void StopIfRemoving(Guid id)
+        {
+            if (store.RemovalRequested(id))
+            {
+                throw new OperationCanceledException("The import is being removed.");
+            }
         }
 
         private Task<bool> IsPublishedAsync(Guid id, CancellationToken ct) => db.Courses.AnyAsync(course => course.Id == id, ct);
@@ -102,6 +141,7 @@ namespace Lectory.Server.Handlers.Transfers
             long completed = 0;
             foreach ((TransferAsset asset, string name) in manifest.Items())
             {
+                StopIfRemoving(id);
                 string path = store.DownloadPath(id, asset);
                 long saved = File.Exists(path) ? new FileInfo(path).Length : 0;
                 await store.UpdateAsync(id, new(TransferPhase.Copying, completed + saved, total, null, manifest.Title, name), ct);
@@ -110,11 +150,14 @@ namespace Lectory.Server.Handlers.Transfers
                     try
                     {
                         long previous = completed;
-                        await peer.DownloadAsync(source, asset, path,
-                            (offset, token) => store.UpdateAsync(id, new(TransferPhase.Copying, previous + offset, total, null, manifest.Title, name), token), ct);
+                        await peer.DownloadAsync(source, asset, path, (offset, token) =>
+                        {
+                            StopIfRemoving(id);
+                            return store.UpdateAsync(id, new(TransferPhase.Copying, previous + offset, total, null, manifest.Title, name), token);
+                        }, ct);
                         break;
                     }
-                    catch (Exception exception) when (attempt < 3 && Retryable(exception, ct))
+                    catch (Exception exception) when (attempt < 3 && !store.RemovalRequested(id) && Retryable(exception, ct))
                     {
                         logger.LogInformation(exception, "Retrying file {AssetId} for course import {ImportId}", asset.Id, id);
                         await Task.Delay(TimeSpan.FromSeconds(attempt * 2), ct);
@@ -132,7 +175,7 @@ namespace Lectory.Server.Handlers.Transfers
         private TransferSource Source(TransferJobState job)
         {
             TransferSource source = policy.ReadLink(tickets.OpenLink(job.ProtectedLink))
-                ?? throw new InvalidDataException("Invalid course import origin.");
+                ?? throw new TransferSourceException(TransferFailureKind.InvalidLink, "Invalid course import origin.");
             return source.ForJob(job);
         }
 

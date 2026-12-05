@@ -62,20 +62,20 @@ namespace Lectory.Server.Services.Transfers
             TransferAssetFile? current = await mediator.Send(read, ct);
             if (current is null || current.Asset != asset)
             {
-                throw new InvalidDataException("Source file changed after preview.");
+                throw new TransferSourceException(TransferFailureKind.SourceChanged, "Source file changed after preview.");
             }
 
             await using FileStream input = new(current.Path, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, useAsync: true);
             await using FileStream output = new(destination, FileMode.OpenOrCreate, FileAccess.Write, FileShare.Read, 81920, useAsync: true);
             if (output.Length > asset.Size || input.Length != asset.Size)
             {
-                throw new InvalidDataException("Course file length changed.");
+                throw new TransferSourceException(TransferFailureKind.SourceChanged, "Course file length changed.");
             }
             output.Position = input.Position = output.Length;
             await TransferPeer.CopyAsync(input, output, asset.Size, progress, ct);
             if ((await mediator.Send(read, ct))?.Asset != asset)
             {
-                throw new InvalidDataException("Source file changed during import.");
+                throw new TransferSourceException(TransferFailureKind.SourceChanged, "Source file changed during import.");
             }
         }
 

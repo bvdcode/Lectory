@@ -6,7 +6,7 @@ using Lectory.Server.Models.Transfers;
 namespace Lectory.Server.Services.Transfers
 {
     internal class TransferPublishFiles(MediaLibrary media, TransferJobStore store, CourseCoverStorage covers,
-        QuizPackages quizzes, LessonAttachmentStorage attachments, LessonPreviews previews)
+        QuizPackages quizzes, LessonAttachmentStorage attachments, LessonPreviews previews, RemovedMediaFiles removed)
     {
         public async Task<string> SaveCoverAsync(Guid course, TransferAsset asset, CancellationToken ct)
         {
@@ -71,10 +71,9 @@ namespace Lectory.Server.Services.Transfers
             directory.Delete(recursive: true);
             for (int index = 0; index < manifest.Lessons.Length; index++)
             {
-                Guid lesson = TransferIds.Ordered(course, index);
-                foreach (TransferAsset asset in manifest.Lessons[index].Attachments)
+                if (manifest.Lessons[index].Attachments.Length > 0)
                 {
-                    attachments.Delete(lesson, asset.Id);
+                    removed.RemoveLessonFiles(course, TransferIds.Ordered(course, index));
                 }
             }
         }

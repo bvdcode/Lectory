@@ -56,7 +56,9 @@ export default function CoursesPage({ user, session }: AccountPage) {
       return incoming;
     },
     refetchInterval: (query) =>
-      query.state.data?.some((item) => item.progress.phase === 0)
+      query.state.data?.some(
+        (item) => item.progress.phase === 0 || item.progress.phase === 3,
+      )
         ? 2500
         : false,
   });
@@ -111,6 +113,7 @@ export default function CoursesPage({ user, session }: AccountPage) {
       )}
       {user.isAdmin && (importing || transferId) && (
         <CourseImportDialog
+          key={transferId}
           user={user.id}
           token={session.requestToken}
           id={transferId}
@@ -121,6 +124,10 @@ export default function CoursesPage({ user, session }: AccountPage) {
             });
           }}
           onOpenCourse={(id) => void navigate(coursePath(id))}
+          onNewLink={() => {
+            updateTransferId();
+            setImporting(true);
+          }}
           onClose={() => {
             setImporting(false);
             updateTransferId();

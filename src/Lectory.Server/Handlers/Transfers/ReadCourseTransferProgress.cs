@@ -13,7 +13,10 @@ namespace Lectory.Server.Handlers.Transfers
     internal class ReadCourseTransferProgressHandler(TransferJobStore store)
         : IRequestHandler<ReadCourseTransferProgress, TransferProgress?>
     {
-        public Task<TransferProgress?> Handle(ReadCourseTransferProgress request, CancellationToken ct)
-            => store.ReadProgressAsync(request.Id, ct);
+        public async Task<TransferProgress?> Handle(ReadCourseTransferProgress request, CancellationToken ct)
+        {
+            TransferProgress? progress = await store.ReadProgressAsync(request.Id, ct);
+            return progress?.Phase == TransferPhase.Removed ? null : progress;
+        }
     }
 }

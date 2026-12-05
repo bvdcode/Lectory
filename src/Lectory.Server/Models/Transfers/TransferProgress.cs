@@ -3,5 +3,5 @@
 
 namespace Lectory.Server.Models.Transfers
 {
-    public record TransferProgress(TransferPhase Phase, long CopiedBytes, long TotalBytes, Guid? CourseId, string? Title = null, string? CurrentItem = null);
+    public record TransferProgress(TransferPhase Phase, long CopiedBytes, long TotalBytes, Guid? CourseId, string? Title = null, string? CurrentItem = null, TransferFailure? Failure = null, bool CanRetry = false);
 }

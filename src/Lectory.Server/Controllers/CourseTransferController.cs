@@ -4,6 +4,7 @@
 using EasyExtensions.Mediator;
 using Lectory.Server.Auth;
 using Lectory.Server.Handlers.Transfers;
+using Lectory.Server.Models;
 using Lectory.Server.Models.Transfers;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -67,6 +68,22 @@ namespace Lectory.Server.Controllers
         public async Task<IActionResult> StatusAsync(Guid id, CancellationToken ct)
             => await mediator.Send(new ReadCourseTransferProgress(id), ct) is { } status ? Ok(status) : NotFound();
 
+        [HttpPost("imports/{id:guid}/retry")]
+        public async Task<IActionResult> RetryAsync(Guid id, CancellationToken ct)
+            => ActionResult(await mediator.Send(new RetryCourseImport(id), ct));
+
+        [HttpDelete("imports/{id:guid}")]
+        public async Task<IActionResult> RemoveAsync(Guid id, CancellationToken ct)
+            => ActionResult(await mediator.Send(new RemoveCourseImport(id), ct));
+
+        private IActionResult ActionResult(LibraryWriteStatus status) => status switch
+        {
+            LibraryWriteStatus.Saved => Accepted(),
+            LibraryWriteStatus.Missing => NotFound(),
+            LibraryWriteStatus.Changed => Conflict(),
+            _ => throw new InvalidOperationException($"Unexpected import action status: {status}"),
+        };
+
         private ObjectResult SourceError(Exception exception) => StatusCode(exception switch
         {
             HttpRequestException { StatusCode: HttpStatusCode.NotFound or HttpStatusCode.Gone } => StatusCodes.Status410Gone,
@@ -74,7 +91,7 @@ namespace Lectory.Server.Controllers
                 or HttpRequestException { StatusCode: HttpStatusCode.Conflict } => StatusCodes.Status422UnprocessableEntity,
             OperationCanceledException => StatusCodes.Status504GatewayTimeout,
             _ => StatusCodes.Status502BadGateway,
-        }, null);
+        }, TransferFailure.Describe(exception));
 
         private static bool RemoteFailure(Exception exception, CancellationToken ct) => exception is
             HttpRequestException or InvalidDataException or IOException or JsonException or CultureNotFoundException

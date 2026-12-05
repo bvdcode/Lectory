@@ -11,6 +11,7 @@ namespace Lectory.Server.Services.Transfers
         private const string Folder = ".course-imports";
         private const string StateFile = "job.json";
         private const string StatusFile = "progress.json";
+        private const string RemovalFile = "remove";
 
         public IEnumerable<Guid> Jobs(bool pendingOnly)
         {
@@ -22,7 +23,8 @@ namespace Lectory.Server.Services.Transfers
 
             foreach (string path in Directory.EnumerateDirectories(root).Order(StringComparer.Ordinal))
             {
-                if (Guid.TryParseExact(Path.GetFileName(path), "N", out Guid id) && (!pendingOnly || File.Exists(Path.Join(path, StateFile))))
+                if (Guid.TryParseExact(Path.GetFileName(path), "N", out Guid id) && (!pendingOnly
+                    || File.Exists(Path.Join(path, StateFile)) || File.Exists(Path.Join(path, RemovalFile))))
                 {
                     yield return id;
                 }
@@ -53,7 +55,9 @@ namespace Lectory.Server.Services.Transfers
             TransferProgress? recorded = await ReadAsync<TransferProgress>(id, StatusFile, ct);
             if (recorded is not null)
             {
-                return recorded;
+                return RemovalRequested(id) && recorded.Phase is TransferPhase.Copying or TransferPhase.Failed
+                    ? recorded with { Phase = TransferPhase.Removing, CanRetry = false }
+                    : recorded;
             }
 
             TransferJobState? job = await ReadJobAsync(id, ct);
@@ -62,7 +66,8 @@ namespace Lectory.Server.Services.Transfers
                 return await ReadAsync<TransferProgress>(id, StatusFile, ct);
             }
 
-            return new(TransferPhase.Copying, 0, job.Manifest.Assets().Sum(file => file.Size), null, job.Manifest.Title);
+            TransferPhase phase = RemovalRequested(id) ? TransferPhase.Removing : TransferPhase.Copying;
+            return new(phase, 0, job.Manifest.Assets().Sum(file => file.Size), null, job.Manifest.Title);
         }
 
         public Task<TransferJobState?> ReadJobAsync(Guid id, CancellationToken ct) => ReadAsync<TransferJobState>(id, StateFile, ct);
@@ -116,6 +121,16 @@ namespace Lectory.Server.Services.Transfers
             File.Delete(Path.Join(CreateDirectory(id).FullName, StateFile));
         }
 
+        public bool RemovalRequested(Guid id) => media.ResolveFile($"{Folder}/{id:N}/{RemovalFile}") is not null;
+
+        public void RequestRemoval(Guid id)
+        {
+            using FileStream marker = new(Path.Join(CreateDirectory(id).FullName, RemovalFile),
+                FileMode.OpenOrCreate, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete);
+        }
+
+        public void ClearRemoval(Guid id) => File.Delete(Path.Join(CreateDirectory(id).FullName, RemovalFile));
+
         public void PruneCompleted()
         {
             string root = Path.Join(media.Root, Folder);
@@ -133,7 +148,8 @@ namespace Lectory.Server.Services.Transfers
 
                 FileInfo status = new(Path.Join(directory.FullName, StatusFile));
                 if (status.Exists && status.LastWriteTimeUtc < DateTime.UtcNow.AddDays(-7)
-                    && !File.Exists(Path.Join(directory.FullName, StateFile)))
+                    && !File.Exists(Path.Join(directory.FullName, StateFile))
+                    && !File.Exists(Path.Join(directory.FullName, RemovalFile)))
                 {
                     directory.Delete(recursive: true);
                 }

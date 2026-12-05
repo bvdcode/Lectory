@@ -1,3 +1,4 @@
+import { courseImportStatusLabel } from "./transferMessages";
 import StudyStatus from "./StudyStatus";
 import AutoStoriesOutlined from "@mui/icons-material/AutoStoriesOutlined";
 import CourseMetadata from "./CourseMetadata";
@@ -192,11 +193,7 @@ export function LibraryTile({
                   variant="body2"
                   color={transfer.phase === 2 ? "error" : "text.primary"}
                 >
-                  {t(
-                    transfer.phase === 2
-                      ? "library.transfer.failed"
-                      : "library.transfer.copying",
-                  )}
+                  {t(courseImportStatusLabel[transfer.phase])}
                 </Typography>
                 {transfer.phase === 0 && (
                   <Typography variant="caption">

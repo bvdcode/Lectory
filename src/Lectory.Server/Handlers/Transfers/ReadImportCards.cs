@@ -18,7 +18,7 @@ namespace Lectory.Server.Handlers.Transfers
             foreach (Guid id in store.Jobs(pendingOnly: false))
             {
                 TransferProgress? progress = await store.ReadProgressAsync(id, ct);
-                if (progress is null || progress.Phase == TransferPhase.Complete)
+                if (progress is null || progress.Phase is TransferPhase.Complete or TransferPhase.Removed)
                 {
                     continue;
                 }

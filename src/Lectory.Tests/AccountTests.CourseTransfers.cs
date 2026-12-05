@@ -8,7 +8,6 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Lectory.Server;
-using Microsoft.Extensions.Primitives;
 using NUnit.Framework;
 using System.Collections.Concurrent;
 using System.IO.Compression;
@@ -79,6 +78,8 @@ namespace Lectory.Tests
 
                 int interrupted = 0;
                 int refuseAttachment = 0;
+                TaskCompletionSource cancelling = new(TaskCreationOptions.RunContinuationsAsynchronously);
+                TaskCompletionSource releaseAttachment = new(TaskCreationOptions.RunContinuationsAsynchronously);
                 int completions = 0;
                 TaskCompletionSource receiving = new(TaskCreationOptions.RunContinuationsAsynchronously);
                 TaskCompletionSource continueVideo = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -88,11 +89,26 @@ namespace Lectory.Tests
                 await using WebApplication proxy = builder.Build();
                 proxy.Run(async context =>
                 {
-                    if (Volatile.Read(ref refuseAttachment) != 0
-                        && context.Request.Path.Value!.Contains("/files/Attachment/", StringComparison.Ordinal))
+                    if (Volatile.Read(ref refuseAttachment) == 3
+                        && context.Request.Path.Value!.Contains("/files/Cover/", StringComparison.Ordinal))
                     {
-                        context.Response.StatusCode = StatusCodes.Status404NotFound;
+                        context.Response.ContentLength = image.Length;
+                        await context.Response.Body.WriteAsync(image, context.RequestAborted);
                         return;
+                    }
+                    if (context.Request.Path.Value!.Contains("/files/Attachment/", StringComparison.Ordinal))
+                    {
+                        int fault = Volatile.Read(ref refuseAttachment);
+                        if (fault == 1)
+                        {
+                            context.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
+                            return;
+                        }
+                        if (fault == 2)
+                        {
+                            cancelling.TrySetResult();
+                            await releaseAttachment.Task.WaitAsync(TimeSpan.FromSeconds(30), context.RequestAborted);
+                        }
                     }
 
                     if (context.Request.Path.Value!.Contains("/files/Video/", StringComparison.Ordinal))
@@ -193,6 +209,74 @@ namespace Lectory.Tests
                 TransferProgress failedStatus = await WaitForCourseTransferAsync(importer, $"{transfers}/imports/{failed}");
                 Assert.That(failedStatus.Phase, Is.EqualTo(TransferPhase.Failed));
                 Assert.That((await importer.GetFromJsonAsync<CourseDto[]>(library))!.Single().Id, Is.EqualTo(import));
+                Assert.That(failedStatus.Failure?.Kind, Is.EqualTo(TransferFailureKind.SourceHttp));
+                Assert.That(failedStatus.Failure?.HttpStatus, Is.EqualTo(503));
+                Assert.That(failedStatus.CurrentItem, Is.EqualTo("Examples.txt"));
+                Assert.That(failedStatus.CanRetry, Is.True);
+                Assert.That(failedStatus.CopiedBytes, Is.GreaterThan(0));
+                string retryFolder = Path.Join(root.FullName, "target", ".course-imports", failed.ToString("N"));
+                Assert.That(Directory.GetFiles(retryFolder, "*.part"), Is.Not.Empty);
+                Volatile.Write(ref refuseAttachment, 0);
+                using HttpResponseMessage retry = await SendAsync(importer, receiver, HttpMethod.Post, $"{transfers}/imports/{failed}/retry");
+                Assert.That(retry.StatusCode, Is.EqualTo(HttpStatusCode.Accepted));
+                Assert.That((await WaitForCourseTransferAsync(importer, $"{transfers}/imports/{failed}")).CourseId, Is.EqualTo(failed));
+                using HttpResponseMessage protectCompleted = await SendAsync(importer, receiver, HttpMethod.Delete, $"{transfers}/imports/{failed}");
+                Assert.That(protectCompleted.StatusCode, Is.EqualTo(HttpStatusCode.Conflict));
+
+                using HttpResponseMessage cancelShare = await SendAsync(admin, session, HttpMethod.Post, sharePath);
+                Uri cancelLink = new((await cancelShare.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("url").GetString()!);
+                string cancelRemote = new UriBuilder(origin) { Path = cancelLink.AbsolutePath, Fragment = cancelLink.Fragment }.Uri.AbsoluteUri;
+                using HttpResponseMessage cancelPreview = await SendAsync(importer, receiver, HttpMethod.Post, transfers + "/preview", cancelRemote);
+                string cancelTicket = (await cancelPreview.Content.ReadFromJsonAsync<TransferPreview>())!.Confirmation;
+                Volatile.Write(ref refuseAttachment, 2);
+                using HttpResponseMessage cancelQueue = await SendAsync(importer, receiver, HttpMethod.Post, transfers + "/imports", cancelTicket);
+                Guid unfinished = await ResultIdAsync(cancelQueue);
+                await cancelling.Task.WaitAsync(TimeSpan.FromSeconds(25));
+                string unfinishedUrl = $"{transfers}/imports/{unfinished}";
+                try
+                {
+                    using HttpResponseMessage cancelled = await SendAsync(importer, receiver, HttpMethod.Delete, unfinishedUrl);
+                    Assert.That(cancelled.StatusCode, Is.EqualTo(HttpStatusCode.Accepted));
+                    Assert.That((await importer.GetFromJsonAsync<TransferProgress>(unfinishedUrl))!.Phase, Is.EqualTo(TransferPhase.Removing));
+                }
+                finally
+                {
+                    releaseAttachment.TrySetResult();
+                }
+
+                using CancellationTokenSource cancellationWait = new(TimeSpan.FromSeconds(25));
+                while (true)
+                {
+                    using HttpResponseMessage removedImport = await importer.GetAsync(unfinishedUrl, cancellationWait.Token);
+                    if (removedImport.StatusCode == HttpStatusCode.NotFound)
+                    {
+                        break;
+                    }
+                    await Task.Delay(100, cancellationWait.Token);
+                }
+
+                Assert.That(await importer.GetFromJsonAsync<ImportCard[]>(transfers + "/imports"), Is.Empty);
+                Assert.That(Directory.GetFiles(Path.Join(root.FullName, "target", ".course-imports", unfinished.ToString("N")), "*.part"), Is.Empty);
+                Assert.That(Directory.Exists(Path.Join(root.FullName, "target", "courses", unfinished.ToString("N"))), Is.False);
+                Assert.That((await importer.GetFromJsonAsync<CourseDto[]>(library))!.Select(course => course.Id), Is.EquivalentTo(new[] { import, failed }));
+                Volatile.Write(ref refuseAttachment, 0);
+
+                using HttpResponseMessage coverShare = await SendAsync(admin, session, HttpMethod.Post, sharePath);
+                Uri coverShareLink = new((await coverShare.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("url").GetString()!);
+                string coverRemote = new UriBuilder(origin) { Path = coverShareLink.AbsolutePath, Fragment = coverShareLink.Fragment }.Uri.AbsoluteUri;
+                using HttpResponseMessage coverPreview = await SendAsync(importer, receiver, HttpMethod.Post, transfers + "/preview", coverRemote);
+                string coverTicket = (await coverPreview.Content.ReadFromJsonAsync<TransferPreview>())!.Confirmation;
+                Volatile.Write(ref refuseAttachment, 3);
+                using HttpResponseMessage coverQueue = await SendAsync(importer, receiver, HttpMethod.Post, transfers + "/imports", coverTicket);
+                Guid coverImport = await ResultIdAsync(coverQueue);
+                string coverImportUrl = $"{transfers}/imports/{coverImport}";
+                TransferProgress coverFailure = await WaitForCourseTransferAsync(importer, coverImportUrl);
+                Assert.That(coverFailure.Failure?.Kind, Is.EqualTo(TransferFailureKind.InvalidRevision));
+                Assert.That(coverFailure.CurrentItem, Is.EqualTo("cover.avif"));
+                using HttpResponseMessage removeCoverFailure = await SendAsync(importer, receiver, HttpMethod.Delete, coverImportUrl);
+                Assert.That(removeCoverFailure.StatusCode, Is.EqualTo(HttpStatusCode.Accepted));
+                Volatile.Write(ref refuseAttachment, 0);
+
                 using HttpResponseMessage extra = await SendAsync(admin, session, HttpMethod.Post, sharePath);
                 Uri unused = new((await extra.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("url").GetString()!);
                 string secret = unused.Fragment["#import=".Length..];
@@ -282,55 +366,6 @@ namespace Lectory.Tests
             request.Content = form;
             using HttpResponseMessage response = await browser.SendAsync(request);
             return await ResultIdAsync(response);
-        }
-
-        private static async Task RelayCourseExportAsync(HttpContext context, HttpClient source, ConcurrentQueue<string> resumed,
-            Func<bool> interruptVideo, Func<bool> loseCompletion)
-        {
-            using HttpRequestMessage request = new(new HttpMethod(context.Request.Method), context.Request.Path.ToString());
-            foreach (string name in new[] { "Authorization", "If-Match", "Range", "X-Lectory-Import-Key" })
-            {
-                if (context.Request.Headers.TryGetValue(name, out StringValues values))
-                {
-                    request.Headers.TryAddWithoutValidation(name, values.AsEnumerable());
-                }
-            }
-
-            using HttpResponseMessage response = await source.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, context.RequestAborted);
-            if (context.Request.Path.Value!.EndsWith("/complete", StringComparison.Ordinal) && response.IsSuccessStatusCode && loseCompletion())
-            {
-                context.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
-                return;
-            }
-
-            context.Response.StatusCode = (int)response.StatusCode;
-            foreach (KeyValuePair<string, IEnumerable<string>> header in response.Headers.Concat(response.Content.Headers))
-            {
-                if (header.Key is not ("Connection" or "Transfer-Encoding"))
-                {
-                    context.Response.Headers[header.Key] = header.Value.ToArray();
-                }
-            }
-
-            if (response.StatusCode == HttpStatusCode.PartialContent)
-            {
-                resumed.Enqueue(context.Request.Headers.Range.ToString());
-            }
-
-            await using Stream body = await response.Content.ReadAsStreamAsync(context.RequestAborted);
-            if (response.StatusCode == HttpStatusCode.OK && context.Request.Path.Value!.Contains("/files/Video/", StringComparison.Ordinal)
-                && interruptVideo())
-            {
-                byte[] first = new byte[64];
-                await body.ReadExactlyAsync(first, context.RequestAborted);
-                await context.Response.Body.WriteAsync(first, context.RequestAborted);
-                await context.Response.Body.FlushAsync(context.RequestAborted);
-                await Task.Delay(100, context.RequestAborted);
-                context.Abort();
-                return;
-            }
-
-            await body.CopyToAsync(context.Response.Body, context.RequestAborted);
         }
 
         private static async Task<Guid> ResultIdAsync(HttpResponseMessage response)

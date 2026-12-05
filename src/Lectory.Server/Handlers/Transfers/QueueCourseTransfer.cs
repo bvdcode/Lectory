@@ -22,9 +22,9 @@ namespace Lectory.Server.Handlers.Transfers
                 return null;
             }
 
-            if (await store.ReadProgressAsync(confirmation.Id, ct) is not null)
+            if (await store.ReadProgressAsync(confirmation.Id, ct) is TransferProgress existing)
             {
-                return confirmation.Id;
+                return existing.Phase is TransferPhase.Removing or TransferPhase.Removed ? null : confirmation.Id;
             }
 
             source = await peer.ResolveAsync(source, ct);

@@ -97,10 +97,21 @@ namespace Lectory.Server.Services.Transfers
                 ? response.StatusCode == HttpStatusCode.OK
                 : response.StatusCode == HttpStatusCode.PartialContent && headers.ContentRange?.From == offset
                     && headers.ContentRange.To == asset.Size - 1 && headers.ContentRange.Length == asset.Size;
-            if (!rangeMatches || headers.ContentLength != asset.Size - offset || !revision.Equals(response.Headers.ETag)
-                || headers.ContentEncoding.Count != 0)
+            if (!rangeMatches)
             {
-                throw new InvalidDataException("Source file changed after the course was reviewed.");
+                throw new TransferSourceException(TransferFailureKind.InvalidRange, "The source did not return the requested byte range.");
+            }
+            if (headers.ContentLength != asset.Size - offset)
+            {
+                throw new TransferSourceException(TransferFailureKind.InvalidLength, "The source returned a missing or unexpected Content-Length.");
+            }
+            if (!revision.Equals(response.Headers.ETag))
+            {
+                throw new TransferSourceException(TransferFailureKind.InvalidRevision, "The source returned a missing or unexpected ETag.");
+            }
+            if (headers.ContentEncoding.Count != 0)
+            {
+                throw new TransferSourceException(TransferFailureKind.EncodedResponse, "The source returned an encoded response.");
             }
 
             file.Position = offset;
@@ -172,7 +183,15 @@ namespace Lectory.Server.Services.Transfers
         {
             Uri requestUri = context.InitialRequestMessage.RequestUri!;
             DnsEndPoint endpoint = context.DnsEndPoint;
-            IPAddress[] addresses = await Dns.GetHostAddressesAsync(endpoint.Host, ct);
+            IPAddress[] addresses;
+            try
+            {
+                addresses = await Dns.GetHostAddressesAsync(endpoint.Host, ct);
+            }
+            catch (SocketException exception) when (exception.SocketErrorCode is SocketError.HostNotFound or SocketError.NoData or SocketError.TryAgain)
+            {
+                throw new HttpRequestException(HttpRequestError.NameResolutionError, "Unable to resolve the import origin.", exception);
+            }
             if (!policy.IsTrusted(requestUri))
             {
                 addresses = addresses.Where(TransferOriginPolicy.IsPublic).ToArray();
@@ -180,7 +199,7 @@ namespace Lectory.Server.Services.Transfers
 
             if (addresses.Length == 0)
             {
-                throw new HttpRequestException("The import origin is unavailable.");
+                throw new HttpRequestException("The import origin has no permitted address.");
             }
 
             Socket socket = new(SocketType.Stream, ProtocolType.Tcp) { NoDelay = true };

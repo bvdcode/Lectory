@@ -1,4 +1,4 @@
-import { fetchApi } from "../../shared/apiRequest";
+import { ApiError, fetchApi } from "../../shared/apiRequest";
 import { libraryQueryKey } from "./libraryApi";
 
 export type CourseTransferPreview = {
@@ -11,12 +11,44 @@ export type CourseTransferPreview = {
   confirmation: string;
 };
 
+export type CourseTransferFailure = {
+  kind:
+    | "Dns"
+    | "Connection"
+    | "Timeout"
+    | "SourceUnavailable"
+    | "SourceChanged"
+    | "SourceHttp"
+    | "InvalidResponse"
+    | "InvalidRange"
+    | "InvalidLength"
+    | "InvalidRevision"
+    | "EncodedResponse"
+    | "Interrupted"
+    | "InvalidMedia"
+    | "Storage"
+    | "Database"
+    | "InvalidLink";
+  httpStatus: number | null;
+};
+
+export class CourseTransferError extends ApiError {
+  readonly failure: CourseTransferFailure;
+
+  constructor(status: number | null, failure: CourseTransferFailure) {
+    super(status);
+    this.failure = failure;
+  }
+}
+
 export type CourseTransferProgress = {
-  phase: 0 | 1 | 2;
+  phase: 0 | 1 | 2 | 3;
   copiedBytes: number;
   totalBytes: number;
   courseId: string | null;
   currentItem: string | null;
+  failure?: CourseTransferFailure | null;
+  canRetry?: boolean;
 };
 
 export type ImportCard = {
@@ -33,6 +65,25 @@ const post = (token: string, value?: string): RequestInit => ({
   },
   body: value === undefined ? undefined : JSON.stringify(value),
 });
+
+async function transferRequest(path: string, init: RequestInit) {
+  try {
+    return await fetchApi(endpoint + path, init);
+  } catch (error) {
+    if (
+      error instanceof ApiError &&
+      error.response?.headers.get("Content-Type")?.includes("application/json")
+    ) {
+      const failure: CourseTransferFailure | null = await error.response
+        .json()
+        .catch(() => null);
+      if (failure?.kind) {
+        throw new CourseTransferError(error.status, failure);
+      }
+    }
+    throw error;
+  }
+}
 
 export const courseTransferKey = (user: string, id: string) =>
   libraryQueryKey(user, "course-transfer", id);
@@ -59,16 +110,14 @@ export async function previewCourseImport(
   url: string,
   token: string,
 ): Promise<CourseTransferPreview> {
-  return (await fetchApi(`${endpoint}/preview`, post(token, url))).json();
+  return (await transferRequest("/preview", post(token, url))).json();
 }
 
 export async function startCourseImport(
   confirmation: string,
   token: string,
 ): Promise<{ id: string }> {
-  return (
-    await fetchApi(`${endpoint}/imports`, post(token, confirmation))
-  ).json();
+  return (await transferRequest("/imports", post(token, confirmation))).json();
 }
 
 export async function readCourseImport(
@@ -79,3 +128,12 @@ export async function readCourseImport(
     await fetchApi(`${endpoint}/imports/${encodeURIComponent(id)}`, { signal })
   ).json();
 }
+
+export const retryCourseImport = (id: string, token: string) =>
+  transferRequest(`/imports/${encodeURIComponent(id)}/retry`, post(token));
+
+export const removeCourseImport = (id: string, token: string) =>
+  transferRequest(`/imports/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+    headers: { "X-CSRF-Token": token },
+  });
