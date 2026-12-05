@@ -57,6 +57,14 @@ Import a UTF-8 JSON file for a text quiz, or a ZIP with `quiz.json` at its root 
 
 Mediana checks the container and video track when an upload is published. It creates a preview near three seconds (the midpoint for short clips) under `/media/previews`. Older lessons acquire a preview when first opened. The player streams the original quality using HTTP byte ranges. For playback across browsers, MP4 with H.264 video and AAC audio is recommended. Supported file types are MP4, M4V, WebM and OGV. Playback requires a browser that supports the video's codecs. Back up the PostgreSQL database and the media directory to preserve your library.
 
+## Transfer a course
+
+An administrator can create an import link in the course editor. On the receiving instance, an administrator chooses **Import course** from the library's add menu, pastes the link and reviews the course before importing. The link expires after seven days. Anyone with the link can import that course while it is valid.
+
+The receiving server copies the cover, course structure, videos, quizzes, lesson attachments and subtitles in the background. Viewing history and personal notes belong to each installation. The course appears in the destination library after the copy completes. Keep the source course available until then.
+
+Public source instances use HTTPS. For a source on a private network, set `LECTORY_TRANSFER_TRUSTED_ORIGINS` on the receiving instance to the exact origin, including the scheme and port. Separate multiple origins with commas.
+
 ## OpenID Connect
 
 1. Sign in as an administrator and open **Administration**. Copy the callback URL for OpenID Connect.

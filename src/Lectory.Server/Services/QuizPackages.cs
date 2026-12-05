@@ -10,6 +10,7 @@ namespace Lectory.Server.Services
     internal class QuizPackages(MediaLibrary media, ILogger<QuizPackages> logger)
     {
         internal const int MaxBytes = 32 * 1024 * 1024;
+        internal const int MaxPackageBytes = MaxBytes + 256 * 512;
         private const int ImageLimit = 4 * 1024 * 1024;
         private const string Manifest = "quiz.json";
         private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);

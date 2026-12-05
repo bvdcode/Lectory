@@ -134,6 +134,20 @@
     "signInBody": "Akun Lectory Anda diakses pada {{date}}."
   },
   "library": {
+    "transfer": {
+      "import": "Impor kursus",
+      "link": "Tautan impor",
+      "generate": "Buat tautan impor",
+      "expires": "Berlaku selama 7 hari.",
+      "copy": "Salin tautan",
+      "copied": "Tautan disalin",
+      "preview": "Pratinjau kursus",
+      "confirm": "Impor",
+      "copying": "Menyalin kursus…",
+      "complete": "Kursus diimpor.",
+      "failed": "Kursus gagal diimpor.",
+      "open": "Buka kursus"
+    },
     "subtitles": {
       "title": "Subtitel",
       "language": "Bahasa subtitel",

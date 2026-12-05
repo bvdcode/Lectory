@@ -1,0 +1,28 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Vadim Belov <https://belov.us>
+
+namespace Lectory.Server.Models.Transfers
+{
+    internal record TransferManifest(int Version, string Title, string? Description, string? Author,
+        TransferAsset? Cover, TransferBlock[] Blocks, TransferLesson[] Lessons)
+    {
+        internal const int FormatVersion = 1;
+
+        public IEnumerable<TransferAsset> Assets()
+        {
+            if (Cover is not null)
+            {
+                yield return Cover;
+            }
+
+            foreach (TransferLesson lesson in Lessons)
+            {
+                yield return lesson.Content;
+                foreach (TransferAsset attachment in lesson.Attachments)
+                {
+                    yield return attachment;
+                }
+            }
+        }
+    }
+}

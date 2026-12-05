@@ -134,6 +134,20 @@
     "signInBody": "Sua conta do Lectory foi acessada em {{date}}."
   },
   "library": {
+    "transfer": {
+      "import": "Importar curso",
+      "link": "Link de importação",
+      "generate": "Criar link de importação",
+      "expires": "Expira em 7 dias.",
+      "copy": "Copiar link",
+      "copied": "Link copiado",
+      "preview": "Prévia do curso",
+      "confirm": "Importar",
+      "copying": "Copiando curso…",
+      "complete": "Curso importado.",
+      "failed": "Não foi possível importar o curso.",
+      "open": "Abrir curso"
+    },
     "subtitles": {
       "title": "Legendas",
       "language": "Idioma das legendas",

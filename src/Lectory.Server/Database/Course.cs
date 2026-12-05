@@ -11,6 +11,10 @@ namespace Lectory.Server.Database
     [Table("courses")]
     public class Course : BaseEntity<Guid>
     {
+        public Course() { }
+
+        internal Course(Guid id) => Id = id;
+
         [MaxLength(120)]
         public string Title { get; set; } = null!;
 

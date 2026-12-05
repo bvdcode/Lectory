@@ -8,9 +8,7 @@ using Lectory.Server.Services;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using System.Globalization;
-using System.Security.Cryptography;
 using System.Text;
-using System.Text.Json;
 
 namespace Lectory.Server.Handlers.Library
 {
@@ -66,7 +64,7 @@ namespace Lectory.Server.Handlers.Library
                 return LibraryWriteStatus.InvalidInput;
             }
 
-            string fingerprint = Convert.ToHexStringLower(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(cues)));
+            string fingerprint = SubtitleFiles.Fingerprint(cues);
             if (await db.ForVideo(request.LessonId, videoKey).AnyAsync(segment => segment.Language == language
                 && segment.Fingerprint == fingerprint && segment.Position == 0, ct))
             {

@@ -67,7 +67,7 @@ namespace Lectory.Server.Services
             }
         }
 
-        private string? Resolve(Guid lesson, Guid storageId) => media.ResolveFile($"{Folder}/{lesson:N}/{FileName(storageId)}");
+        internal string? Resolve(Guid lesson, Guid storageId) => media.ResolveFile($"{Folder}/{lesson:N}/{FileName(storageId)}");
 
         private static string FileName(Guid storageId) => $"{storageId:N}.bin";
     }

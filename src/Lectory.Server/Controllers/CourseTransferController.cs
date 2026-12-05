@@ -1,0 +1,70 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Vadim Belov <https://belov.us>
+
+using EasyExtensions.Mediator;
+using Lectory.Server.Auth;
+using Lectory.Server.Handlers.Transfers;
+using Lectory.Server.Models.Transfers;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using System.Globalization;
+using System.Text.Json;
+
+namespace Lectory.Server.Controllers
+{
+    [ApiController]
+    [Authorize(Roles = Session.AdminRole)]
+    [AutoValidateAntiforgeryToken]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    [Route("api/library/transfers")]
+    public class CourseTransferController(IMediator mediator, ILogger<CourseTransferController> logger) : ControllerBase
+    {
+        [HttpPost("courses/{courseId:guid}/link")]
+        public async Task<IActionResult> ShareAsync(Guid courseId, CancellationToken ct)
+        {
+            Uri origin = new UriBuilder(Request.Scheme, Request.Host.Host, Request.Host.Port ?? -1).Uri;
+            Uri? link = await mediator.Send(new CreateCourseTransferLink(courseId, origin), ct);
+            return link is null ? NotFound() : Ok(new { Url = link.AbsoluteUri });
+        }
+
+        [HttpPost("preview")]
+        [RequestSizeLimit(8192)]
+        public async Task<IActionResult> PreviewAsync([FromBody] string link, CancellationToken ct)
+        {
+            try
+            {
+                TransferPreview? preview = await mediator.Send(new PreviewCourseTransfer(link), ct);
+                return preview is null ? BadRequest() : Ok(preview);
+            }
+            catch (Exception exception) when (RemoteFailure(exception, ct))
+            {
+                logger.LogInformation(exception, "Course import preview unavailable");
+                return StatusCode(StatusCodes.Status502BadGateway);
+            }
+        }
+
+        [HttpPost("imports")]
+        [RequestSizeLimit(8192)]
+        public async Task<IActionResult> StartAsync([FromBody] string ticket, CancellationToken ct)
+        {
+            try
+            {
+                Guid? id = await mediator.Send(new QueueCourseTransfer(ticket), ct);
+                return id is null ? Conflict() : Accepted(new { Id = id });
+            }
+            catch (Exception exception) when (RemoteFailure(exception, ct))
+            {
+                logger.LogInformation(exception, "Course import could not be queued");
+                return StatusCode(StatusCodes.Status502BadGateway);
+            }
+        }
+
+        [HttpGet("imports/{id:guid}")]
+        public async Task<IActionResult> StatusAsync(Guid id, CancellationToken ct)
+            => await mediator.Send(new ReadCourseTransferProgress(id), ct) is { } status ? Ok(status) : NotFound();
+
+        private static bool RemoteFailure(Exception exception, CancellationToken ct) => exception is
+            HttpRequestException or InvalidDataException or IOException or JsonException or CultureNotFoundException
+            || (exception is OperationCanceledException && !ct.IsCancellationRequested);
+    }
+}

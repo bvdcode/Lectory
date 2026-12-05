@@ -4,6 +4,8 @@
 using Lectory.Server.Models;
 using System.Globalization;
 using System.Net;
+using System.Security.Cryptography;
+using System.Text.Json;
 using System.Text;
 using System.Text.RegularExpressions;
 
@@ -104,6 +106,9 @@ namespace Lectory.Server.Services
             timestamp = ((h * 60L + m) * 60 + s) * 1_000 + ms;
             return true;
         }
+
+        public static string Fingerprint(SubtitleCue[] cues) =>
+            Convert.ToHexStringLower(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(cues)));
 
         public static string WriteWebVtt(IEnumerable<SubtitleCue> cues)
         {

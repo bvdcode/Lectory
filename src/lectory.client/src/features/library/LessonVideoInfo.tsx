@@ -12,23 +12,9 @@ import { MediaChromeButton } from "media-chrome/react";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { apiErrorMessage } from "../../shared/apiErrorMessage";
+import { formatBytes } from "./formatBytes";
 import { formatVideoTime } from "./formatVideoTime";
 import type { VideoInfo } from "./libraryApi";
-
-function formatBytes(bytes: number, language: string) {
-  if (bytes >= 1_000_000) {
-    return new Intl.NumberFormat(language, {
-      style: "unit",
-      unit: "megabyte",
-      maximumFractionDigits: 1,
-    }).format(bytes / 1_000_000);
-  }
-  return new Intl.NumberFormat(language, {
-    style: "unit",
-    unit: "kilobyte",
-    maximumFractionDigits: 1,
-  }).format(bytes / 1_000);
-}
 
 function formatCodec(codec: string) {
   return codec === "h264" ? "H.264" : codec.toUpperCase();

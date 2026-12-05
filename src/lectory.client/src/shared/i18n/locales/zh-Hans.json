@@ -134,6 +134,20 @@
     "signInBody": "你的 Lectory 账户于 {{date}} 登录。"
   },
   "library": {
+    "transfer": {
+      "import": "导入课程",
+      "link": "导入链接",
+      "generate": "创建导入链接",
+      "expires": "7 天后过期。",
+      "copy": "复制链接",
+      "copied": "链接已复制",
+      "preview": "预览课程",
+      "confirm": "导入",
+      "copying": "正在复制课程…",
+      "complete": "课程已导入。",
+      "failed": "无法导入课程。",
+      "open": "打开课程"
+    },
     "subtitles": {
       "title": "字幕",
       "language": "字幕语言",

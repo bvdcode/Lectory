@@ -134,6 +134,20 @@
     "signInBody": "Se inició sesión en tu cuenta de Lectory el {{date}}."
   },
   "library": {
+    "transfer": {
+      "import": "Importar curso",
+      "link": "Enlace de importación",
+      "generate": "Crear enlace de importación",
+      "expires": "Caduca en 7 días.",
+      "copy": "Copiar enlace",
+      "copied": "Enlace copiado",
+      "preview": "Previsualizar curso",
+      "confirm": "Importar",
+      "copying": "Copiando el curso…",
+      "complete": "Curso importado.",
+      "failed": "No se pudo importar el curso.",
+      "open": "Abrir curso"
+    },
     "subtitles": {
       "title": "Subtítulos",
       "language": "Idioma de los subtítulos",

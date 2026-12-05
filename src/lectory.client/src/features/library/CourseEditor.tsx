@@ -1,5 +1,6 @@
 import {
   Alert,
+  Box,
   Button,
   Divider,
   Dialog,
@@ -13,6 +14,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useId, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { apiErrorMessage } from "../../shared/apiErrorMessage";
+import CourseImportLink from "./CourseImportLink";
 import CourseFields from "./CourseFields";
 import { courseCoverInput, type CourseCoverEdit } from "./courseCoverEdit";
 import {
@@ -86,7 +88,11 @@ export default function CourseEditor({
       onClose={save.isPending ? undefined : onClose}
       aria-labelledby={titleId}
     >
-      <form onSubmit={submit}>
+      <Box
+        component="form"
+        onSubmit={submit}
+        sx={{ display: "flex", flexDirection: "column", minHeight: 0 }}
+      >
         <DialogTitle id={titleId}>{t(dialogTitle)}</DialogTitle>
         <DialogContent dividers>
           <Stack spacing={2}>
@@ -122,6 +128,13 @@ export default function CourseEditor({
               setCover={setCover}
               busy={save.isPending}
             />
+            {course && (
+              <CourseImportLink
+                course={course.id}
+                token={requestToken}
+                disabled={save.isPending}
+              />
+            )}
             {onDelete && (
               <>
                 <Divider />
@@ -151,7 +164,7 @@ export default function CourseEditor({
             {t(course ? "common.save" : "common.create")}
           </Button>
         </DialogActions>
-      </form>
+      </Box>
     </Dialog>
   );
 }

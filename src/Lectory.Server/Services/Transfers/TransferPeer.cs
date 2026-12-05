@@ -1,0 +1,174 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Vadim Belov <https://belov.us>
+
+using Lectory.Server.Models.Transfers;
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Sockets;
+using System.Security.Cryptography;
+using System.Text.Json;
+
+namespace Lectory.Server.Services.Transfers
+{
+    internal class TransferPeer : IDisposable
+    {
+        internal const string Route = "api/library/transfers/export";
+        private const int ManifestLimit = 32 * 1024 * 1024;
+        private const int BufferSize = 128 * 1024;
+        private static readonly TimeSpan InactivityLimit = TimeSpan.FromSeconds(45);
+        private readonly HttpClient _client;
+
+        public TransferPeer(TransferOriginPolicy policy)
+        {
+            _client = new HttpClient(new SocketsHttpHandler
+            {
+                AllowAutoRedirect = false,
+                UseCookies = false,
+                UseProxy = false,
+                ActivityHeadersPropagator = null,
+                ConnectTimeout = InactivityLimit,
+                PooledConnectionLifetime = TimeSpan.FromMinutes(5),
+                ConnectCallback = (context, ct) => ConnectAsync(policy, context, ct),
+            }) { Timeout = InactivityLimit };
+        }
+
+        public async Task<TransferSourceResponse> ReadAsync(TransferSource source, CancellationToken ct)
+        {
+            using HttpRequestMessage request = Request(source, "manifest");
+            using HttpResponseMessage response = await _client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
+            response.EnsureSuccessStatusCode();
+            if (response.Content.Headers.ContentLength > ManifestLimit)
+            {
+                throw new InvalidDataException("Course manifest is too large.");
+            }
+
+            await using Stream input = await response.Content.ReadAsStreamAsync(ct);
+            using MemoryStream output = new();
+            using CancellationTokenSource timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            timeout.CancelAfter(InactivityLimit);
+            byte[] buffer = new byte[BufferSize];
+            int read;
+            while ((read = await input.ReadAsync(buffer, timeout.Token)) > 0)
+            {
+                if (output.Length + read > ManifestLimit)
+                {
+                    throw new InvalidDataException("Course manifest is too large.");
+                }
+
+                await output.WriteAsync(buffer.AsMemory(0, read), timeout.Token);
+            }
+
+            TransferManifest manifest = JsonSerializer.Deserialize<TransferManifest>(output.GetBuffer().AsSpan(0, (int)output.Length),
+                JsonSerializerOptions.Web) ?? throw new InvalidDataException("Course manifest is missing.");
+            TransferManifestValidation.Validate(manifest);
+            string revision = Convert.ToHexString(SHA256.HashData(output.GetBuffer().AsSpan(0, (int)output.Length)));
+            return new(manifest, revision);
+        }
+
+        public async Task DownloadAsync(TransferSource source, TransferAsset asset, string destination,
+            Func<long, CancellationToken, Task> progress, CancellationToken ct)
+        {
+            await using FileStream file = new(destination, FileMode.OpenOrCreate, FileAccess.Write, FileShare.Read,
+                BufferSize, useAsync: true);
+            long offset = file.Length;
+            if (offset == asset.Size)
+            {
+                return;
+            }
+
+            if (offset > asset.Size)
+            {
+                throw new InvalidDataException("Unexpected partial file length.");
+            }
+
+            using HttpRequestMessage request = Request(source, $"files/{asset.Kind}/{asset.Id:D}");
+            EntityTagHeaderValue revision = new($"\"{asset.Revision}\"");
+            request.Headers.IfMatch.Add(revision);
+            if (offset > 0)
+            {
+                request.Headers.Range = new RangeHeaderValue(offset, null);
+            }
+
+            using HttpResponseMessage response = await _client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
+            response.EnsureSuccessStatusCode();
+            HttpContentHeaders headers = response.Content.Headers;
+            bool rangeMatches = offset == 0
+                ? response.StatusCode == HttpStatusCode.OK
+                : response.StatusCode == HttpStatusCode.PartialContent && headers.ContentRange?.From == offset
+                    && headers.ContentRange.To == asset.Size - 1 && headers.ContentRange.Length == asset.Size;
+            if (!rangeMatches || headers.ContentLength != asset.Size - offset || !revision.Equals(response.Headers.ETag)
+                || headers.ContentEncoding.Count != 0)
+            {
+                throw new InvalidDataException("Source file changed after the course was reviewed.");
+            }
+
+            file.Position = offset;
+            await using Stream input = await response.Content.ReadAsStreamAsync(ct);
+            byte[] buffer = new byte[BufferSize];
+            long checkpoint = offset;
+            using CancellationTokenSource timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            while (file.Position < asset.Size)
+            {
+                timeout.CancelAfter(InactivityLimit);
+                int read = await input.ReadAsync(buffer.AsMemory(0, (int)Math.Min(buffer.Length, asset.Size - file.Position)), timeout.Token);
+                timeout.CancelAfter(Timeout.InfiniteTimeSpan);
+                if (read == 0)
+                {
+                    throw new EndOfStreamException("Course download was interrupted.");
+                }
+
+                await file.WriteAsync(buffer.AsMemory(0, read), ct);
+                if (file.Position - checkpoint >= 8 * 1024 * 1024)
+                {
+                    checkpoint = file.Position;
+                    await progress(checkpoint, ct);
+                }
+            }
+
+            await file.FlushAsync(ct);
+            await progress(file.Position, ct);
+        }
+
+        private static HttpRequestMessage Request(TransferSource source, string suffix)
+        {
+            HttpRequestMessage request = new(HttpMethod.Get, new Uri(source.Origin, $"{Route}/{suffix}"))
+            {
+                Version = HttpVersion.Version11,
+                VersionPolicy = HttpVersionPolicy.RequestVersionExact,
+            };
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", source.Token);
+            return request;
+        }
+
+        private static async ValueTask<Stream> ConnectAsync(TransferOriginPolicy policy,
+            SocketsHttpConnectionContext context, CancellationToken ct)
+        {
+            Uri requestUri = context.InitialRequestMessage.RequestUri!;
+            DnsEndPoint endpoint = context.DnsEndPoint;
+            IPAddress[] addresses = await Dns.GetHostAddressesAsync(endpoint.Host, ct);
+            if (!policy.IsTrusted(requestUri))
+            {
+                addresses = addresses.Where(TransferOriginPolicy.IsPublic).ToArray();
+            }
+
+            if (addresses.Length == 0)
+            {
+                throw new HttpRequestException("The import origin is unavailable.");
+            }
+
+            Socket socket = new(SocketType.Stream, ProtocolType.Tcp) { NoDelay = true };
+            try
+            {
+                await socket.ConnectAsync(addresses, endpoint.Port, ct);
+                return new NetworkStream(socket, ownsSocket: true);
+            }
+            catch
+            {
+                socket.Dispose();
+                throw;
+            }
+        }
+
+        public void Dispose() => _client.Dispose();
+    }
+}

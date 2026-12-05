@@ -1,0 +1,253 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Vadim Belov <https://belov.us>
+
+using Lectory.Server.Models.Dto;
+using Lectory.Server.Models.Transfers;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Primitives;
+using NUnit.Framework;
+using System.Collections.Concurrent;
+using System.IO.Compression;
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+
+namespace Lectory.Tests
+{
+    public partial class AccountTests
+    {
+        [Test]
+        public async Task CourseTransferCopiesMaterialBetweenInstancesAndResumesVideo()
+        {
+            DirectoryInfo root = Directory.CreateTempSubdirectory("lectory-transfer-");
+            try
+            {
+                using TestOpenIdProvider provider = new();
+                DirectoryInfo sourceMedia = root.CreateSubdirectory("source");
+                byte[] video = await File.ReadAllBytesAsync(Path.Combine(TestContext.CurrentContext.TestDirectory, "Media", "lesson.mp4"));
+                byte[] image = await File.ReadAllBytesAsync(Path.Combine(TestContext.CurrentContext.TestDirectory, "Media", "answer.avif"));
+                await File.WriteAllBytesAsync(Path.Join(sourceMedia.FullName, "lesson.mp4"), video);
+                await using LectoryFactory source = new(provider, sourceMedia.FullName);
+                using HttpClient admin = source.CreateBrowser();
+                await ConfigureOpenIdAsync(admin, allowRegistration: true);
+                JsonElement session = await SessionAsync(admin);
+                const string library = "/api/library/categories";
+                using HttpResponseMessage created = await SendAsync(admin, session, HttpMethod.Post, library,
+                    new { title = "Drawing", authorName = "School", description = "Course details", coverData = Convert.ToBase64String(image) });
+                Guid categoryId = await ResultIdAsync(created);
+                string sourceCourse = $"{library}/{categoryId}";
+                string description = "## Full transcript\n" + new string('x', 3100);
+                using HttpResponseMessage videoLesson = await SendAsync(admin, session, HttpMethod.Post, "/api/library/lessons",
+                    new { categoryId, title = "01. Video", description, videoPath = "lesson.mp4" });
+                Guid lesson = await ResultIdAsync(videoLesson);
+                string sourceLesson = $"/api/library/lessons/{lesson}";
+                Guid quiz = await AddTransferQuizAsync(admin, session, sourceCourse, image);
+                using HttpResponseMessage block = await SendAsync(admin, session, HttpMethod.Post, sourceCourse + "/blocks",
+                    new { title = "Introduction", position = 3, lessonIds = new[] { lesson, quiz } });
+                block.EnsureSuccessStatusCode();
+                Guid attachment = Guid.NewGuid();
+                using HttpResponseMessage uploaded = await UploadMaterialAsync(admin, session, $"{sourceLesson}/attachments/{attachment}",
+                    "Examples.txt", [20, 21, 22]);
+                uploaded.EnsureSuccessStatusCode();
+                using HttpResponseMessage captions = await UploadSubtitlesAsync(admin, session, sourceLesson + "/subtitles",
+                    "caption.srt", "en", "1\n00:00:01,000 --> 00:00:02,000\nHello.\n");
+                captions.EnsureSuccessStatusCode();
+                using HttpResponseMessage note = await SendAsync(admin, session, HttpMethod.Put, $"{sourceLesson}/notes/{Guid.NewGuid()}",
+                    new { atMs = 1000, text = "This note is private" });
+                note.EnsureSuccessStatusCode();
+
+                string sharePath = $"/api/library/transfers/courses/{categoryId}/link";
+                using HttpClient member = source.CreateBrowser();
+                await CompleteOpenIdAsync(member, provider, "transfer-reader", "reader");
+                using HttpResponseMessage denied = await SendAsync(member, await SessionAsync(member), HttpMethod.Post, sharePath);
+                Assert.That(denied.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
+                using HttpResponseMessage share = await SendAsync(admin, session, HttpMethod.Post, sharePath);
+                share.EnsureSuccessStatusCode();
+                Uri link = new((await share.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("url").GetString()!);
+                using HttpClient exporter = source.CreateBrowser();
+                using HttpResponseMessage privateExport = await exporter.GetAsync("/api/library/transfers/export/manifest");
+                Assert.That(privateExport.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+
+                int interrupted = 0;
+                int refuseAttachment = 0;
+                ConcurrentQueue<string> resumed = new();
+                WebApplicationBuilder builder = WebApplication.CreateSlimBuilder();
+                builder.WebHost.UseUrls("http://127.0.0.1:0");
+                await using WebApplication proxy = builder.Build();
+                proxy.Run(async context =>
+                {
+                    if (Volatile.Read(ref refuseAttachment) != 0
+                        && context.Request.Path.Value!.Contains("/files/Attachment/", StringComparison.Ordinal))
+                    {
+                        context.Response.StatusCode = StatusCodes.Status404NotFound;
+                        return;
+                    }
+
+                    await RelayCourseExportAsync(context, exporter, resumed, () => Interlocked.Exchange(ref interrupted, 1) == 0);
+                });
+                await proxy.StartAsync();
+                string origin = proxy.Urls.Single();
+                string remoteLink = new UriBuilder(origin) { Path = link.AbsolutePath, Fragment = link.Fragment }.Uri.AbsoluteUri;
+
+                await using LectoryFactory destination = new(mediaRoot: root.CreateSubdirectory("target").FullName, importOrigin: origin);
+                using HttpClient importer = destination.CreateBrowser();
+                using HttpResponseMessage setup = await SendAsync(importer, await SessionAsync(importer), HttpMethod.Post, "/api/auth/setup",
+                    new { username = "admin", password = Password });
+                setup.EnsureSuccessStatusCode();
+                JsonElement receiver = await SessionAsync(importer);
+                const string transfers = "/api/library/transfers";
+                using HttpResponseMessage preview = await SendAsync(importer, receiver, HttpMethod.Post, transfers + "/preview", remoteLink);
+                preview.EnsureSuccessStatusCode();
+                TransferPreview summary = (await preview.Content.ReadFromJsonAsync<TransferPreview>())!;
+                Assert.That(summary.Title, Is.EqualTo("Drawing"));
+                Assert.That(summary.Author, Is.EqualTo("School"));
+                Assert.That(summary.LessonCount, Is.EqualTo(2));
+                Assert.That(summary.BlockCount, Is.EqualTo(1));
+                Assert.That(await importer.GetFromJsonAsync<CourseDto[]>(library), Is.Empty);
+                using HttpResponseMessage queued = await SendAsync(importer, receiver, HttpMethod.Post, transfers + "/imports", summary.Confirmation);
+                Assert.That(queued.StatusCode, Is.EqualTo(HttpStatusCode.Accepted));
+                Guid import = await ResultIdAsync(queued);
+                using HttpResponseMessage repeat = await SendAsync(importer, receiver, HttpMethod.Post, transfers + "/imports", summary.Confirmation);
+                Assert.That(await ResultIdAsync(repeat), Is.EqualTo(import));
+                TransferProgress status = await WaitForCourseTransferAsync(importer, $"{transfers}/imports/{import}");
+                Assert.That(status.Phase, Is.EqualTo(TransferPhase.Complete));
+                Assert.That(status.CopiedBytes, Is.EqualTo(summary.TotalBytes));
+                Assert.That(resumed, Is.Not.Empty);
+                Assert.That((await importer.GetFromJsonAsync<CourseDto[]>(library))!.Single().Id, Is.EqualTo(import));
+                Assert.That(import, Is.Not.EqualTo(categoryId));
+
+                CourseShelfDto copied = (await importer.GetFromJsonAsync<CourseShelfDto>($"{library}/{import}"))!;
+                Assert.That(copied.Course.Title, Is.EqualTo("Drawing"));
+                Assert.That(copied.Course.AuthorName, Is.EqualTo("School"));
+                Assert.That(copied.Course.Description, Is.EqualTo("Course details"));
+                Assert.That(await importer.GetByteArrayAsync($"{library}/{import}/cover"), Is.EqualTo(image));
+                Assert.That(copied.Lessons.Select(item => item.BlockId), Is.All.EqualTo(copied.Blocks.Single().Id));
+                LessonDto copiedVideo = copied.Lessons.Single(item => item.QuizVersion is null);
+                Assert.That(copiedVideo.Description, Is.EqualTo(description));
+                Assert.That(copiedVideo.Id, Is.Not.EqualTo(lesson));
+                string copiedPath = $"/api/library/lessons/{copiedVideo.Id}";
+                Assert.That(await importer.GetByteArrayAsync(copiedPath + "/video"), Is.EqualTo(video));
+                LessonAttachmentDto attachmentCopy = (await importer.GetFromJsonAsync<LessonAttachmentDto[]>(copiedPath + "/attachments"))!.Single();
+                Assert.That(attachmentCopy.Name, Is.EqualTo("Examples.txt"));
+                Assert.That(await importer.GetByteArrayAsync($"{copiedPath}/attachments/{attachmentCopy.Id}"), Is.EqualTo(new byte[] { 20, 21, 22 }));
+                LessonSubtitleTrackDto track = (await importer.GetFromJsonAsync<LessonSubtitleTrackDto[]>(copiedPath + "/subtitles"))!.Single();
+                Assert.That(await importer.GetStringAsync($"{copiedPath}/subtitles/{track.Language}/{track.Fingerprint}.vtt"), Does.Contain("Hello."));
+                Assert.That(await importer.GetFromJsonAsync<LessonNoteDto[]>(copiedPath + "/notes"), Is.Empty);
+                LessonDto copiedQuiz = copied.Lessons.Single(item => item.QuizVersion is not null);
+                string quizUrl = $"/api/library/lessons/{copiedQuiz.Id}/quiz/{copiedQuiz.QuizVersion}";
+                Assert.That(await importer.GetByteArrayAsync(quizUrl + "/image?name=images%2Fanswer.avif"), Is.EqualTo(image));
+                using HttpResponseMessage passed = await SendAsync(importer, receiver, HttpMethod.Post, quizUrl + "/grade", new[] { new[] { 0 } });
+                Assert.That((await passed.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("correct").GetInt32(), Is.EqualTo(1));
+                Volatile.Write(ref refuseAttachment, 1);
+                using HttpResponseMessage secondPreview = await SendAsync(importer, receiver, HttpMethod.Post, transfers + "/preview", remoteLink);
+                string confirmation = (await secondPreview.Content.ReadFromJsonAsync<TransferPreview>())!.Confirmation;
+                using HttpResponseMessage secondQueue = await SendAsync(importer, receiver, HttpMethod.Post, transfers + "/imports", confirmation);
+                Guid failed = await ResultIdAsync(secondQueue);
+                TransferProgress failedStatus = await WaitForCourseTransferAsync(importer, $"{transfers}/imports/{failed}");
+                Assert.That(failedStatus.Phase, Is.EqualTo(TransferPhase.Failed));
+                Assert.That((await importer.GetFromJsonAsync<CourseDto[]>(library))!.Single().Id, Is.EqualTo(import));
+                await proxy.StopAsync();
+            }
+            finally
+            {
+                root.Delete(recursive: true);
+            }
+        }
+
+        private static async Task<Guid> AddTransferQuizAsync(HttpClient browser, JsonElement session, string courseUrl, byte[] image)
+        {
+            byte[] definition = JsonSerializer.SerializeToUtf8Bytes(new
+            {
+                title = "02. Quiz",
+                questions = new[] { new { text = "Select the photo", choices = new object[] {
+                    new { image = "images/answer.avif" }, new { text = "Other" } },
+                    correct = new[] { 0 } } },
+            });
+            using MemoryStream bytes = new();
+            using (ZipArchive archive = new(bytes, ZipArchiveMode.Create, leaveOpen: true))
+            {
+                await using (Stream entry = await archive.CreateEntry("quiz.json").OpenAsync())
+                {
+                    await entry.WriteAsync(definition);
+                }
+
+                await using Stream photo = await archive.CreateEntry("images/answer.avif").OpenAsync();
+                await photo.WriteAsync(image);
+            }
+
+            using HttpRequestMessage request = new(HttpMethod.Post, courseUrl + "/quizzes");
+            request.Headers.Add("X-CSRF-Token", session.GetProperty("requestToken").GetString());
+            MultipartFormDataContent form = new();
+            form.Add(new ByteArrayContent(bytes.ToArray()), "file", "quiz.zip");
+            request.Content = form;
+            using HttpResponseMessage response = await browser.SendAsync(request);
+            return await ResultIdAsync(response);
+        }
+
+        private static async Task RelayCourseExportAsync(HttpContext context, HttpClient source, ConcurrentQueue<string> resumed,
+            Func<bool> interruptVideo)
+        {
+            using HttpRequestMessage request = new(HttpMethod.Get, context.Request.Path.ToString());
+            foreach (string name in new[] { "Authorization", "If-Match", "Range" })
+            {
+                if (context.Request.Headers.TryGetValue(name, out StringValues values))
+                {
+                    request.Headers.TryAddWithoutValidation(name, values.AsEnumerable());
+                }
+            }
+
+            using HttpResponseMessage response = await source.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, context.RequestAborted);
+            context.Response.StatusCode = (int)response.StatusCode;
+            foreach (KeyValuePair<string, IEnumerable<string>> header in response.Headers.Concat(response.Content.Headers))
+            {
+                if (header.Key is not ("Connection" or "Transfer-Encoding"))
+                {
+                    context.Response.Headers[header.Key] = header.Value.ToArray();
+                }
+            }
+
+            if (response.StatusCode == HttpStatusCode.PartialContent)
+            {
+                resumed.Enqueue(context.Request.Headers.Range.ToString());
+            }
+
+            await using Stream body = await response.Content.ReadAsStreamAsync(context.RequestAborted);
+            if (response.StatusCode == HttpStatusCode.OK && context.Request.Path.Value!.Contains("/files/Video/", StringComparison.Ordinal)
+                && interruptVideo())
+            {
+                byte[] first = new byte[64];
+                await body.ReadExactlyAsync(first, context.RequestAborted);
+                await context.Response.Body.WriteAsync(first, context.RequestAborted);
+                await context.Response.Body.FlushAsync(context.RequestAborted);
+                await Task.Delay(100, context.RequestAborted);
+                context.Abort();
+                return;
+            }
+
+            await body.CopyToAsync(context.Response.Body, context.RequestAborted);
+        }
+
+        private static async Task<Guid> ResultIdAsync(HttpResponseMessage response)
+        {
+            response.EnsureSuccessStatusCode();
+            return (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
+        }
+
+        private static async Task<TransferProgress> WaitForCourseTransferAsync(HttpClient browser, string url)
+        {
+            using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(35));
+            while (true)
+            {
+                TransferProgress progress = (await browser.GetFromJsonAsync<TransferProgress>(url, timeout.Token))!;
+                if (progress.Phase != TransferPhase.Copying)
+                {
+                    return progress;
+                }
+
+                await Task.Delay(200, timeout.Token);
+            }
+        }
+    }
+}

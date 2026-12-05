@@ -9,14 +9,16 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 using Npgsql;
+using Quartz.Logging;
 using System.Globalization;
 using Lectory.Server;
 using Lectory.Server.Database;
 
 namespace Lectory.Tests
 {
-    internal class LectoryFactory(TestOpenIdProvider? backchannel = null, string? mediaRoot = null) : WebApplicationFactory<Program>
+    internal class LectoryFactory(TestOpenIdProvider? backchannel = null, string? mediaRoot = null, string? importOrigin = null) : WebApplicationFactory<Program>
     {
         private readonly NpgsqlConnectionStringBuilder _connection = TestConnection();
 
@@ -36,11 +38,13 @@ namespace Lectory.Tests
 
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
+            LogContext.SetCurrentLogProvider(NullLoggerFactory.Instance);
             builder.ConfigureAppConfiguration(configuration =>
             {
                 configuration.AddInMemoryCollection(new Dictionary<string, string?>
                 {
                     ["LECTORY_MEDIA_ROOT"] = mediaRoot,
+                    ["LECTORY_TRANSFER_TRUSTED_ORIGINS"] = importOrigin,
                     ["LECTORY_PG_HOST"] = _connection.Host,
                     ["LECTORY_PG_PORT"] = _connection.Port.ToString(CultureInfo.InvariantCulture),
                     ["LECTORY_PG_DATABASE"] = _connection.Database,

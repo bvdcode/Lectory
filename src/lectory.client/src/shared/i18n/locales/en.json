@@ -134,6 +134,20 @@
     "signInBody": "Your Lectory account was accessed on {{date}}."
   },
   "library": {
+    "transfer": {
+      "import": "Import course",
+      "link": "Import link",
+      "generate": "Create import link",
+      "expires": "Expires in 7 days.",
+      "copy": "Copy link",
+      "copied": "Link copied",
+      "preview": "Preview course",
+      "confirm": "Import",
+      "copying": "Copying course…",
+      "complete": "Course imported.",
+      "failed": "Course import failed.",
+      "open": "Open course"
+    },
     "subtitles": {
       "title": "Subtitles",
       "language": "Subtitle language",
