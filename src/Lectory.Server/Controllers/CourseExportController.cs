@@ -49,6 +49,7 @@ namespace Lectory.Server.Controllers
                 return NotFound();
             }
 
+            Response.GetTypedHeaders().CacheControl = new CacheControlHeaderValue { NoCache = true, NoStore = true, NoTransform = true };
             Response.Headers.XContentTypeOptions = "nosniff";
             return PhysicalFile(file.Path, "application/octet-stream",
                 lastModified: null, entityTag: new EntityTagHeaderValue($"\"{file.Asset.Revision}\""), enableRangeProcessing: true);

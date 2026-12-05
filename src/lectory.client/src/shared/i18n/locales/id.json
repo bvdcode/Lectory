@@ -146,7 +146,7 @@
       "bytesCopied": "Disalin {{copied}} dari {{total}}",
       "failures": {
         "invalidRange": "Sumber tidak mengembalikan rentang byte yang diminta.",
-        "invalidLength": "Content-Length file tidak ada atau tidak sesuai.",
+        "invalidLength": "Ukuran file yang diterima tidak sesuai dengan ukuran dalam daftar file kursus.",
         "invalidRevision": "ETag file tidak ada atau tidak sesuai.",
         "encodedResponse": "Sumber mengembalikan file dengan Content-Encoding.",
         "dns": "Nama host server sumber tidak dapat ditemukan lewat DNS.",

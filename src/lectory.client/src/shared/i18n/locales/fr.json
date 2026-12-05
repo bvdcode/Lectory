@@ -146,7 +146,7 @@
       "bytesCopied": "{{copied}} copiés sur {{total}}",
       "failures": {
         "invalidRange": "Le serveur source n’a pas renvoyé la plage d’octets demandée.",
-        "invalidLength": "L’en-tête Content-Length du fichier est absent ou incohérent.",
+        "invalidLength": "La taille du fichier reçu ne correspond pas à celle indiquée dans la liste des fichiers du cours.",
         "invalidRevision": "L’en-tête ETag du fichier est absent ou incohérent.",
         "encodedResponse": "Le serveur source a renvoyé le fichier avec Content-Encoding.",
         "dns": "Impossible de résoudre le nom du serveur source par DNS.",

@@ -146,7 +146,7 @@
       "bytesCopied": "Se copiaron {{copied}} de {{total}}",
       "failures": {
         "invalidRange": "El origen no devolvió el rango de bytes solicitado.",
-        "invalidLength": "El Content-Length del archivo falta o no coincide.",
+        "invalidLength": "El tamaño del archivo recibido no coincide con el que figura en la lista de archivos del curso.",
         "invalidRevision": "El ETag del archivo falta o no coincide.",
         "encodedResponse": "El origen devolvió el archivo con Content-Encoding.",
         "dns": "No se pudo resolver por DNS el nombre del servidor de origen.",

@@ -146,7 +146,7 @@
       "bytesCopied": "نُسخ {{copied}} من {{total}}",
       "failures": {
         "invalidRange": "لم يُرجع المصدر نطاق البايتات المطلوب.",
-        "invalidLength": "ترويسة Content-Length مفقودة أو غير مطابقة.",
+        "invalidLength": "حجم الملف في الاستجابة لا يطابق الحجم المسجل في قائمة ملفات الدورة.",
         "invalidRevision": "ترويسة ETag مفقودة أو غير مطابقة.",
         "encodedResponse": "أعاد المصدر الملف مع Content-Encoding.",
         "dns": "تعذر العثور على عنوان الخادم المصدر عبر DNS.",

@@ -146,7 +146,7 @@
       "bytesCopied": "已复制 {{copied}}，共 {{total}}",
       "failures": {
         "invalidRange": "源服务器未返回请求的字节范围。",
-        "invalidLength": "文件响应缺少 Content-Length 或其值不匹配。",
+        "invalidLength": "收到的文件大小与课程文件列表中记录的大小不符。",
         "invalidRevision": "文件响应缺少 ETag 或其值不匹配。",
         "encodedResponse": "源服务器返回了带 Content-Encoding 的文件。",
         "dns": "DNS 无法解析源服务器的地址。",

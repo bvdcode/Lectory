@@ -146,7 +146,7 @@
       "bytesCopied": "Copied {{copied}} of {{total}}",
       "failures": {
         "invalidRange": "The source did not return the requested byte range.",
-        "invalidLength": "The file response had a missing or unexpected Content-Length.",
+        "invalidLength": "The file response size does not match the course file list.",
         "invalidRevision": "The file response had a missing or unexpected ETag.",
         "encodedResponse": "The source returned the file with Content-Encoding.",
         "dns": "The source hostname could not be resolved (DNS).",

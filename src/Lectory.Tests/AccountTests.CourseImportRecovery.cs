@@ -11,6 +11,27 @@ namespace Lectory.Tests
 {
     public partial class AccountTests
     {
+        private static async Task VerifyOversizedCoverAsync(HttpClient importer, JsonElement receiver, string url,
+            string folder, int expectedLength, Action<int> setFault)
+        {
+            foreach (int mode in new[] { OversizedChunkedCover, OversizedDeclaredCover })
+            {
+                setFault(mode);
+                using HttpResponseMessage retry = await SendAsync(importer, receiver, HttpMethod.Post, url + "/retry");
+                Assert.That(retry.StatusCode, Is.EqualTo(HttpStatusCode.Accepted));
+                TransferProgress failed = await WaitForCourseTransferAsync(importer, url);
+                Assert.That(failed.Failure?.Kind, Is.EqualTo(TransferFailureKind.InvalidLength));
+                Assert.That(failed.CurrentItem, Is.EqualTo("cover.avif"));
+                string part = Directory.GetFiles(folder, "Cover-*.part").Single();
+                Assert.That(new FileInfo(part).Length, Is.LessThan(expectedLength));
+            }
+
+            setFault(0);
+            using HttpResponseMessage corrected = await SendAsync(importer, receiver, HttpMethod.Post, url + "/retry");
+            Assert.That(corrected.StatusCode, Is.EqualTo(HttpStatusCode.Accepted));
+            Assert.That((await WaitForCourseTransferAsync(importer, url)).Phase, Is.EqualTo(TransferPhase.Complete));
+        }
+
         private static async Task VerifyImportLinkReleasedAsync(HttpClient importer, JsonElement receiver, string link,
             string oldTicket, string folder)
         {

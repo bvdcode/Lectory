@@ -146,7 +146,7 @@
       "bytesCopied": "{{total}} में से {{copied}} कॉपी हुआ",
       "failures": {
         "invalidRange": "स्रोत ने माँगी गई बाइट रेंज नहीं लौटाई।",
-        "invalidLength": "फ़ाइल का Content-Length गायब है या मेल नहीं खाता।",
+        "invalidLength": "प्राप्त फ़ाइल का आकार पाठ्यक्रम की फ़ाइल सूची में दिए गए आकार से मेल नहीं खाता।",
         "invalidRevision": "फ़ाइल का ETag गायब है या मेल नहीं खाता।",
         "encodedResponse": "स्रोत ने फ़ाइल Content-Encoding के साथ भेजी।",
         "dns": "DNS से स्रोत सर्वर का पता नहीं मिला।",

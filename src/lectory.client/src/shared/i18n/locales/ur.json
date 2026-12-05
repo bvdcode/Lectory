@@ -146,7 +146,7 @@
       "bytesCopied": "{{total}} میں سے {{copied}} کاپی ہوا",
       "failures": {
         "invalidRange": "ماخذ نے مطلوبہ بائٹ کی حد واپس نہیں کی۔",
-        "invalidLength": "فائل کا Content-Length غائب ہے یا میل نہیں کھاتا۔",
+        "invalidLength": "موصولہ فائل کا سائز کورس کی فائلوں کی فہرست میں درج سائز سے میل نہیں کھاتا۔",
         "invalidRevision": "فائل کا ETag غائب ہے یا میل نہیں کھاتا۔",
         "encodedResponse": "ماخذ نے فائل Content-Encoding کے ساتھ لوٹائی۔",
         "dns": "DNS ماخذ سرور کا پتہ معلوم نہیں کر سکا۔",
