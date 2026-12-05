@@ -134,6 +134,13 @@
     "signInBody": "आपके Lectory खाते में {{date}} को साइन इन हुआ।"
   },
   "library": {
+    "subtitles": {
+      "title": "उपशीर्षक",
+      "language": "उपशीर्षक की भाषा",
+      "import": "उपशीर्षक आयात करें",
+      "invalid": "2 एमबी तक की UTF-8 SRT या VTT फ़ाइल और सही भाषा कोड इस्तेमाल करें।",
+      "off": "बंद"
+    },
     "lessonTotal_one": "{{count}} पाठ",
     "lessonTotal_other": "{{count}} पाठ",
     "courseContents": "पाठ्यक्रम की विषयसूची",

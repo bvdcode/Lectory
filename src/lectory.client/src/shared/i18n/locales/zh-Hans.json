@@ -134,6 +134,13 @@
     "signInBody": "你的 Lectory 账户于 {{date}} 登录。"
   },
   "library": {
+    "subtitles": {
+      "title": "字幕",
+      "language": "字幕语言",
+      "import": "导入字幕",
+      "invalid": "请选择不超过 2 MB 的 UTF-8 SRT 或 VTT 文件，并使用有效的语言代码。",
+      "off": "关闭"
+    },
     "lessonTotal_one": "{{count}} 节课",
     "lessonTotal_other": "{{count}} 节课",
     "courseContents": "课程目录",

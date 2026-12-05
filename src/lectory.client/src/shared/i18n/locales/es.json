@@ -134,6 +134,13 @@
     "signInBody": "Se inició sesión en tu cuenta de Lectory el {{date}}."
   },
   "library": {
+    "subtitles": {
+      "title": "Subtítulos",
+      "language": "Idioma de los subtítulos",
+      "import": "Importar subtítulos",
+      "invalid": "Usa un archivo SRT o VTT en UTF-8 de hasta 2 MB y un código de idioma válido.",
+      "off": "Desactivados"
+    },
     "lessonTotal_one": "{{count}} lección",
     "lessonTotal_many": "{{count}} lecciones",
     "lessonTotal_other": "{{count}} lecciones",

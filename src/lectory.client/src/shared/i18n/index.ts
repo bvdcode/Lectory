@@ -22,7 +22,10 @@ const resources = Object.fromEntries(
 );
 
 for (const language of languages) {
-  const player = dictionaries[`./locales/${language}.json`].study.player;
+  const {
+    library,
+    study: { player },
+  } = dictionaries[`./locales/${language}.json`];
   addTranslation(language, {
     Play: player.play,
     play: player.play,
@@ -32,6 +35,9 @@ for (const language of languages) {
     mute: player.mute,
     Unmute: player.unmute,
     unmute: player.unmute,
+    Captions: library.subtitles.title,
+    "closed captions": library.subtitles.title,
+    Off: library.subtitles.off,
     "Playback rate": player.speed,
     "Playback rate {playbackRate}": player.speedValue,
     "Enter fullscreen mode": player.fullscreen,

@@ -12,15 +12,21 @@ import {
   MediaTimeRange,
   MediaVolumeRange,
 } from "media-chrome/react";
+import {
+  MediaCaptionsMenu,
+  MediaCaptionsMenuButton,
+} from "media-chrome/react/menu";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 export default function LessonVideoChrome({
   children,
   info,
+  hasSubtitles,
 }: {
   children: ReactNode;
   info: ReactNode;
+  hasSubtitles: boolean;
 }) {
   const { i18n } = useTranslation();
   return (
@@ -104,6 +110,15 @@ export default function LessonVideoChrome({
             },
           },
         },
+        "& media-captions-menu": {
+          "--media-menu-background": theme.palette.brand.video,
+          "--media-menu-border-radius": theme.spacing(1),
+          "--media-menu-border": `1px solid ${alpha(theme.palette.common.white, 0.2)}`,
+          boxShadow: theme.shadows[4],
+          maxWidth: "min(18rem, 80cqw)",
+          "--media-menu-item-max-width": "min(14rem, 64cqw)",
+          "&::part(menu-item)": { py: 0.25 },
+        },
         "& media-time-display": {
           px: 0.75,
           py: 0,
@@ -146,6 +161,13 @@ export default function LessonVideoChrome({
         "@container lesson-player (max-width: 420px)": {
           "& media-volume-range": { display: "none" },
         },
+        "@container lesson-player (max-width: 370px)": {
+          "& [data-has-subtitles] > media-pip-button": { display: "none" },
+          "& [data-has-subtitles] > [role=button]": {
+            minWidth: 36,
+            "--media-button-padding": theme.spacing(0.75),
+          },
+        },
         "@container lesson-player (max-width: 320px)": {
           "& media-pip-button": { display: "none" },
         },
@@ -156,12 +178,22 @@ export default function LessonVideoChrome({
         {info}
       </MediaControlBar>
       <Box data-video-bottom sx={{ alignSelf: "stretch" }} dir="ltr">
-        <Box component={MediaControlBar} sx={{ display: "flex" }}>
+        <Box
+          component={MediaControlBar}
+          data-has-subtitles={hasSubtitles ? "" : undefined}
+          sx={{ display: "flex" }}
+        >
           <MediaPlayButton />
           <MediaTimeDisplay showDuration noToggle />
           <MediaMuteButton />
           <MediaVolumeRange />
           <MediaPlaybackRateButton rates={[0.5, 0.75, 1, 1.25, 1.5, 1.75, 2]} />
+          {hasSubtitles && (
+            <>
+              <MediaCaptionsMenu anchor="auto" hidden />
+              <MediaCaptionsMenuButton />
+            </>
+          )}
           <MediaPipButton />
           <MediaFullscreenButton />
         </Box>

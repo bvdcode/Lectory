@@ -84,8 +84,7 @@ namespace Lectory.Server.Services
         public async Task<string?> PrepareAsync(string relative, CancellationToken ct)
         {
             if (media.FindFile(relative) is not { } file) { return null; }
-            FileInfo source = new(file.PhysicalPath);
-            string key = WatchedTimeline.VideoKey($"{relative}|{source.Length}|{source.LastWriteTimeUtc.Ticks}");
+            string key = file.ReadVideoRevision(relative);
             string target = $"previews/{key}.png";
             if (media.ResolveFile(target) is string cached) { return cached; }
             await _workers.WaitAsync(ct);
@@ -97,7 +96,7 @@ namespace Lectory.Server.Services
                 string draft = Path.Join(folder.FullName,Guid.NewGuid().ToString("N")+".tmp");
                 try
                 {
-                    await RenderAsync(source.FullName,draft,ct);
+                    await RenderAsync(file.PhysicalPath,draft,ct);
                     string output = Path.Join(folder.FullName,key+".png");
                     File.Move(draft,output,true);
                     return output;

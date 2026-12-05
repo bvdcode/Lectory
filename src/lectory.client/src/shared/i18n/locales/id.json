@@ -134,6 +134,13 @@
     "signInBody": "Akun Lectory Anda diakses pada {{date}}."
   },
   "library": {
+    "subtitles": {
+      "title": "Subtitel",
+      "language": "Bahasa subtitel",
+      "import": "Impor subtitel",
+      "invalid": "Gunakan file SRT atau VTT berformat UTF-8 hingga 2 MB dan kode bahasa yang valid.",
+      "off": "Nonaktif"
+    },
     "lessonTotal_one": "{{count}} pelajaran",
     "lessonTotal_other": "{{count}} pelajaran",
     "courseContents": "Daftar isi kursus",

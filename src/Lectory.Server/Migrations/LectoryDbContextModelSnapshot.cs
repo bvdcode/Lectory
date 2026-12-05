@@ -18,7 +18,7 @@ namespace Lectory.Server.Migrations
         // If you encounter a merge conflict in the line below, it means you need to
         // discard one of the migration branches and recreate its migrations on top of
         // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-        public override string LastMigrationId => "20261204234954_AllowFullLessonDescriptions";
+        public override string LastMigrationId => "20261205000646_AddLessonSubtitleSegments";
 
         protected override void BuildModel(ModelBuilder modelBuilder)
         {
@@ -396,6 +396,64 @@ namespace Lectory.Server.Migrations
                     b.ToTable("lesson_playbacks");
                 });
 
+            modelBuilder.Entity("Lectory.Server.Database.LessonSubtitleSegment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<long>("EndMs")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Fingerprint")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("Language")
+                        .IsRequired()
+                        .HasMaxLength(63)
+                        .HasColumnType("character varying(63)");
+
+                    b.Property<Guid>("LessonId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Name")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer");
+
+                    b.Property<long>("StartMs")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<string>("VideoKey")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex(new[] { "LessonId", "VideoKey", "Language", "Fingerprint", "Position" }, "uq_subtitle_track_position")
+                        .IsUnique();
+
+                    b.ToTable("lesson_subtitle_segments");
+                });
+
             modelBuilder.Entity("Lectory.Server.Database.OpenIdProvider", b =>
                 {
                     b.Property<Guid>("Id")
@@ -764,6 +822,17 @@ namespace Lectory.Server.Migrations
                     b.Navigation("Lesson");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("Lectory.Server.Database.LessonSubtitleSegment", b =>
+                {
+                    b.HasOne("Lectory.Server.Database.Lesson", "Lesson")
+                        .WithMany()
+                        .HasForeignKey("LessonId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Lesson");
                 });
 
             modelBuilder.Entity("Lectory.Server.Database.PushSubscription", b =>

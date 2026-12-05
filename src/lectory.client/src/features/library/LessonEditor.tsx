@@ -14,6 +14,7 @@ import { useTranslation } from "react-i18next";
 import { apiErrorMessage } from "../../shared/apiErrorMessage";
 import { libraryQueryKey, saveItem, type Lesson } from "./libraryApi";
 import LessonAttachmentEditor from "./LessonAttachmentEditor";
+import LessonSubtitleEditor from "./LessonSubtitleEditor";
 import LessonVideoActions from "./LessonVideoActions";
 import { uploadLesson, validVideo, videoAccept } from "./uploadLesson";
 
@@ -248,6 +249,13 @@ export default function LessonEditor({
         />
         {lesson && (
           <LessonAttachmentEditor
+            user={userId}
+            lesson={lesson.id}
+            token={token}
+          />
+        )}
+        {lesson?.videoPath && !file && (
+          <LessonSubtitleEditor
             user={userId}
             lesson={lesson.id}
             token={token}

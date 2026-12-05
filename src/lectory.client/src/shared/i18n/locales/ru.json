@@ -134,6 +134,13 @@
     "signInBody": "Вход в ваш аккаунт Lectory выполнен {{date}}."
   },
   "library": {
+    "subtitles": {
+      "title": "Субтитры",
+      "language": "Язык субтитров",
+      "import": "Импорт субтитров",
+      "invalid": "Нужен файл SRT или VTT в UTF-8 до 2 МБ и корректный код языка.",
+      "off": "Выкл."
+    },
     "lessonTotal_one": "{{count}} урок",
     "lessonTotal_few": "{{count}} урока",
     "lessonTotal_many": "{{count}} уроков",

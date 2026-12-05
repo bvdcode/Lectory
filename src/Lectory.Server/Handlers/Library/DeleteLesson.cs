@@ -31,6 +31,8 @@ namespace Lectory.Server.Handlers.Library
                 db.QuizPasses.RemoveRange(await db.QuizPasses.Where(p => p.LessonId == lesson.Id).ToArrayAsync(ct));
                 LessonAttachment[] attachments = await db.LessonAttachments.Where(file => file.LessonId == lesson.Id).ToArrayAsync(ct);
                 db.LessonAttachments.RemoveRange(attachments);
+                db.LessonSubtitleSegments.RemoveRange(await db.LessonSubtitleSegments
+                    .Where(segment => segment.LessonId == lesson.Id).ToArrayAsync(ct));
                 db.Lessons.Remove(lesson);
                 try
                 {

@@ -14,6 +14,7 @@ import { PlaybackRecorder } from "./PlaybackRecorder";
 import LessonVideoChrome from "./LessonVideoChrome";
 import LessonVideoInfo from "./LessonVideoInfo";
 import type { Playback } from "./studyApi";
+import { subtitleUrl, useLessonSubtitles } from "./subtitleApi";
 
 export default function LessonPlayer({
   lesson,
@@ -42,6 +43,17 @@ export default function LessonPlayer({
     queryFn: ({ signal }) => readVideoInfo(lesson.id, signal),
     staleTime: 300000,
     retry: false,
+  });
+  const { data: subtitles = [] } = useLessonSubtitles(user, lesson.id);
+  const labels = new Map<string, number>();
+  const tracks = subtitles.map((track) => {
+    const name = `${track.language} · ${track.name}`;
+    const occurrence = (labels.get(name) ?? 0) + 1;
+    labels.set(name, occurrence);
+    return {
+      ...track,
+      label: occurrence === 1 ? name : `${occurrence}. ${name}`,
+    };
   });
   const [mediaError, setMediaError] = useState(false);
   const [saveError, setSaveError] = useState<Error | null>(null);
@@ -105,6 +117,7 @@ export default function LessonPlayer({
         sx={{ containerType: "inline-size", containerName: "lesson-player" }}
       >
         <LessonVideoChrome
+          hasSubtitles={subtitles.length > 0}
           info={
             <LessonVideoInfo
               info={videoInfo.data}
@@ -122,7 +135,17 @@ export default function LessonPlayer({
             preload="metadata"
             aria-label={lesson.title}
             onError={() => setMediaError(true)}
-          />
+          >
+            {tracks.map((track) => (
+              <track
+                key={`${track.language}/${track.fingerprint}`}
+                kind="subtitles"
+                srcLang={track.language}
+                label={track.label}
+                src={subtitleUrl(lesson.id, track)}
+              />
+            ))}
+          </video>
         </LessonVideoChrome>
       </Box>
       {isAdmin && videoInfo.data?.matchesRecommendedFormat === false && (
