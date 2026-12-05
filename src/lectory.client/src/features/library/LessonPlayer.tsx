@@ -16,6 +16,18 @@ import LessonVideoInfo from "./LessonVideoInfo";
 import type { Playback } from "./studyApi";
 import { subtitleUrl, useLessonSubtitles } from "./subtitleApi";
 
+function subtitleLanguageName(names: Intl.DisplayNames, language: string) {
+  try {
+    return names.of(language) ?? language;
+  } catch (error) {
+    if (error instanceof RangeError) {
+      return language;
+    }
+
+    throw error;
+  }
+}
+
 export default function LessonPlayer({
   lesson,
   user,
@@ -31,7 +43,7 @@ export default function LessonPlayer({
   initial: Playback;
   videoRef: RefObject<HTMLVideoElement | null>;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const client = useQueryClient();
   const videoInfo = useQuery({
     queryKey: libraryQueryKey(
@@ -45,14 +57,18 @@ export default function LessonPlayer({
     retry: false,
   });
   const { data: subtitles = [] } = useLessonSubtitles(user, lesson.id);
+  const locale = i18n.resolvedLanguage ?? i18n.language;
+  const names = new Intl.DisplayNames(locale, { type: "language" });
+  const numbers = new Intl.NumberFormat(locale);
   const labels = new Map<string, number>();
   const tracks = subtitles.map((track) => {
-    const name = `${track.language} · ${track.name}`;
+    const name = subtitleLanguageName(names, track.language);
     const occurrence = (labels.get(name) ?? 0) + 1;
     labels.set(name, occurrence);
     return {
       ...track,
-      label: occurrence === 1 ? name : `${occurrence}. ${name}`,
+      label:
+        occurrence === 1 ? name : `${name} (${numbers.format(occurrence)})`,
     };
   });
   const [mediaError, setMediaError] = useState(false);
@@ -117,7 +133,7 @@ export default function LessonPlayer({
         sx={{ containerType: "inline-size", containerName: "lesson-player" }}
       >
         <LessonVideoChrome
-          hasSubtitles={subtitles.length > 0}
+          subtitleLabels={tracks.map((track) => track.label)}
           info={
             <LessonVideoInfo
               info={videoInfo.data}

@@ -1,5 +1,6 @@
 import { alpha, Box } from "@mui/material";
 import {
+  MediaCaptionsButton,
   MediaControlBar,
   MediaController,
   MediaFullscreenButton,
@@ -22,13 +23,16 @@ import { useTranslation } from "react-i18next";
 export default function LessonVideoChrome({
   children,
   info,
-  hasSubtitles,
+  subtitleLabels,
 }: {
   children: ReactNode;
   info: ReactNode;
-  hasSubtitles: boolean;
+  subtitleLabels: string[];
 }) {
   const { i18n } = useTranslation();
+  const hasSubtitles = subtitleLabels.length > 0;
+  const singleSubtitle =
+    subtitleLabels.length === 1 ? subtitleLabels[0] : undefined;
   return (
     <Box
       component={MediaController}
@@ -63,7 +67,7 @@ export default function LessonVideoChrome({
           "--lesson-video-radius": "0px",
           "& [data-video-bottom]": { pb: 3.5 },
         },
-        "& [aria-expanded=true], &:has(media-time-range:hover) media-control-bar > [role=button]":
+        "& [aria-expanded=true], &:has(media-time-range:hover) media-control-bar > :is([role=button], [role=switch])":
           {
             "--media-tooltip-display": "none",
           },
@@ -84,7 +88,7 @@ export default function LessonVideoChrome({
           borderRadius: "var(--lesson-video-radius)",
         },
         "& media-control-bar": { alignItems: "center" },
-        "& media-control-bar > :where([role=button])": {
+        "& media-control-bar > :where([role=button], [role=switch])": {
           boxSizing: "border-box",
           minWidth: 40,
           minHeight: 40,
@@ -105,7 +109,7 @@ export default function LessonVideoChrome({
           "--media-control-shadow": `0 1px 3px ${theme.palette.brand.video}`,
           "& media-control-bar": {
             textShadow: "var(--media-control-shadow)",
-            "& > [role=button]": {
+            "& > :is([role=button], [role=switch])": {
               filter: "drop-shadow(var(--media-control-shadow))",
             },
           },
@@ -163,7 +167,7 @@ export default function LessonVideoChrome({
         },
         "@container lesson-player (max-width: 370px)": {
           "& [data-has-subtitles] > media-pip-button": { display: "none" },
-          "& [data-has-subtitles] > [role=button]": {
+          "& [data-has-subtitles] > :is([role=button], [role=switch])": {
             minWidth: 36,
             "--media-button-padding": theme.spacing(0.75),
           },
@@ -188,7 +192,13 @@ export default function LessonVideoChrome({
           <MediaMuteButton />
           <MediaVolumeRange />
           <MediaPlaybackRateButton rates={[0.5, 0.75, 1, 1.25, 1.5, 1.75, 2]} />
-          {hasSubtitles && (
+          {singleSubtitle && (
+            <MediaCaptionsButton>
+              <span slot="tooltip-enable">{singleSubtitle}</span>
+              <span slot="tooltip-disable">{singleSubtitle}</span>
+            </MediaCaptionsButton>
+          )}
+          {subtitleLabels.length > 1 && (
             <>
               <MediaCaptionsMenu anchor="auto" hidden />
               <MediaCaptionsMenuButton />
