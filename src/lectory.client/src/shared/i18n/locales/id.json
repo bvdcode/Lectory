@@ -1,6 +1,7 @@
 {
   "appName": "Lectory",
   "common": {
+    "apply": "Terapkan",
     "back": "Kembali",
     "backToTop": "Kembali ke atas",
     "loading": "Memuat",

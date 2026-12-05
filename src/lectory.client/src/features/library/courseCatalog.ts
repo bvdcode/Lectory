@@ -1,6 +1,7 @@
 import type { CatalogEntry } from "./libraryApi";
 import type { LessonProgress } from "./studyApi";
 
+export const catalogFilterNames = ["category", "school", "tag"] as const;
 export type CatalogFilters = { category: string; school: string; tag: string };
 export const catalogPageSize = 12;
 const shelfSize = 3;
@@ -27,6 +28,34 @@ export function catalogOptions(entries: CatalogEntry[], language: string) {
     ),
   };
 }
+export function catalogFilterOptions(
+  entries: CatalogEntry[],
+  language: string,
+) {
+  const options = catalogOptions(entries, language);
+  return {
+    category: usefulLabels(options.category, (label) =>
+      entries.every((entry) => key(entry.category) === key(label)),
+    ),
+    school: usefulLabels(options.school, (label) =>
+      entries.every((entry) => key(entry.authorName) === key(label)),
+    ),
+    tag: usefulLabels(options.tag, (label) =>
+      entries.every((entry) =>
+        entry.tags?.some((tag) => key(tag) === key(label)),
+      ),
+    ),
+  };
+}
+
+function usefulLabels(
+  labels: string[],
+  includesEveryCourse: (label: string) => boolean,
+) {
+  const [only] = labels;
+  return labels.length === 1 && includesEveryCourse(only) ? [] : labels;
+}
+
 export function browseCatalog(
   entries: CatalogEntry[],
   filters: CatalogFilters,

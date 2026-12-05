@@ -1,5 +1,10 @@
 import { expect, test } from "vitest";
-import { browseCatalog, catalogOptions, studyShelves } from "./courseCatalog";
+import {
+  browseCatalog,
+  catalogFilterOptions,
+  catalogOptions,
+  studyShelves,
+} from "./courseCatalog";
 import type { CatalogEntry } from "./libraryApi";
 const empty = { category: "", school: "", tag: "" };
 function entry(id: number, values: Partial<CatalogEntry> = {}): CatalogEntry {
@@ -66,5 +71,28 @@ test("personal shelves use latest activity and skip completed courses, duplicate
   expect(studyShelves(courses, [], "en")).toEqual({
     continuing: [],
     recommended: [],
+  });
+});
+
+test("filters only display labels that narrow the catalog", () => {
+  const classified = entry(1, {
+    authorName: "School",
+    category: "Art",
+    tags: ["Ink", "Design"],
+  });
+  const sameSchool = entry(2, {
+    authorName: "school",
+    category: "art",
+    tags: ["ink"],
+  });
+  expect(catalogFilterOptions([classified, sameSchool], "en")).toEqual({
+    school: [],
+    category: [],
+    tag: ["Design", "ink"],
+  });
+  expect(catalogFilterOptions([classified, entry(3)], "en")).toEqual({
+    school: ["School"],
+    category: ["Art"],
+    tag: ["Design", "Ink"],
   });
 });

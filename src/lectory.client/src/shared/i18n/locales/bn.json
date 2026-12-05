@@ -1,6 +1,7 @@
 {
   "appName": "Lectory",
   "common": {
+    "apply": "প্রয়োগ করুন",
     "back": "ফিরে যান",
     "backToTop": "উপরে ফিরে যান",
     "loading": "লোড হচ্ছে",

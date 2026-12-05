@@ -1,19 +1,15 @@
 import {
   Alert,
-  Autocomplete,
   Box,
   Button,
-  Collapse,
   Pagination,
   Stack,
-  TextField,
   Typography,
   useMediaQuery,
 } from "@mui/material";
-import TuneRounded from "@mui/icons-material/TuneRounded";
 import { useTheme } from "@mui/material/styles";
 import { useQuery } from "@tanstack/react-query";
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useSearchParams } from "react-router-dom";
 import PageProgress from "../../shared/PageProgress";
@@ -21,7 +17,7 @@ import { apiErrorMessage } from "../../shared/apiErrorMessage";
 import type { SessionUser } from "../accounts/accountsApi";
 import {
   browseCatalog,
-  catalogOptions,
+  catalogFilterOptions,
   studyShelves,
   type CatalogFilters,
 } from "./courseCatalog";
@@ -39,7 +35,8 @@ import { coursePath, lessonPath } from "./libraryRoutes";
 import { coursePercent, useStudyProgress } from "./studyApi";
 import { useCourseAddedAt } from "./useCourseAddedAt";
 
-const dimensions = ["category", "school", "tag"] as const;
+import CatalogFilterBar from "./CatalogFilterBar";
+
 export default function CatalogShelf({
   user,
   imports,
@@ -50,7 +47,6 @@ export default function CatalogShelf({
   const { t, i18n } = useTranslation();
   const [params, setParams] = useSearchParams();
   const heading = useRef<HTMLHeadingElement>(null);
-  const [filtersOpen, setFiltersOpen] = useState(false);
   const wide = useMediaQuery(useTheme().breakpoints.up("sm"));
   const addedAt = useCourseAddedAt();
   const progress = useStudyProgress(user.id);
@@ -60,7 +56,7 @@ export default function CatalogShelf({
   });
   const entries = catalog.data;
   const options = useMemo(
-    () => catalogOptions(entries ?? [], i18n.language),
+    () => catalogFilterOptions(entries ?? [], i18n.language),
     [entries, i18n.language],
   );
   const filters: CatalogFilters = {
@@ -68,10 +64,7 @@ export default function CatalogShelf({
     school: params.get("school") ?? "",
     tag: params.get("tag") ?? "",
   };
-  const active = dimensions.filter((name) => filters[name]);
-  const available = dimensions.filter(
-    (name) => options[name].length || filters[name],
-  );
+  const hasFilters = Object.values(filters).some(Boolean);
   const page = browseCatalog(
     entries ?? [],
     filters,
@@ -82,7 +75,7 @@ export default function CatalogShelf({
     () => studyShelves(entries ?? [], progress.data ?? [], i18n.language),
     [entries, progress.data, i18n.language],
   );
-  const onHome = !active.length && page.page === 1;
+  const onHome = !hasFilters && page.page === 1;
   const continuing = onHome ? shelves.continuing : [];
   const recommended = onHome ? shelves.recommended : [];
   const ids = [
@@ -102,19 +95,34 @@ export default function CatalogShelf({
   for (const entry of entries ?? []) {
     names.set(entry.title, (names.get(entry.title) ?? 0) + 1);
   }
-  function change(name: keyof CatalogFilters | "page", value: string) {
+  function scrollToCatalog() {
+    requestAnimationFrame(() =>
+      heading.current?.scrollIntoView({ block: "start" }),
+    );
+  }
+  function changePage(page: number) {
     const next = new URLSearchParams(params);
-    next.delete("page");
-    if (value && (name !== "page" || value !== "1")) {
-      next.set(name, value);
+    if (page > 1) {
+      next.set("page", String(page));
     } else {
-      next.delete(name);
+      next.delete("page");
     }
     setParams(next);
-    if (name === "page") {
-      requestAnimationFrame(() =>
-        heading.current?.scrollIntoView({ block: "start" }),
-      );
+    scrollToCatalog();
+  }
+  function changeFilters(nextFilters: CatalogFilters) {
+    const next = new URLSearchParams(params);
+    for (const [name, value] of Object.entries(nextFilters)) {
+      if (value) {
+        next.set(name, value);
+      } else {
+        next.delete(name);
+      }
+    }
+    if (next.toString() !== params.toString()) {
+      next.delete("page");
+      setParams(next);
+      scrollToCatalog();
     }
   }
   function tile(id: string, to = coursePath(id)) {
@@ -179,48 +187,6 @@ export default function CatalogShelf({
           ))}
         </LibraryTiles>
       )}
-      {available.length > 0 && (
-        <Stack spacing={0.5}>
-          {!wide && available.length > 0 && (
-            <Button
-              size="small"
-              sx={{ alignSelf: "flex-end" }}
-              startIcon={<TuneRounded />}
-              aria-expanded={filtersOpen}
-              aria-controls="course-filters"
-              onClick={() => setFiltersOpen(!filtersOpen)}
-            >
-              {t("library.catalog.filters")}
-              {active.length > 0 && ` (${active.length})`}
-            </Button>
-          )}
-          <Collapse in={wide || filtersOpen} unmountOnExit>
-            <Stack
-              id="course-filters"
-              direction={{ xs: "column", sm: "row" }}
-              spacing={1}
-              sx={{ py: 0.5 }}
-            >
-              {available.map((name) => (
-                <Autocomplete
-                  key={name}
-                  size="small"
-                  sx={{ flex: 1, minWidth: 0, maxWidth: { sm: 320 } }}
-                  options={options[name]}
-                  value={filters[name] || null}
-                  onChange={(_, value) => change(name, value ?? "")}
-                  renderInput={(props) => (
-                    <TextField
-                      {...props}
-                      label={t(`library.catalog.${name}`)}
-                    />
-                  )}
-                />
-              ))}
-            </Stack>
-          </Collapse>
-        </Stack>
-      )}
       {continuing.length > 0 && cards.data && (
         <Stack component="section" spacing={1.5}>
           <Typography component="h2" variant="h5">
@@ -246,11 +212,14 @@ export default function CatalogShelf({
           <LibraryTiles>{recommended.map((id) => tile(id))}</LibraryTiles>
         </Stack>
       )}
-      {(entries.length > 0 || active.length > 0) && (
+      {(entries.length > 0 || hasFilters) && (
         <Stack component="section" spacing={1.5}>
-          <Typography component="h1" variant="h5" ref={heading}>
-            {t("library.catalog.all")}
-          </Typography>
+          <CatalogFilterBar
+            heading={heading}
+            filters={filters}
+            options={options}
+            onChange={changeFilters}
+          />
           {cards.isError ? (
             <Alert
               severity="error"
@@ -278,13 +247,13 @@ export default function CatalogShelf({
                 siblingCount={wide ? 1 : 0}
                 count={page.pages}
                 page={page.page}
-                onChange={(_, n) => change("page", String(n))}
+                onChange={(_, n) => changePage(n)}
               />
             </Box>
           )}
         </Stack>
       )}
-      {!entries.length && !pendingImports.length && !active.length && (
+      {!entries.length && !pendingImports.length && !hasFilters && (
         <LibraryEmpty>{t("library.emptyCourses")}</LibraryEmpty>
       )}
     </>

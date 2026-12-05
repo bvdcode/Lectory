@@ -1,6 +1,7 @@
 {
   "appName": "Lectory",
   "common": {
+    "apply": "应用",
     "back": "返回",
     "backToTop": "返回顶部",
     "loading": "正在加载",

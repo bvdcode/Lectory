@@ -1,6 +1,7 @@
 {
   "appName": "Lectory",
   "common": {
+    "apply": "Appliquer",
     "back": "Retour",
     "backToTop": "Retour en haut",
     "loading": "Chargement",

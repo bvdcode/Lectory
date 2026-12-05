@@ -1,6 +1,7 @@
 {
   "appName": "Lectory",
   "common": {
+    "apply": "تطبيق",
     "back": "رجوع",
     "backToTop": "العودة إلى الأعلى",
     "loading": "جارٍ التحميل",
