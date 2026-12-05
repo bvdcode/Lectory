@@ -10,7 +10,7 @@ namespace Lectory.Server.Handlers.Transfers
 {
     internal record PreviewCourseTransfer(string Link) : IRequest<TransferPreview?>;
 
-    internal class PreviewCourseTransferHandler(TransferOriginPolicy policy, TransferPeer peer, TransferTickets tickets)
+    internal class PreviewCourseTransferHandler(TransferOriginPolicy policy, CourseTransferClient peer, TransferTickets tickets)
         : IRequestHandler<PreviewCourseTransfer, TransferPreview?>
     {
         public async Task<TransferPreview?> Handle(PreviewCourseTransfer request, CancellationToken ct)
@@ -21,6 +21,7 @@ namespace Lectory.Server.Handlers.Transfers
                 return null;
             }
 
+            source = await peer.ResolveAsync(source, ct);
             TransferSourceResponse remote = await peer.ReadAsync(source, ct);
             TransferManifest course = remote.Manifest;
             string ticket = tickets.Confirm(new(Guid.CreateVersion7(), link, remote.Revision));

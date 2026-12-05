@@ -12,8 +12,9 @@ namespace Lectory.Server.Services.Transfers
 {
     internal class TransferPeer : IDisposable
     {
+        internal const string ReceiverHeader = "X-Lectory-Import-Key";
         internal const string Route = "api/library/transfers/export";
-        private const int ManifestLimit = 32 * 1024 * 1024;
+        internal const int ManifestLimit = 32 * 1024 * 1024;
         private const int BufferSize = 128 * 1024;
         private static readonly TimeSpan InactivityLimit = TimeSpan.FromSeconds(45);
         private readonly HttpClient _client;
@@ -104,13 +105,19 @@ namespace Lectory.Server.Services.Transfers
 
             file.Position = offset;
             await using Stream input = await response.Content.ReadAsStreamAsync(ct);
+            await CopyAsync(input, file, asset.Size, progress, ct);
+        }
+
+        internal static async Task CopyAsync(Stream input, FileStream file, long size, Func<long, CancellationToken, Task> progress,
+            CancellationToken ct)
+        {
             byte[] buffer = new byte[BufferSize];
-            long checkpoint = offset;
+            long checkpoint = file.Position;
             using CancellationTokenSource timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
-            while (file.Position < asset.Size)
+            while (file.Position < size)
             {
                 timeout.CancelAfter(InactivityLimit);
-                int read = await input.ReadAsync(buffer.AsMemory(0, (int)Math.Min(buffer.Length, asset.Size - file.Position)), timeout.Token);
+                int read = await input.ReadAsync(buffer.AsMemory(0, (int)Math.Min(buffer.Length, size - file.Position)), timeout.Token);
                 timeout.CancelAfter(Timeout.InfiniteTimeSpan);
                 if (read == 0)
                 {
@@ -129,14 +136,34 @@ namespace Lectory.Server.Services.Transfers
             await progress(file.Position, ct);
         }
 
-        private static HttpRequestMessage Request(TransferSource source, string suffix)
+        public Task ClaimAsync(TransferSource source, CancellationToken ct) => PostAsync(source, "claim", ct);
+
+        public Task CompleteAsync(TransferSource source, CancellationToken ct) => PostAsync(source, "complete", ct);
+
+        private async Task PostAsync(TransferSource source, string action, CancellationToken ct)
         {
-            HttpRequestMessage request = new(HttpMethod.Get, new Uri(source.Origin, $"{Route}/{suffix}"))
+            using HttpRequestMessage request = Request(source, action, HttpMethod.Post);
+            using HttpResponseMessage response = await _client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
+            response.EnsureSuccessStatusCode();
+            if (response.StatusCode != HttpStatusCode.NoContent)
+            {
+                throw new InvalidDataException("Unexpected course export acknowledgement.");
+            }
+        }
+
+        private static HttpRequestMessage Request(TransferSource source, string suffix, HttpMethod? method = null)
+        {
+            HttpRequestMessage request = new(method ?? HttpMethod.Get, new Uri(source.Origin, $"{Route}/{suffix}"))
             {
                 Version = HttpVersion.Version11,
                 VersionPolicy = HttpVersionPolicy.RequestVersionExact,
             };
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", source.Token);
+            if (source.Receiver is not null)
+            {
+                request.Headers.Add(ReceiverHeader, source.Receiver);
+            }
+
             return request;
         }
 

@@ -135,10 +135,13 @@
   },
   "library": {
     "transfer": {
+      "unavailableLink": "Tautan ini kedaluwarsa atau sudah digunakan. Minta tautan baru.",
+      "unavailableMedia": "Sebagian materi di server sumber tidak tersedia atau formatnya tidak didukung.",
+      "unreachable": "Server penerima tidak dapat terhubung ke server sumber.",
       "import": "Impor kursus",
       "link": "Tautan impor",
       "generate": "Buat tautan impor",
-      "expires": "Berlaku selama 7 hari.",
+      "expires": "Sekali impor. Mulai dalam 7 hari.",
       "copy": "Salin tautan",
       "copied": "Tautan disalin",
       "preview": "Pratinjau kursus",

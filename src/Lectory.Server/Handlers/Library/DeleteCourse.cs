@@ -25,6 +25,7 @@ namespace Lectory.Server.Handlers.Library
 
             if (await db.Lessons.AnyAsync(l => l.CourseId == course.Id, ct)) { return LibraryWriteStatus.CourseNotEmpty; }
             db.CourseBlocks.RemoveRange(await db.CourseBlocks.Where(b => b.CourseId == course.Id).ToArrayAsync(ct));
+            db.CourseExportClaims.RemoveRange(await db.CourseExportClaims.Where(c => c.CourseId == course.Id).ToArrayAsync(ct));
             db.Courses.Remove(course);
             try
             {

@@ -59,11 +59,11 @@ Mediana checks the container and video track when an upload is published. It cre
 
 ## Transfer a course
 
-An administrator can create an import link in the course editor. On the receiving instance, an administrator chooses **Import course** from the library's add menu, pastes the link and reviews the course before importing. The link expires after seven days. Anyone with the link can import that course while it is valid.
+An administrator can create an import link in the course editor. On the receiving instance, an administrator chooses **Import course** from the library's add menu, pastes the link and reviews the course before importing. Each link can start one import within seven days. Previewing it does not reserve it. Once copying starts, only that transfer can download the files. After saving the course, the receiver acknowledges completion and the source closes the link.
 
-The receiving server copies the cover, course structure, videos, quizzes, lesson attachments and subtitles in the background. Viewing history and personal notes belong to each installation. The course appears in the destination library after the copy completes. Keep the source course available until then.
+The receiving server copies the cover, course structure, videos, quizzes, lesson attachments and subtitles in the background. Viewing history and personal notes belong to each installation. Administrators can follow the current lesson or file and the percentage on a muted library card, including after refreshing or reopening the library. The card opens the transfer details and becomes a course card when the copy finishes. Keep the source course available until then.
 
-Public source instances use HTTPS. For a source on a private network, set `LECTORY_TRANSFER_TRUSTED_ORIGINS` on the receiving instance to the exact origin, including the scheme and port. Separate multiple origins with commas.
+A link issued by the receiving instance copies the course locally, even when its public hostname resolves to a private address. Both instances must support single-use imports when transferring between servers. Public source instances use HTTPS. For a source on a private network, set `LECTORY_TRANSFER_TRUSTED_ORIGINS` on the receiving instance to the exact origin, including the scheme and port. Separate multiple origins with commas.
 
 ## OpenID Connect
 

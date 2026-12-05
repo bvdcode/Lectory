@@ -8,19 +8,21 @@ namespace Lectory.Server.Models.Transfers
     {
         internal const int FormatVersion = 1;
 
-        public IEnumerable<TransferAsset> Assets()
+        public IEnumerable<TransferAsset> Assets() => Items().Select(item => item.Asset);
+
+        public IEnumerable<(TransferAsset Asset, string Name)> Items()
         {
             if (Cover is not null)
             {
-                yield return Cover;
+                yield return (Cover, Cover.Name);
             }
 
             foreach (TransferLesson lesson in Lessons)
             {
-                yield return lesson.Content;
+                yield return (lesson.Content, lesson.Title);
                 foreach (TransferAsset attachment in lesson.Attachments)
                 {
-                    yield return attachment;
+                    yield return (attachment, attachment.Name);
                 }
             }
         }

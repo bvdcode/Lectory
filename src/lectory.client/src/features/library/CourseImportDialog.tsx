@@ -108,9 +108,7 @@ export default function CourseImportDialog({
         <DialogTitle id={titleId}>{t("library.transfer.import")}</DialogTitle>
         <DialogContent dividers>
           <Stack spacing={2}>
-            {error && (
-              <Alert severity="error">{apiErrorMessage(error, t)}</Alert>
-            )}
+            {error && <Alert severity="error">{transferError(error, t)}</Alert>}
             {id ? (
               importStatus(progress.data, t, i18n.language)
             ) : preview.data ? (
@@ -208,6 +206,20 @@ export default function CourseImportDialog({
   );
 }
 
+function transferError(error: Error, t: TFunction) {
+  if (error instanceof ApiError) {
+    switch (error.status) {
+      case 410:
+        return t("library.transfer.unavailableLink");
+      case 422:
+        return t("library.transfer.unavailableMedia");
+      case 502:
+        return t("library.transfer.unreachable");
+    }
+  }
+  return apiErrorMessage(error, t);
+}
+
 function importStatus(
   status: CourseTransferProgress | undefined,
   t: TFunction,
@@ -235,6 +247,16 @@ function importStatus(
             variant={total > 0 ? "determinate" : "indeterminate"}
             value={percent}
           />
+          {status?.currentItem && (
+            <Typography
+              variant="body2"
+              color="text.secondary"
+              noWrap
+              title={status.currentItem}
+            >
+              <bdi>{status.currentItem}</bdi>
+            </Typography>
+          )}
           {total > 0 && (
             <Typography variant="caption" color="text.secondary">
               {new Intl.NumberFormat(language, { style: "percent" }).format(

@@ -18,7 +18,7 @@ namespace Lectory.Server.Migrations
         // If you encounter a merge conflict in the line below, it means you need to
         // discard one of the migration branches and recreate its migrations on top of
         // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-        public override string LastMigrationId => "20261205000646_AddLessonSubtitleSegments";
+        public override string LastMigrationId => "20261205062247_AddCourseExportClaims";
 
         protected override void BuildModel(ModelBuilder modelBuilder)
         {
@@ -174,6 +174,47 @@ namespace Lectory.Server.Migrations
                     b.HasIndex("CourseId");
 
                     b.ToTable("course_blocks");
+                });
+
+            modelBuilder.Entity("Lectory.Server.Database.CourseExportClaim", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime?>("ClosedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("CourseId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("LinkHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("ReceiverHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CourseId");
+
+                    b.HasIndex("LinkHash")
+                        .IsUnique();
+
+                    b.ToTable("course_export_claims");
                 });
 
             modelBuilder.Entity("Lectory.Server.Database.ExternalIdentity", b =>
@@ -739,6 +780,17 @@ namespace Lectory.Server.Migrations
                 {
                     b.HasOne("Lectory.Server.Database.Course", "Course")
                         .WithMany("Blocks")
+                        .HasForeignKey("CourseId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Course");
+                });
+
+            modelBuilder.Entity("Lectory.Server.Database.CourseExportClaim", b =>
+                {
+                    b.HasOne("Lectory.Server.Database.Course", "Course")
+                        .WithMany()
                         .HasForeignKey("CourseId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();

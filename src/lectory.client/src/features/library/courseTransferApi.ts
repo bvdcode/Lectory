@@ -16,6 +16,12 @@ export type CourseTransferProgress = {
   copiedBytes: number;
   totalBytes: number;
   courseId: string | null;
+  currentItem: string | null;
+};
+
+export type ImportCard = {
+  id: string;
+  progress: CourseTransferProgress & { title: string };
 };
 
 const endpoint = "/api/library/transfers";
@@ -30,6 +36,15 @@ const post = (token: string, value?: string): RequestInit => ({
 
 export const courseTransferKey = (user: string, id: string) =>
   libraryQueryKey(user, "course-transfer", id);
+
+export const importCardsKey = (user: string) =>
+  libraryQueryKey(user, "imports");
+
+export async function readImportCards(
+  signal: AbortSignal,
+): Promise<ImportCard[]> {
+  return (await fetchApi(endpoint + "/imports", { signal })).json();
+}
 
 export async function createCourseImportLink(
   course: string,

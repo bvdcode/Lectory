@@ -21,7 +21,7 @@ namespace Lectory.Server.Services.Transfers
             if (!Uri.TryCreate(link, UriKind.Absolute, out Uri? uri)
                 || uri.AbsolutePath != "/library" || uri.UserInfo.Length > 0 || uri.Query.Length > 0
                 || !uri.Fragment.StartsWith(LinkPrefix, StringComparison.Ordinal)
-                || !(IsTrusted(uri) || uri.Scheme == Uri.UriSchemeHttps))
+                || uri.Scheme is not ("https" or "http"))
             {
                 return null;
             }

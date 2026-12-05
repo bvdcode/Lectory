@@ -135,10 +135,13 @@
   },
   "library": {
     "transfer": {
+      "unavailableLink": "This link has expired or is already in use. Request a new one.",
+      "unavailableMedia": "Some course materials are missing or unsupported on the source instance.",
+      "unreachable": "The receiving server could not reach the source instance.",
       "import": "Import course",
       "link": "Import link",
       "generate": "Create import link",
-      "expires": "Expires in 7 days.",
+      "expires": "One import. Start within 7 days.",
       "copy": "Copy link",
       "copied": "Link copied",
       "preview": "Preview course",

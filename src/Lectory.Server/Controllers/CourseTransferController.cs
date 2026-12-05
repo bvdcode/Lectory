@@ -8,6 +8,7 @@ using Lectory.Server.Models.Transfers;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Globalization;
+using System.Net;
 using System.Text.Json;
 
 namespace Lectory.Server.Controllers
@@ -39,7 +40,7 @@ namespace Lectory.Server.Controllers
             catch (Exception exception) when (RemoteFailure(exception, ct))
             {
                 logger.LogInformation(exception, "Course import preview unavailable");
-                return StatusCode(StatusCodes.Status502BadGateway);
+                return SourceError(exception);
             }
         }
 
@@ -55,13 +56,25 @@ namespace Lectory.Server.Controllers
             catch (Exception exception) when (RemoteFailure(exception, ct))
             {
                 logger.LogInformation(exception, "Course import could not be queued");
-                return StatusCode(StatusCodes.Status502BadGateway);
+                return SourceError(exception);
             }
         }
+
+        [HttpGet("imports")]
+        public async Task<ImportCard[]> ImportsAsync(CancellationToken ct) => await mediator.Send(new ReadImportCards(), ct);
 
         [HttpGet("imports/{id:guid}")]
         public async Task<IActionResult> StatusAsync(Guid id, CancellationToken ct)
             => await mediator.Send(new ReadCourseTransferProgress(id), ct) is { } status ? Ok(status) : NotFound();
+
+        private ObjectResult SourceError(Exception exception) => StatusCode(exception switch
+        {
+            HttpRequestException { StatusCode: HttpStatusCode.NotFound or HttpStatusCode.Gone } => StatusCodes.Status410Gone,
+            InvalidDataException or JsonException or CultureNotFoundException
+                or HttpRequestException { StatusCode: HttpStatusCode.Conflict } => StatusCodes.Status422UnprocessableEntity,
+            OperationCanceledException => StatusCodes.Status504GatewayTimeout,
+            _ => StatusCodes.Status502BadGateway,
+        }, null);
 
         private static bool RemoteFailure(Exception exception, CancellationToken ct) => exception is
             HttpRequestException or InvalidDataException or IOException or JsonException or CultureNotFoundException

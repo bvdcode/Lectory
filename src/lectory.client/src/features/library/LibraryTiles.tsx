@@ -7,10 +7,13 @@ import {
   CardActionArea,
   CardContent,
   Divider,
+  LinearProgress,
   Stack,
   Typography,
 } from "@mui/material";
 import type { ReactNode } from "react";
+import { useTranslation } from "react-i18next";
+import type { CourseTransferProgress } from "./courseTransferApi";
 import { Link } from "react-router-dom";
 
 export function LibraryTiles({ children }: { children: ReactNode }) {
@@ -35,6 +38,7 @@ export function LibraryTile({
   percent,
   authorName,
   coverUrl,
+  transfer,
 }: {
   to: string;
   title: string;
@@ -43,7 +47,16 @@ export function LibraryTile({
   percent?: number;
   authorName?: string | null;
   coverUrl?: string;
+  transfer?: CourseTransferProgress;
 }) {
+  const { t, i18n } = useTranslation();
+  const progressPercent =
+    transfer && transfer.totalBytes > 0
+      ? Math.min(
+          100,
+          Math.floor((100 * transfer.copiedBytes) / transfer.totalBytes),
+        )
+      : 0;
   return (
     <Card
       variant="outlined"
@@ -69,6 +82,7 @@ export function LibraryTile({
             maxHeight: 235,
             display: "grid",
             placeItems: "center",
+            filter: transfer ? "grayscale(1)" : undefined,
             bgcolor: "brand.main",
             color: "primary.main",
             "&::before, &::after": {
@@ -160,16 +174,62 @@ export function LibraryTile({
             color: "text.secondary",
           }}
         >
-          <CourseMetadata
-            author={authorName}
-            percent={
-              percent !== undefined && percent < 100 ? percent : undefined
-            }
-            variant="caption"
-          />
-          <Typography variant="caption" sx={{ marginInlineStart: "auto" }}>
-            {detail}
-          </Typography>
+          {transfer ? (
+            <Stack spacing={0.5} sx={{ width: "100%", minWidth: 0 }}>
+              <Stack
+                direction="row"
+                spacing={1}
+                sx={{ alignItems: "baseline", justifyContent: "space-between" }}
+              >
+                <Typography
+                  variant="body2"
+                  color={transfer.phase === 2 ? "error" : "text.primary"}
+                >
+                  {t(
+                    transfer.phase === 2
+                      ? "library.transfer.failed"
+                      : "library.transfer.copying",
+                  )}
+                </Typography>
+                {transfer.phase === 0 && (
+                  <Typography variant="caption">
+                    {new Intl.NumberFormat(i18n.language, {
+                      style: "percent",
+                    }).format(progressPercent / 100)}
+                  </Typography>
+                )}
+              </Stack>
+              {transfer.phase === 0 && (
+                <LinearProgress
+                  variant="determinate"
+                  value={progressPercent}
+                  aria-label={t("library.transfer.copying")}
+                />
+              )}
+              {transfer.currentItem && (
+                <Typography
+                  variant="caption"
+                  noWrap
+                  title={transfer.currentItem}
+                >
+                  <bdi>{transfer.currentItem}</bdi>
+                </Typography>
+              )}
+            </Stack>
+          ) : (
+            <>
+              <CourseMetadata
+                author={authorName}
+                percent={
+                  percent !== undefined && percent < 100 ? percent : undefined
+                }
+                variant="caption"
+              />
+              <Typography variant="caption" sx={{ marginInlineStart: "auto" }}>
+                {detail}
+              </Typography>
+            </>
+          )}
         </Stack>
       </CardActionArea>
     </Card>

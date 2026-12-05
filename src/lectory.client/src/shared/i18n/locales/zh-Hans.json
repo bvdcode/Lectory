@@ -135,10 +135,13 @@
   },
   "library": {
     "transfer": {
+      "unavailableLink": "此链接已过期或已被使用。请获取新链接。",
+      "unavailableMedia": "来源服务器缺少部分课程资料，或资料格式不受支持。",
+      "unreachable": "接收服务器无法连接到来源服务器。",
       "import": "导入课程",
       "link": "导入链接",
       "generate": "创建导入链接",
-      "expires": "7 天后过期。",
+      "expires": "仅可导入一次，请在 7 天内开始。",
       "copy": "复制链接",
       "copied": "链接已复制",
       "preview": "预览课程",

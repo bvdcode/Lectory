@@ -6,6 +6,8 @@ using Lectory.Server.Models.Transfers;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Lectory.Server;
 using Microsoft.Extensions.Primitives;
 using NUnit.Framework;
 using System.Collections.Concurrent;
@@ -72,6 +74,9 @@ namespace Lectory.Tests
 
                 int interrupted = 0;
                 int refuseAttachment = 0;
+                int completions = 0;
+                TaskCompletionSource receiving = new(TaskCreationOptions.RunContinuationsAsynchronously);
+                TaskCompletionSource continueVideo = new(TaskCreationOptions.RunContinuationsAsynchronously);
                 ConcurrentQueue<string> resumed = new();
                 WebApplicationBuilder builder = WebApplication.CreateSlimBuilder();
                 builder.WebHost.UseUrls("http://127.0.0.1:0");
@@ -85,7 +90,14 @@ namespace Lectory.Tests
                         return;
                     }
 
-                    await RelayCourseExportAsync(context, exporter, resumed, () => Interlocked.Exchange(ref interrupted, 1) == 0);
+                    if (context.Request.Path.Value!.Contains("/files/Video/", StringComparison.Ordinal))
+                    {
+                        receiving.TrySetResult();
+                        await continueVideo.Task.WaitAsync(TimeSpan.FromSeconds(30), context.RequestAborted);
+                    }
+
+                    await RelayCourseExportAsync(context, exporter, resumed, () => Interlocked.Exchange(ref interrupted, 1) == 0,
+                        () => Interlocked.Increment(ref completions) == 1);
                 });
                 await proxy.StartAsync();
                 string origin = proxy.Urls.Single();
@@ -111,6 +123,14 @@ namespace Lectory.Tests
                 Guid import = await ResultIdAsync(queued);
                 using HttpResponseMessage repeat = await SendAsync(importer, receiver, HttpMethod.Post, transfers + "/imports", summary.Confirmation);
                 Assert.That(await ResultIdAsync(repeat), Is.EqualTo(import));
+                await receiving.Task.WaitAsync(TimeSpan.FromSeconds(20));
+                ImportCard[] cards = (await importer.GetFromJsonAsync<ImportCard[]>(transfers + "/imports"))!;
+                Assert.That(cards.Single().Id, Is.EqualTo(import));
+                Assert.That(cards.Single().Progress.Title, Is.EqualTo("Drawing"));
+                Assert.That(cards.Single().Progress.CurrentItem, Is.EqualTo("01. Video"));
+                using HttpResponseMessage competing = await SendAsync(importer, receiver, HttpMethod.Post, transfers + "/preview", remoteLink);
+                Assert.That(competing.IsSuccessStatusCode, Is.False);
+                continueVideo.SetResult();
                 TransferProgress status = await WaitForCourseTransferAsync(importer, $"{transfers}/imports/{import}");
                 Assert.That(status.Phase, Is.EqualTo(TransferPhase.Complete));
                 Assert.That(status.CopiedBytes, Is.EqualTo(summary.TotalBytes));
@@ -140,6 +160,24 @@ namespace Lectory.Tests
                 Assert.That(await importer.GetByteArrayAsync(quizUrl + "/image?name=images%2Fanswer.avif"), Is.EqualTo(image));
                 using HttpResponseMessage passed = await SendAsync(importer, receiver, HttpMethod.Post, quizUrl + "/grade", new[] { new[] { 0 } });
                 Assert.That((await passed.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("correct").GetInt32(), Is.EqualTo(1));
+                using HttpResponseMessage consumed = await SendAsync(importer, receiver, HttpMethod.Post, transfers + "/preview", remoteLink);
+                Assert.That(consumed.StatusCode, Is.EqualTo(HttpStatusCode.Gone));
+                Assert.That(await importer.GetFromJsonAsync<ImportCard[]>(transfers + "/imports"), Is.Empty);
+                string receipt = Path.Join(root.FullName, "target", ".course-imports", import.ToString("N"), "ack-attempt");
+                for (int attempt = 0; Volatile.Read(ref completions) == 0 && attempt < 100; attempt++)
+                {
+                    await Task.Delay(100);
+                }
+                Assert.That(Volatile.Read(ref completions), Is.EqualTo(1));
+                File.SetLastWriteTimeUtc(receipt, DateTime.UtcNow.AddMinutes(-2));
+                for (int attempt = 0; Volatile.Read(ref completions) < 2 && attempt < 150; attempt++)
+                {
+                    await Task.Delay(100);
+                }
+                Assert.That(Volatile.Read(ref completions), Is.GreaterThanOrEqualTo(2));
+                using HttpResponseMessage fresh = await SendAsync(admin, session, HttpMethod.Post, sharePath);
+                Uri freshLink = new((await fresh.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("url").GetString()!);
+                remoteLink = new UriBuilder(origin) { Path = freshLink.AbsolutePath, Fragment = freshLink.Fragment }.Uri.AbsoluteUri;
                 Volatile.Write(ref refuseAttachment, 1);
                 using HttpResponseMessage secondPreview = await SendAsync(importer, receiver, HttpMethod.Post, transfers + "/preview", remoteLink);
                 string confirmation = (await secondPreview.Content.ReadFromJsonAsync<TransferPreview>())!.Confirmation;
@@ -148,12 +186,50 @@ namespace Lectory.Tests
                 TransferProgress failedStatus = await WaitForCourseTransferAsync(importer, $"{transfers}/imports/{failed}");
                 Assert.That(failedStatus.Phase, Is.EqualTo(TransferPhase.Failed));
                 Assert.That((await importer.GetFromJsonAsync<CourseDto[]>(library))!.Single().Id, Is.EqualTo(import));
+                using HttpResponseMessage extra = await SendAsync(admin, session, HttpMethod.Post, sharePath);
+                Uri unused = new((await extra.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("url").GetString()!);
+                string secret = unused.Fragment["#import=".Length..];
+                string[] receivers = [new string('A', 64), new string('B', 64)];
+                HttpStatusCode[] results = await Task.WhenAll(receivers.Select(key => ExportRequestAsync(exporter, "claim", secret, key)));
+                Assert.That(results, Is.EquivalentTo(new[] { HttpStatusCode.NoContent, HttpStatusCode.NotFound }));
+                string winner = receivers[Array.IndexOf(results, HttpStatusCode.NoContent)];
+                string other = receivers.Single(key => key != winner);
+                Assert.That(await ExportRequestAsync(exporter, "complete", secret, other), Is.EqualTo(HttpStatusCode.NotFound));
+                Assert.That(await ExportRequestAsync(exporter, "complete", secret, winner), Is.EqualTo(HttpStatusCode.NoContent));
+                using HttpResponseMessage own = await SendAsync(admin, session, HttpMethod.Post, sharePath);
+                string ownUrl = (await own.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("url").GetString()!;
+                using HttpResponseMessage localPreview = await SendAsync(admin, session, HttpMethod.Post, transfers + "/preview", ownUrl);
+                localPreview.EnsureSuccessStatusCode();
+                string localTicket = (await localPreview.Content.ReadFromJsonAsync<TransferPreview>())!.Confirmation;
+                using HttpResponseMessage localQueue = await SendAsync(admin, session, HttpMethod.Post, transfers + "/imports", localTicket);
+                Guid localId = await ResultIdAsync(localQueue);
+                Assert.That((await WaitForCourseTransferAsync(admin, $"{transfers}/imports/{localId}")).Phase, Is.EqualTo(TransferPhase.Complete));
+                CourseShelfDto localCopy = (await admin.GetFromJsonAsync<CourseShelfDto>($"{library}/{localId}"))!;
+                Assert.That(localCopy.Lessons.Length, Is.EqualTo(2));
+                Guid localVideo = localCopy.Lessons.Single(item => item.QuizVersion is null).Id;
+                Assert.That(await admin.GetByteArrayAsync($"/api/library/lessons/{localVideo}/video"), Is.EqualTo(video));
+                using HttpResponseMessage expiredLocal = await SendAsync(admin, session, HttpMethod.Post, transfers + "/preview", ownUrl);
+                Assert.That(expiredLocal.StatusCode, Is.EqualTo(HttpStatusCode.Gone));
+
+                await using WebApplicationFactory<Program> replacement = source.ReplaceContainer();
+                using HttpClient restarted = source.CreateBrowser(replacement);
+                Assert.That(await ExportRequestAsync(restarted, "claim", secret, winner), Is.EqualTo(HttpStatusCode.NotFound));
+                Assert.That(await ExportRequestAsync(restarted, "complete", secret, winner), Is.EqualTo(HttpStatusCode.NoContent));
                 await proxy.StopAsync();
             }
             finally
             {
                 root.Delete(recursive: true);
             }
+        }
+
+        private static async Task<HttpStatusCode> ExportRequestAsync(HttpClient client, string action, string token, string receiver)
+        {
+            using HttpRequestMessage request = new(HttpMethod.Post, "/api/library/transfers/export/" + action);
+            request.Headers.Authorization = new("Bearer", token);
+            request.Headers.Add("X-Lectory-Import-Key", receiver);
+            using HttpResponseMessage response = await client.SendAsync(request);
+            return response.StatusCode;
         }
 
         private static async Task<Guid> AddTransferQuizAsync(HttpClient browser, JsonElement session, string courseUrl, byte[] image)
@@ -187,10 +263,10 @@ namespace Lectory.Tests
         }
 
         private static async Task RelayCourseExportAsync(HttpContext context, HttpClient source, ConcurrentQueue<string> resumed,
-            Func<bool> interruptVideo)
+            Func<bool> interruptVideo, Func<bool> loseCompletion)
         {
-            using HttpRequestMessage request = new(HttpMethod.Get, context.Request.Path.ToString());
-            foreach (string name in new[] { "Authorization", "If-Match", "Range" })
+            using HttpRequestMessage request = new(new HttpMethod(context.Request.Method), context.Request.Path.ToString());
+            foreach (string name in new[] { "Authorization", "If-Match", "Range", "X-Lectory-Import-Key" })
             {
                 if (context.Request.Headers.TryGetValue(name, out StringValues values))
                 {
@@ -199,6 +275,12 @@ namespace Lectory.Tests
             }
 
             using HttpResponseMessage response = await source.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, context.RequestAborted);
+            if (context.Request.Path.Value!.EndsWith("/complete", StringComparison.Ordinal) && response.IsSuccessStatusCode && loseCompletion())
+            {
+                context.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
+                return;
+            }
+
             context.Response.StatusCode = (int)response.StatusCode;
             foreach (KeyValuePair<string, IEnumerable<string>> header in response.Headers.Concat(response.Content.Headers))
             {

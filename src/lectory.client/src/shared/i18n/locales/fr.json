@@ -135,10 +135,13 @@
   },
   "library": {
     "transfer": {
+      "unavailableLink": "Ce lien a expiré ou a déjà été utilisé. Demandez un nouveau lien.",
+      "unavailableMedia": "Des fichiers du cours sont absents ou non pris en charge sur le serveur source.",
+      "unreachable": "Le serveur de destination ne peut pas joindre le serveur source.",
       "import": "Importer le cours",
       "link": "Lien d’importation",
       "generate": "Créer un lien d’importation",
-      "expires": "Valable 7 jours.",
+      "expires": "À usage unique. Démarrez l’importation sous 7 jours.",
       "copy": "Copier le lien",
       "copied": "Lien copié",
       "preview": "Aperçu du cours",

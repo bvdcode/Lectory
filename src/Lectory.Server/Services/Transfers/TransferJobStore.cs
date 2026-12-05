@@ -12,7 +12,7 @@ namespace Lectory.Server.Services.Transfers
         private const string StateFile = "job.json";
         private const string StatusFile = "progress.json";
 
-        public IEnumerable<Guid> Pending()
+        public IEnumerable<Guid> Jobs(bool pendingOnly)
         {
             string root = Path.Join(media.Root, Folder);
             if (!Directory.Exists(root))
@@ -22,7 +22,7 @@ namespace Lectory.Server.Services.Transfers
 
             foreach (string path in Directory.EnumerateDirectories(root).Order(StringComparer.Ordinal))
             {
-                if (Guid.TryParseExact(Path.GetFileName(path), "N", out Guid id) && File.Exists(Path.Join(path, StateFile)))
+                if (Guid.TryParseExact(Path.GetFileName(path), "N", out Guid id) && (!pendingOnly || File.Exists(Path.Join(path, StateFile))))
                 {
                     yield return id;
                 }
@@ -62,7 +62,7 @@ namespace Lectory.Server.Services.Transfers
                 return await ReadAsync<TransferProgress>(id, StatusFile, ct);
             }
 
-            return new(TransferPhase.Copying, 0, job.Manifest.Assets().Sum(file => file.Size), null);
+            return new(TransferPhase.Copying, 0, job.Manifest.Assets().Sum(file => file.Size), null, job.Manifest.Title);
         }
 
         public Task<TransferJobState?> ReadJobAsync(Guid id, CancellationToken ct) => ReadAsync<TransferJobState>(id, StateFile, ct);
@@ -87,15 +87,33 @@ namespace Lectory.Server.Services.Transfers
         public string DownloadPath(Guid id, TransferAsset file) =>
             Path.Join(CreateDirectory(id).FullName, $"{file.Kind}-{file.Id:N}.part");
 
-        public void ClearDownloads(Guid id)
+        public bool ReceiptExpired(Guid id) =>
+            File.GetLastWriteTimeUtc(Path.Join(CreateDirectory(id).FullName, StatusFile)) < DateTime.UtcNow.AddDays(-7);
+
+        public bool AcknowledgementDue(Guid id)
+        {
+            string path = Path.Join(CreateDirectory(id).FullName, "ack-attempt");
+            return !File.Exists(path) || File.GetLastWriteTimeUtc(path) <= DateTime.UtcNow.AddMinutes(-1);
+        }
+
+        public void RecordAcknowledgementAttempt(Guid id)
+        {
+            using FileStream marker = File.Create(Path.Join(CreateDirectory(id).FullName, "ack-attempt"));
+        }
+
+        public void ClearParts(Guid id)
         {
             DirectoryInfo directory = CreateDirectory(id);
             foreach (FileInfo file in directory.EnumerateFiles("*.part"))
             {
                 file.Delete();
             }
+        }
 
-            File.Delete(Path.Join(directory.FullName, StateFile));
+        public void ClearDownloads(Guid id)
+        {
+            ClearParts(id);
+            File.Delete(Path.Join(CreateDirectory(id).FullName, StateFile));
         }
 
         public void PruneCompleted()

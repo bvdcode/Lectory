@@ -1,12 +1,17 @@
 import { coursePercent, useStudyProgress } from "./studyApi";
 import AddOutlined from "@mui/icons-material/AddOutlined";
 import { Fab, Menu, MenuItem, Tooltip } from "@mui/material";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import type { AccountPage } from "../accounts/AccountPageLayout";
 import usePageTitle from "../../shared/usePageTitle";
+import {
+  importCardsKey,
+  readImportCards,
+  type ImportCard,
+} from "./courseTransferApi";
 import CourseImportDialog from "./CourseImportDialog";
 import CourseEditor from "./CourseEditor";
 import LibrarySurface, { LibraryEmpty, LibraryLoading } from "./LibrarySurface";
@@ -15,7 +20,8 @@ import { courseCoverUrl, libraryQueryKey, readCourses } from "./libraryApi";
 import { coursePath } from "./libraryRoutes";
 
 export default function CoursesPage({ user, session }: AccountPage) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const cache = useQueryClient();
   usePageTitle(t("library.heading"));
   const progress = useStudyProgress(user.id);
   const navigate = useNavigate();
@@ -33,6 +39,29 @@ export default function CoursesPage({ user, session }: AccountPage) {
     }
     setParams(next, { replace: true });
   }
+  const imports = useQuery({
+    queryKey: importCardsKey(user.id),
+    enabled: user.isAdmin,
+    queryFn: async ({ signal }) => {
+      const incoming = await readImportCards(signal);
+      const previous = cache.getQueryData<ImportCard[]>(
+        importCardsKey(user.id),
+      );
+      if (
+        !previous ||
+        previous.some((item) => !incoming.some((entry) => item.id === entry.id))
+      ) {
+        await cache.invalidateQueries({
+          queryKey: libraryQueryKey(user.id, "categories"),
+        });
+      }
+      return incoming;
+    },
+    refetchInterval: (query) =>
+      query.state.data?.some((item) => item.progress.phase === 0)
+        ? 2500
+        : false,
+  });
   const categories = useQuery({
     queryKey: libraryQueryKey(user.id, "categories"),
     queryFn: ({ signal }) => readCourses(signal),
@@ -46,30 +75,65 @@ export default function CoursesPage({ user, session }: AccountPage) {
     );
   }
 
+  const available = new Set(categories.data.map((course) => course.id));
+  const cards = [
+    ...categories.data.map((course) => ({
+      id: course.id,
+      title: course.title,
+      course,
+    })),
+    ...(user.isAdmin ? (imports.data ?? []) : [])
+      .filter((item) => !available.has(item.id))
+      .map((item) => ({
+        id: item.id,
+        title: item.progress.title,
+        transfer: item.progress,
+      })),
+  ].sort(
+    (a, b) =>
+      a.title.localeCompare(b.title, i18n.language) || a.id.localeCompare(b.id),
+  );
+
   return (
     <LibrarySurface hasFloatingAction={user.isAdmin}>
-      {categories.data.length ? (
+      {cards.length ? (
         <LibraryTiles>
-          {categories.data.map((category) => (
-            <LibraryTile
-              key={category.id}
-              title={category.title}
-              authorName={category.authorName}
-              coverUrl={courseCoverUrl(category)}
-              percent={
-                progress.data
-                  ? coursePercent(
-                      progress.data,
-                      category.id,
-                      category.lessonCount,
-                    )
-                  : undefined
-              }
-              detail={t("library.lessonCount", { count: category.lessonCount })}
-              description={category.description}
-              to={coursePath(category.id)}
-            />
-          ))}
+          {cards.map((card) => {
+            if ("transfer" in card) {
+              return (
+                <LibraryTile
+                  key={card.id}
+                  title={card.title}
+                  description={null}
+                  to={"?import=" + card.id}
+                  transfer={card.transfer}
+                />
+              );
+            }
+            const category = card.course;
+            return (
+              <LibraryTile
+                key={category.id}
+                title={category.title}
+                authorName={category.authorName}
+                coverUrl={courseCoverUrl(category)}
+                percent={
+                  progress.data
+                    ? coursePercent(
+                        progress.data,
+                        category.id,
+                        category.lessonCount,
+                      )
+                    : undefined
+                }
+                detail={t("library.lessonCount", {
+                  count: category.lessonCount,
+                })}
+                description={category.description}
+                to={coursePath(category.id)}
+              />
+            );
+          })}
         </LibraryTiles>
       ) : (
         <LibraryEmpty>{t("library.emptyCourses")}</LibraryEmpty>
@@ -122,7 +186,12 @@ export default function CoursesPage({ user, session }: AccountPage) {
           user={user.id}
           token={session.requestToken}
           id={transferId}
-          onStarted={updateTransferId}
+          onStarted={() => {
+            setImporting(false);
+            void cache.invalidateQueries({
+              queryKey: libraryQueryKey(user.id),
+            });
+          }}
           onOpenCourse={(id) => void navigate(coursePath(id))}
           onClose={() => {
             setImporting(false);

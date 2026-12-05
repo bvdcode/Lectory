@@ -14,6 +14,7 @@ namespace Lectory.Server.Extensions
             services.AddSingleton<TransferFiles>();
             services.AddSingleton<TransferOriginPolicy>();
             services.AddSingleton<TransferPeer>();
+            services.AddScoped<CourseTransferClient>();
             services.AddSingleton<TransferJobStore>();
             services.AddSingleton<TransferPublishFiles>();
             services.AddQuartzJobs(configureService: options => options.StartDelay = null);

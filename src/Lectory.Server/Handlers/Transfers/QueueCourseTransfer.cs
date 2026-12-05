@@ -10,7 +10,8 @@ namespace Lectory.Server.Handlers.Transfers
 {
     internal record QueueCourseTransfer(string Ticket) : IRequest<Guid?>;
 
-    internal class QueueCourseTransferHandler(TransferOriginPolicy policy, TransferPeer peer, TransferTickets tickets, TransferJobStore store)
+    internal class QueueCourseTransferHandler(TransferOriginPolicy policy, CourseTransferClient peer, TransferTickets tickets, TransferJobStore store,
+        ILogger<QueueCourseTransferHandler> logger)
         : IRequestHandler<QueueCourseTransfer, Guid?>
     {
         public async Task<Guid?> Handle(QueueCourseTransfer request, CancellationToken ct)
@@ -26,6 +27,7 @@ namespace Lectory.Server.Handlers.Transfers
                 return confirmation.Id;
             }
 
+            source = await peer.ResolveAsync(source, ct);
             TransferSourceResponse remote = await peer.ReadAsync(source, ct);
             if (remote.Revision != confirmation.Revision)
             {
@@ -33,6 +35,19 @@ namespace Lectory.Server.Handlers.Transfers
             }
 
             await store.CreateAsync(confirmation.Id, new(tickets.ProtectLink(confirmation.Link), remote.Manifest), ct);
+            TransferJobState? queued = await store.ReadJobAsync(confirmation.Id, ct);
+            if (queued is not null)
+            {
+                try
+                {
+                    await peer.ClaimAsync(source.ForJob(queued), ct);
+                }
+                catch (HttpRequestException exception)
+                {
+                    logger.LogInformation(exception, "Queued course import {ImportId} will verify its claim", confirmation.Id);
+                }
+            }
+
             return confirmation.Id;
         }
     }

@@ -5,6 +5,7 @@ using Lectory.Server.Models.Transfers;
 using Microsoft.AspNetCore.DataProtection;
 using System.Security.Cryptography;
 using System.Text.Json;
+using System.Text;
 
 namespace Lectory.Server.Services.Transfers
 {
@@ -48,6 +49,8 @@ namespace Lectory.Server.Services.Transfers
                 return null;
             }
         }
+
+        internal static string Fingerprint(string value) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(value)));
 
         public string ProtectLink(string link) => _queued.Protect(link);
 
