@@ -139,6 +139,8 @@ namespace Lectory.Tests
                 setup.EnsureSuccessStatusCode();
                 JsonElement receiver = await SessionAsync(importer);
                 const string transfers = "/api/library/transfers";
+                string sourceAttachment = Directory.GetFiles(Path.Join(sourceMedia.FullName, "attachments", lesson.ToString("N")), "*.bin").Single();
+                await VerifyLargeAttachmentPreviewAsync(importer, receiver, remoteLink, sourceAttachment);
                 using HttpResponseMessage preview = await SendAsync(importer, receiver, HttpMethod.Post, transfers + "/preview", remoteLink);
                 preview.EnsureSuccessStatusCode();
                 TransferPreview summary = (await preview.Content.ReadFromJsonAsync<TransferPreview>())!;

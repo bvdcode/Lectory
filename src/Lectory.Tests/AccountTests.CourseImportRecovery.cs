@@ -11,6 +11,27 @@ namespace Lectory.Tests
 {
     public partial class AccountTests
     {
+        private static async Task VerifyLargeAttachmentPreviewAsync(HttpClient importer, JsonElement receiver, string link,
+            string sourceAttachment)
+        {
+            const long oversized = 1024L * 1024L * 1024L + 1;
+            await using FileStream file = new(sourceAttachment, FileMode.Open, FileAccess.Write, FileShare.ReadWrite);
+            long original = file.Length;
+            file.SetLength(oversized);
+            try
+            {
+                using HttpResponseMessage preview = await SendAsync(importer, receiver, HttpMethod.Post,
+                    "/api/library/transfers/preview", link);
+                preview.EnsureSuccessStatusCode();
+                TransferPreview summary = (await preview.Content.ReadFromJsonAsync<TransferPreview>())!;
+                Assert.That(summary.TotalBytes, Is.GreaterThan(oversized));
+            }
+            finally
+            {
+                file.SetLength(original);
+            }
+        }
+
         private static async Task VerifyOversizedCoverAsync(HttpClient importer, JsonElement receiver, string url,
             string folder, int expectedLength, Action<int> setFault)
         {

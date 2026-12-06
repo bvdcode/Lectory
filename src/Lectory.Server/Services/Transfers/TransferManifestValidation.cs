@@ -90,7 +90,7 @@ namespace Lectory.Server.Services.Transfers
                 TransferFileKind.Cover => asset.Size <= CourseInput.MaximumCoverBytes && extension is ".jpg" or ".png" or ".webp" or ".avif",
                 TransferFileKind.Video => extension is ".mp4" or ".m4v" or ".webm" or ".ogv",
                 TransferFileKind.Quiz => asset.Size <= QuizPackages.MaxPackageBytes && extension == ".zip",
-                TransferFileKind.Attachment => asset.Size <= LessonAttachmentStorage.MaxFileBytes,
+                TransferFileKind.Attachment => true,
                 _ => false,
             };
         }

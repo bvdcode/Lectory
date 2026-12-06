@@ -6,7 +6,7 @@ namespace Lectory.Server.Services
     internal class LessonAttachmentStorage(MediaLibrary media, ILogger<LessonAttachmentStorage> logger)
     {
         private const string Folder = "attachments";
-        internal const int MaxFileBytes = 100 * 1024 * 1024;
+        internal const int MaxFileBytes = 1024 * 1024 * 1024;
         internal const int MaxRequestBytes = MaxFileBytes + 64 * 1024;
 
         public async Task WriteAsync(Guid lesson, Guid storageId, IFormFile file, CancellationToken ct)
