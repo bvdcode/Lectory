@@ -111,6 +111,12 @@ export default function AccountHeader({
               {
                 display: { xs: "none", sm: "block" },
               },
+            "@media (max-width: 23rem)": {
+              "&:has([data-lesson-toolbar-title]) [data-standalone-catalog-filter]":
+                {
+                  display: "none",
+                },
+            },
 
             minHeight: {
               xs: "var(--lectory-account-toolbar-height)",

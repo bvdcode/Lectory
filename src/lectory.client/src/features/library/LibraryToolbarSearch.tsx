@@ -88,6 +88,7 @@ export default function LibraryToolbarSearch({ userId }: { userId: string }) {
   const filterButton = (
     <IconButton
       size="small"
+      data-standalone-catalog-filter={!expanded || undefined}
       aria-label={filterLabel}
       aria-haspopup="dialog"
       aria-expanded={filtersOpen}
