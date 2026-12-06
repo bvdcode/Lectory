@@ -1,4 +1,5 @@
 import ContentCopyOutlined from "@mui/icons-material/ContentCopyOutlined";
+import InfoOutlined from "@mui/icons-material/InfoOutlined";
 import {
   Alert,
   Button,
@@ -8,6 +9,7 @@ import {
   Stack,
   Switch,
   TextField,
+  Tooltip,
 } from "@mui/material";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
@@ -115,9 +117,23 @@ export default function ProviderForm({
           type="password"
           autoComplete="new-password"
           required={!settings?.hasClientSecret}
-          helperText={
-            settings?.hasClientSecret ? t("provider.secretStored") : undefined
-          }
+          slotProps={{
+            input: {
+              endAdornment: settings?.hasClientSecret && (
+                <InputAdornment position="end">
+                  <Tooltip title={t("provider.secretStored")}>
+                    <IconButton
+                      size="small"
+                      edge="end"
+                      aria-label={t("provider.secretStored")}
+                    >
+                      <InfoOutlined fontSize="small" />
+                    </IconButton>
+                  </Tooltip>
+                </InputAdornment>
+              ),
+            },
+          }}
           fullWidth
           disabled={isSaving}
         />

@@ -78,14 +78,8 @@ export default function TrustedProxySettings({
       )}
       {settings.data && (
         <>
-          {address && (
-            <Typography variant="body2" color="text.secondary">
-              {t("proxy.observed")} <bdi dir="ltr">{address}</bdi>
-            </Typography>
-          )}
           <Stack
             component="form"
-            direction={{ xs: "column", sm: "row" }}
             spacing={1}
             onSubmit={(event) => {
               event.preventDefault();
@@ -106,22 +100,41 @@ export default function TrustedProxySettings({
             />
             <Stack
               direction="row"
+              useFlexGap
               spacing={1}
               sx={{
-                justifyContent: "flex-end",
-                alignItems: "flex-start",
-                flexShrink: 0,
+                alignItems: "center",
+                flexWrap: "wrap",
               }}
             >
               {address && (
-                <Button onClick={() => edit(address)} disabled={save.isPending}>
-                  {t("proxy.useObserved")}
-                </Button>
+                <Stack
+                  direction="row"
+                  useFlexGap
+                  spacing={0.75}
+                  sx={{ alignItems: "center", flexWrap: "wrap", minWidth: 0 }}
+                >
+                  <Typography
+                    variant="body2"
+                    color="text.secondary"
+                    sx={{ overflowWrap: "anywhere" }}
+                  >
+                    {t("proxy.observed")} <bdi dir="ltr">{address}</bdi>
+                  </Typography>
+                  <Button
+                    size="small"
+                    onClick={() => edit(address)}
+                    disabled={save.isPending}
+                  >
+                    {t("proxy.useObserved")}
+                  </Button>
+                </Stack>
               )}
               <Button
                 type="submit"
                 loading={save.isPending}
                 disabled={value.trim() === (settings.data.network ?? "")}
+                sx={{ marginInlineStart: "auto" }}
               >
                 {t("common.save")}
               </Button>
