@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Vadim Belov <https://belov.us>
 
+using Lectory.Server.Models;
 using Lectory.Server.Models.Transfers;
 
 namespace Lectory.Server.Services.Transfers
@@ -19,7 +20,7 @@ namespace Lectory.Server.Services.Transfers
         {
             string pending = store.DownloadPath(course, asset);
             string extension = Path.GetExtension(asset.Name);
-            if (!await previews.IsVideoAsync(pending, extension[1..], ct))
+            if (await previews.ValidateVideoAsync(pending, extension[1..], ct) != VideoFileStatus.Valid)
             {
                 throw new InvalidDataException("Invalid downloaded video.");
             }

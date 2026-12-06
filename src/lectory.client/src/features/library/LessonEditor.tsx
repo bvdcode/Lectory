@@ -16,7 +16,12 @@ import { libraryQueryKey, saveItem, type Lesson } from "./libraryApi";
 import LessonAttachmentEditor from "./LessonAttachmentEditor";
 import LessonSubtitleEditor from "./LessonSubtitleEditor";
 import LessonVideoActions from "./LessonVideoActions";
-import { uploadLesson, validVideo, videoAccept } from "./uploadLesson";
+import {
+  uploadLesson,
+  validVideo,
+  videoAccept,
+  videoUploadRejection,
+} from "./uploadLesson";
 
 type Props = {
   courseId: string;
@@ -30,13 +35,8 @@ type Props = {
 };
 
 function fileTitle(file?: File) {
-  return (
-    file?.name
-      .replace(/\.[^.]+$/, "")
-      .replace(/[_]+/g, " ")
-      .trim()
-      .slice(0, 120) ?? ""
-  );
+  const name = file?.name.replace(/\.[^.]+$/, "");
+  return name?.replace(/_+/g, " ").trim().slice(0, 120) ?? "";
 }
 
 export default function LessonEditor({
@@ -55,6 +55,7 @@ export default function LessonEditor({
   const [title, setTitle] = useState(lesson?.title ?? fileTitle(initialFile));
   const [description, setDescription] = useState(lesson?.description ?? "");
   const [error, setError] = useState("");
+  const [videoRejected, setVideoRejected] = useState(false);
   const [offset, setOffset] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [paused, setPaused] = useState(false);
@@ -74,6 +75,7 @@ export default function LessonEditor({
       setTitle(fileTitle(next));
     }
     setFile(next);
+    setVideoRejected(false);
     setOffset(null);
     setPaused(false);
     setError("");
@@ -81,7 +83,7 @@ export default function LessonEditor({
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (controller.current || !title.trim()) {
+    if (controller.current || videoRejected || !title.trim()) {
       return;
     }
     const active = new AbortController();
@@ -128,7 +130,12 @@ export default function LessonEditor({
       if (active.signal.aborted) {
         setPaused(true);
       } else if (failure instanceof Error) {
-        setError(apiErrorMessage(failure, t));
+        const rejection = file ? await videoUploadRejection(failure) : null;
+        if (rejection) {
+          setVideoRejected(true);
+          setOffset(null);
+        }
+        setError(rejection ? t(rejection) : apiErrorMessage(failure, t));
       }
     } finally {
       controller.current = null;
@@ -140,7 +147,7 @@ export default function LessonEditor({
   const videoAction = t(
     file || lesson ? "library.replaceVideo" : "library.chooseVideo",
   );
-  const save = (
+  const save = !videoRejected && (
     <Button
       type="submit"
       size={lesson ? "small" : "medium"}

@@ -230,6 +230,9 @@
     "replaceVideo": "Ganti video",
     "dropVideo": "Tarik video ke sini atau pilih berkas.",
     "invalidVideo": "Pilih video MP4, M4V, WebM, atau OGV yang tidak kosong.",
+    "videoUnreadable": "Unggahan selesai, tetapi Lectory tidak dapat membaca videonya. Ekspor ulang sebagai MP4 (H.264 + AAC) atau pilih file lain.",
+    "videoContainerMismatch": "Ekstensi file tidak sesuai dengan format video. Pilih file asli atau ekspor ulang sebagai MP4.",
+    "videoMissingTrack": "File ini tidak memiliki trek video. Pilih file yang berisi video.",
     "pauseUpload": "Jeda",
     "resumeUpload": "Lanjutkan unggahan",
     "catalog": {

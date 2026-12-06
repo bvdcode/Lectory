@@ -3,5 +3,5 @@
 
 namespace Lectory.Server.Models
 {
-    internal record UploadPosition(int Status, long Offset = 0);
+    internal record UploadPosition(int Status, long Offset = 0, VideoFileStatus? Rejection = null);
 }

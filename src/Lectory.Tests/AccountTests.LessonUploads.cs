@@ -97,6 +97,15 @@ namespace Lectory.Tests
                 using HttpResponseMessage invalidAppend = await UploadBytesAsync(admin,session,invalidUrl,0,[1,2,3]);
                 using HttpResponseMessage invalidPublish = await SendAsync(admin,session,HttpMethod.Post,invalidUrl,details);
                 Assert.That(invalidPublish.StatusCode, Is.EqualTo(HttpStatusCode.UnprocessableEntity));
+                JsonElement invalidReason = await invalidPublish.Content.ReadFromJsonAsync<JsonElement>();
+                Assert.That(invalidReason.GetProperty("reason").GetString(), Is.EqualTo("UnreadableContainer"));
+                string mismatchedUrl = $"{courseUrl}/uploads/{Guid.NewGuid()}/{video.Length}/webm";
+                using HttpResponseMessage mismatchedAppend = await UploadBytesAsync(admin, session, mismatchedUrl, 0, video);
+                Assert.That(mismatchedAppend.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+                using HttpResponseMessage mismatchedPublish = await SendAsync(admin, session, HttpMethod.Post, mismatchedUrl, details);
+                Assert.That(mismatchedPublish.StatusCode, Is.EqualTo(HttpStatusCode.UnprocessableEntity));
+                JsonElement mismatchedReason = await mismatchedPublish.Content.ReadFromJsonAsync<JsonElement>();
+                Assert.That(mismatchedReason.GetProperty("reason").GetString(), Is.EqualTo("ContainerMismatch"));
                 using HttpResponseMessage replay = await SendAsync(admin, session, HttpMethod.Post, url, details);
                 Assert.That(replay.StatusCode, Is.EqualTo(HttpStatusCode.OK));
                 CourseShelfDto? shelf = await member.GetFromJsonAsync<CourseShelfDto>(courseUrl);

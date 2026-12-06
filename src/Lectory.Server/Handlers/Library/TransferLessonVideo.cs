@@ -107,7 +107,11 @@ namespace Lectory.Server.Handlers.Library
             {
                 return new(StatusCodes.Status412PreconditionFailed);
             }
-            if (!await previews.IsVideoAsync(files.CompletedFile,request.Extension,ct)) { return new(StatusCodes.Status422UnprocessableEntity); }
+            VideoFileStatus validation = await previews.ValidateVideoAsync(files.CompletedFile, request.Extension, ct);
+            if (validation != VideoFileStatus.Valid)
+            {
+                return new(StatusCodes.Status422UnprocessableEntity, Rejection: validation);
+            }
             files.Finish();
             lesson.CourseId = request.CourseId;
             lesson.Title = details.Title.Trim();

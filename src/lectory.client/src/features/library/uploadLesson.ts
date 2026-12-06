@@ -11,6 +11,22 @@ export function validVideo(file: File) {
   );
 }
 
+export async function videoUploadRejection(error: Error) {
+  if (!(error instanceof ApiError) || error.status !== 422) {
+    return null;
+  }
+  const body: { reason?: string } | null =
+    (await error.response?.json().catch(() => null)) ?? null;
+  switch (body?.reason) {
+    case "ContainerMismatch":
+      return "library.videoContainerMismatch";
+    case "MissingVideoTrack":
+      return "library.videoMissingTrack";
+    default:
+      return "library.videoUnreadable";
+  }
+}
+
 async function position(response: Response, size: number): Promise<number> {
   const data = await response.json();
   if (

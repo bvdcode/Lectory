@@ -232,6 +232,9 @@
     "replaceVideo": "Remplacer la vidéo",
     "dropVideo": "Déposez une vidéo ici ou choisissez un fichier.",
     "invalidVideo": "Choisissez une vidéo MP4, M4V, WebM ou OGV non vide.",
+    "videoUnreadable": "Le fichier a été envoyé, mais Lectory n’a pas pu lire la vidéo. Exportez-la de nouveau en MP4 (H.264 + AAC) ou choisissez un autre fichier.",
+    "videoContainerMismatch": "L’extension du fichier ne correspond pas au format de la vidéo. Choisissez le fichier d’origine ou exportez-le de nouveau en MP4.",
+    "videoMissingTrack": "Le fichier ne contient aucune piste vidéo. Choisissez un fichier qui contient une vidéo.",
     "pauseUpload": "Mettre en pause",
     "resumeUpload": "Reprendre l’importation",
     "catalog": {

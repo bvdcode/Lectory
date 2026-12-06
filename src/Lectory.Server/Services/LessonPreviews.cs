@@ -182,7 +182,7 @@ namespace Lectory.Server.Services
             finally { _workers.Release(); }
         }
 
-        public async Task<bool> IsVideoAsync(string file,string extension,CancellationToken ct)
+        public async Task<VideoFileStatus> ValidateVideoAsync(string file, string extension, CancellationToken ct)
         {
             string expected = extension switch { "mp4" or "m4v" => "mp4", "ogv" => "ogg", "webm" => "webm",
                 _ => throw new ArgumentOutOfRangeException(nameof(extension)) };
@@ -190,12 +190,18 @@ namespace Lectory.Server.Services
             {
                 await using RandomAccessStreamByteSource source = new(File.OpenRead(file));
                 await using ContainerSession container = await _engine.OpenContainerAsync(source,new MediaOpenOptions { BufferBudgetBytes=Budget },ct);
-                return container.Info.FormatId == expected && container.Streams.Any(stream => stream.Kind == MediaKind.Video);
+                if (container.Info.FormatId != expected)
+                {
+                    return VideoFileStatus.ContainerMismatch;
+                }
+                return container.Streams.Any(stream => stream.Kind == MediaKind.Video)
+                    ? VideoFileStatus.Valid
+                    : VideoFileStatus.MissingVideoTrack;
             }
             catch (Exception e) when (e is InvalidDataException or NotSupportedException or ArgumentException or InvalidOperationException or OverflowException or EndOfStreamException)
             {
                 logger.LogInformation(e,"Unreadable video upload");
-                return false;
+                return VideoFileStatus.UnreadableContainer;
             }
         }
 

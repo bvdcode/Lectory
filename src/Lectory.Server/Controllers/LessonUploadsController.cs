@@ -35,6 +35,10 @@ namespace Lectory.Server.Controllers
         private async Task<IActionResult> ExecuteAsync(TransferLessonVideo request, CancellationToken ct)
         {
             UploadPosition result = await mediator.Send(request, ct);
+            if (result.Rejection is VideoFileStatus reason)
+            {
+                return UnprocessableEntity(new { Reason = reason.ToString() });
+            }
             return result.Status == StatusCodes.Status200OK ? Ok(new { result.Offset }) : StatusCode(result.Status);
         }
     }
