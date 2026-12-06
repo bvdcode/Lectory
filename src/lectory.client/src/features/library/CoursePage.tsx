@@ -24,6 +24,7 @@ import CourseEditor from "./CourseEditor";
 import CourseFavoriteButton from "./CourseFavoriteButton";
 import LibrarySurface, { LibraryLoading } from "./LibrarySurface";
 import { courseCoverUrl, courseShelfKey, readCourse } from "./libraryApi";
+import { useLibraryEditMode } from "./libraryEditMode";
 import { libraryPath } from "./libraryRoutes";
 
 export default function CoursePage(account: AccountPage) {
@@ -33,6 +34,8 @@ export default function CoursePage(account: AccountPage) {
 
 function CourseShelf({ id, user, session }: AccountPage & { id: string }) {
   const { t } = useTranslation();
+  const { editSession } = useLibraryEditMode();
+  const editable = editSession !== null;
   const addedAt = useCourseAddedAt();
   const navigate = useNavigate();
   const progress = useStudyProgress(user.id);
@@ -53,7 +56,7 @@ function CourseShelf({ id, user, session }: AccountPage & { id: string }) {
       shelf.data.blocks,
     );
     const visible = sections
-      .filter(({ lessons }) => lessons.length > 0 || user.isAdmin)
+      .filter(({ lessons }) => lessons.length > 0 || editable)
       .map((section) => ({
         ...section,
         anchor: `course-block-${section.block.id}`,
@@ -66,7 +69,7 @@ function CourseShelf({ id, user, session }: AccountPage & { id: string }) {
       outline.unshift({ id: unassignedLessonAnchor, title: unassignedTitle });
     }
     return { unassigned, sections: visible, outline };
-  }, [shelf.data, user.isAdmin, unassignedTitle]);
+  }, [shelf.data, editable, unassignedTitle]);
   if (!shelf.data || !groups) {
     return (
       <LibraryLoading error={shelf.error} retry={() => void shelf.refetch()} />
@@ -150,7 +153,7 @@ function CourseShelf({ id, user, session }: AccountPage & { id: string }) {
                     title={category.title}
                     variant="h3"
                     edit={
-                      user.isAdmin
+                      editable
                         ? {
                             label: t("library.editCourse"),
                             onClick: () => setDialog("edit"),
@@ -207,6 +210,7 @@ function CourseShelf({ id, user, session }: AccountPage & { id: string }) {
           </Stack>
           <Divider />
           <CourseLessons
+            key={String(editable)}
             courseId={id}
             lessons={lessons}
             blocks={shelf.data.blocks}
@@ -214,8 +218,9 @@ function CourseShelf({ id, user, session }: AccountPage & { id: string }) {
             progress={progress.data}
             user={user}
             session={session}
+            editable={editable}
           />
-          {dialog === "edit" && (
+          {editable && dialog === "edit" && (
             <CourseEditor
               {...credentials}
               course={category}
@@ -224,7 +229,7 @@ function CourseShelf({ id, user, session }: AccountPage & { id: string }) {
               onSaved={close}
             />
           )}
-          {dialog === "delete" && (
+          {editable && dialog === "delete" && (
             <DeleteLibraryItemDialog
               {...credentials}
               item={category}

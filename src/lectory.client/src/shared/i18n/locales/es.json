@@ -54,6 +54,7 @@
     "accountMenu": "Menú de cuenta",
     "profileSettings": "Configuración del perfil",
     "admin": "Administración",
+    "libraryEditMode": "Modo de edición",
     "adminRole": "Administrador",
     "openId": "OpenID Connect",
     "logout": "Cerrar sesión",

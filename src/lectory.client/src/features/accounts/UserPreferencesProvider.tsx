@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useLayoutEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { ApiError } from "../../shared/apiRequest";
+import LibraryEditModeProvider from "../library/LibraryEditModeProvider";
 import {
   readLanguagePreference,
   rememberLanguagePreference,
@@ -108,7 +109,12 @@ export default function UserPreferencesProvider({
 
   return (
     <UserPreferencesContext value={{ preferences, changePreference }}>
-      {children}
+      <LibraryEditModeProvider
+        key={String(user.isAdmin)}
+        isAdmin={user.isAdmin}
+      >
+        {children}
+      </LibraryEditModeProvider>
     </UserPreferencesContext>
   );
 }

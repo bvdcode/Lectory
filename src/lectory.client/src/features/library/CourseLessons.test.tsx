@@ -27,6 +27,7 @@ test("adding a local video stays in its course with a populated catalog cache", 
     <MemoryRouter>
       <QueryClientProvider client={client}>
         <CourseLessons
+          editable
           user={user}
           courseId="drawing"
           groups={{ unassigned: [], sections: [] }}

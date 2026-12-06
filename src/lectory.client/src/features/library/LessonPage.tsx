@@ -20,6 +20,7 @@ import {
   readLesson,
 } from "./libraryApi";
 import { coursePath } from "./libraryRoutes";
+import { useLibraryEditMode } from "./libraryEditMode";
 import { playbackKey, readPlayback, useStudyProgress } from "./studyApi";
 import LessonNotes from "./LessonNotes";
 import LessonHeading from "./LessonHeading";
@@ -38,7 +39,10 @@ function LessonViewer({ id, user, session }: AccountPage & { id: string }) {
   const client = useQueryClient();
   const navigate = useNavigate();
   const videoRef = useRef<HTMLVideoElement>(null);
-  const [editing, setEditing] = useState(false);
+  const { editSession } = useLibraryEditMode();
+  const [editorSession, setEditorSession] = useState<symbol | null>(null);
+  const editing = editSession !== null && editSession === editorSession;
+  const closeEditor = () => setEditorSession(null);
   const [deleting, setDeleting] = useState(false);
   const entry = useQuery({
     queryKey: libraryQueryKey(user.id, "lesson", id),
@@ -97,7 +101,11 @@ function LessonViewer({ id, user, session }: AccountPage & { id: string }) {
         lesson={lesson}
         next={editing ? undefined : next}
         percent={percent}
-        onEdit={user.isAdmin && !editing ? () => setEditing(true) : undefined}
+        onEdit={
+          editSession && !editing
+            ? () => setEditorSession(editSession)
+            : undefined
+        }
       />
       {lesson.quizVersion ? (
         editing ? (
@@ -112,12 +120,12 @@ function LessonViewer({ id, user, session }: AccountPage & { id: string }) {
             }
             course={lesson.categoryId}
             token={session.requestToken}
-            close={() => setEditing(false)}
+            close={closeEditor}
             saved={() => {
               void client.invalidateQueries({
                 queryKey: libraryQueryKey(user.id),
               });
-              setEditing(false);
+              closeEditor();
             }}
             onDelete={() => setDeleting(true)}
           />
@@ -140,8 +148,8 @@ function LessonViewer({ id, user, session }: AccountPage & { id: string }) {
           token={session.requestToken}
           courseId={lesson.categoryId}
           lesson={lesson}
-          onClose={() => setEditing(false)}
-          onSaved={() => setEditing(false)}
+          onClose={closeEditor}
+          onSaved={closeEditor}
           onDelete={() => setDeleting(true)}
         />
       ) : (
@@ -218,7 +226,7 @@ function LessonViewer({ id, user, session }: AccountPage & { id: string }) {
           </Box>
         )
       )}
-      {deleting && (
+      {editing && deleting && (
         <DeleteLibraryItemDialog
           userId={user.id}
           requestToken={session.requestToken}

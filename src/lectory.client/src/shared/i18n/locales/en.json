@@ -54,6 +54,7 @@
     "accountMenu": "Account menu",
     "profileSettings": "Profile settings",
     "admin": "Administration",
+    "libraryEditMode": "Editing mode",
     "adminRole": "Administrator",
     "openId": "OpenID Connect",
     "logout": "Sign out",

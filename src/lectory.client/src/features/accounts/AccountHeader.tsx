@@ -1,4 +1,6 @@
 import AdminPanelSettingsOutlined from "@mui/icons-material/AdminPanelSettingsOutlined";
+import CheckRounded from "@mui/icons-material/CheckRounded";
+import EditOutlined from "@mui/icons-material/EditOutlined";
 import LogoutOutlined from "@mui/icons-material/LogoutOutlined";
 import PersonOutlined from "@mui/icons-material/PersonOutlined";
 import {
@@ -25,6 +27,7 @@ import { Link, useNavigate } from "react-router-dom";
 import Brand from "../../shared/Brand";
 import { pageMaxWidth, pagePadding } from "../../shared/pageLayout";
 import { libraryApiKey } from "../library/libraryApi";
+import { useLibraryEditMode } from "../library/libraryEditMode";
 import LibraryToolbarSearch from "../library/LibraryToolbarSearch";
 import { libraryPath } from "../library/libraryRoutes";
 import {
@@ -52,6 +55,7 @@ export default function AccountHeader({
   pageToolbarRef,
 }: Props) {
   const { t } = useTranslation();
+  const { editSession, toggleEditMode } = useLibraryEditMode();
   const menuEdge = useTheme().direction === "rtl" ? "left" : "right";
   const queryClient = useQueryClient();
   const navigate = useNavigate();
@@ -217,6 +221,27 @@ export default function AccountHeader({
                   <AdminPanelSettingsOutlined fontSize="small" />
                 </ListItemIcon>
                 <ListItemText>{t("auth.admin")}</ListItemText>
+              </MenuItem>
+            )}
+            {user.isAdmin && (
+              <MenuItem
+                role="menuitemcheckbox"
+                aria-checked={editSession !== null}
+                onClick={() => {
+                  toggleEditMode();
+                  close();
+                }}
+                disabled={logout.isPending}
+              >
+                <ListItemIcon>
+                  <EditOutlined fontSize="small" />
+                </ListItemIcon>
+                <ListItemText>{t("auth.libraryEditMode")}</ListItemText>
+                <CheckRounded
+                  color="primary"
+                  fontSize="small"
+                  sx={{ ml: 1, visibility: editSession ? "visible" : "hidden" }}
+                />
               </MenuItem>
             )}
             <Divider />

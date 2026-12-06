@@ -26,6 +26,7 @@ export default function CourseLessons({
   progress,
   user,
   session,
+  editable,
 }: Pick<AccountPage, "user" | "session"> & {
   courseId: string;
   blocks: Block[];
@@ -35,6 +36,7 @@ export default function CourseLessons({
     sections: { block: Block; lessons: Lesson[]; anchor: string }[];
   };
   progress?: LessonProgress[];
+  editable: boolean;
 }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -65,7 +67,7 @@ export default function CourseLessons({
       component="section"
       spacing={2}
       onDragOver={(event) => {
-        if (user.isAdmin && event.dataTransfer.types.includes("Files")) {
+        if (editable && event.dataTransfer.types.includes("Files")) {
           event.preventDefault();
           setOver(!file);
         }
@@ -80,7 +82,7 @@ export default function CourseLessons({
         }
       }}
       onDrop={(event) => {
-        if (user.isAdmin && event.dataTransfer.types.includes("Files")) {
+        if (editable && event.dataTransfer.types.includes("Files")) {
           event.preventDefault();
           setOver(false);
           if (!file) {
@@ -98,7 +100,7 @@ export default function CourseLessons({
           : undefined
       }
     >
-      {user.isAdmin && (
+      {editable && (
         <input
           type="file"
           hidden
@@ -111,8 +113,10 @@ export default function CourseLessons({
           }}
         />
       )}
-      {invalid && <Alert severity="error">{t("library.invalidVideo")}</Alert>}
-      {file && (
+      {editable && invalid && (
+        <Alert severity="error">{t("library.invalidVideo")}</Alert>
+      )}
+      {editable && file && (
         <LessonEditor
           courseId={courseId}
           userId={user.id}
@@ -125,10 +129,10 @@ export default function CourseLessons({
           }}
         />
       )}
-      {lessons.length === 0 && !file && (
+      {lessons.length === 0 && (!editable || !file) && (
         <Paper variant="outlined" sx={{ p: 2, borderStyle: "dashed" }}>
           <Typography color="text.secondary">
-            {t(user.isAdmin ? "library.dropVideo" : "library.emptyLessons")}
+            {t(editable ? "library.dropVideo" : "library.emptyLessons")}
           </Typography>
         </Paper>
       )}
@@ -152,7 +156,7 @@ export default function CourseLessons({
             variant="subtitle1"
             title={block.title}
             edit={
-              user.isAdmin
+              editable
                 ? {
                     label: t("quiz.editBlock"),
                     onClick: () => setEditBlock(block),
@@ -180,7 +184,7 @@ export default function CourseLessons({
             {t("library.lessonCount", { count: lessons.length })}
           </Typography>
         )}
-        {user.isAdmin && !file && (
+        {editable && !file && (
           <Tooltip title={t("library.addLesson")}>
             <IconButton
               aria-label={t("library.addLesson")}
@@ -194,7 +198,11 @@ export default function CourseLessons({
           </Tooltip>
         )}
       </Box>
-      <Menu anchorEl={anchor} open={!!anchor} onClose={() => setAnchor(null)}>
+      <Menu
+        anchorEl={anchor}
+        open={editable && Boolean(anchor)}
+        onClose={() => setAnchor(null)}
+      >
         <MenuItem
           onClick={() => {
             setAnchor(null);
@@ -220,7 +228,7 @@ export default function CourseLessons({
           {t("quiz.addBlock")}
         </MenuItem>
       </Menu>
-      {editBlock && (
+      {editable && editBlock && (
         <CourseBlockEditor
           course={courseId}
           block={editBlock === "new" ? undefined : editBlock}
@@ -234,7 +242,7 @@ export default function CourseLessons({
           refresh={refresh}
         />
       )}
-      {addQuiz && (
+      {editable && addQuiz && (
         <QuizEditor
           course={courseId}
           token={session.requestToken}

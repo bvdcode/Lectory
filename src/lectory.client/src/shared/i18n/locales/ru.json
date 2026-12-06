@@ -54,6 +54,7 @@
     "accountMenu": "Меню аккаунта",
     "profileSettings": "Настройки профиля",
     "admin": "Администрирование",
+    "libraryEditMode": "Режим редактирования",
     "adminRole": "Администратор",
     "openId": "OpenID Connect",
     "logout": "Выйти",

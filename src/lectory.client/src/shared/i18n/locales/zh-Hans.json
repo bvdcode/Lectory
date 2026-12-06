@@ -54,6 +54,7 @@
     "accountMenu": "账号菜单",
     "profileSettings": "个人资料设置",
     "admin": "管理",
+    "libraryEditMode": "编辑模式",
     "adminRole": "管理员",
     "openId": "OpenID Connect",
     "logout": "退出登录",

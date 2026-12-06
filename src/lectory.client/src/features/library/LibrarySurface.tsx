@@ -23,11 +23,9 @@ import { libraryPath } from "./libraryRoutes";
 
 export default function LibrarySurface({
   children,
-  hasFloatingAction = false,
   showScrollTop = false,
 }: {
   children: ReactNode;
-  hasFloatingAction?: boolean;
   showScrollTop?: boolean;
 }) {
   const { t } = useTranslation();
@@ -67,7 +65,7 @@ export default function LibrarySurface({
           sx={{
             px: pagePadding,
             pt: { xs: 2, sm: 3 },
-            pb: hasFloatingAction || showScrollTop ? 10 : { xs: 2, sm: 3 },
+            pb: showScrollTop ? 10 : { xs: 2, sm: 3 },
           }}
         >
           <Stack spacing={{ xs: 2, md: 2.5 }}>{children}</Stack>
@@ -94,7 +92,7 @@ export default function LibrarySurface({
             sx={(theme) => ({
               position: "fixed",
               insetInlineEnd: { xs: theme.spacing(2), sm: theme.spacing(3) },
-              bottom: `calc(env(safe-area-inset-bottom) + ${theme.spacing(hasFloatingAction ? 10 : 2)})`,
+              bottom: `calc(env(safe-area-inset-bottom) + ${theme.spacing(2)})`,
               zIndex: 2,
             })}
           >
