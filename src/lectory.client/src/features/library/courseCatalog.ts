@@ -4,6 +4,10 @@ import type { LessonProgress } from "./studyApi";
 export const catalogFilterNames = ["category", "school", "tag"] as const;
 export type CatalogFilters = { category: string; school: string; tag: string };
 type CatalogSearch = { query: string; matchedIds: ReadonlySet<string> };
+type CatalogSelection = {
+  search?: CatalogSearch;
+  favoriteIds?: ReadonlySet<string>;
+};
 export const catalogPageSize = 12;
 const shelfSize = 3;
 const key = (value?: string | null) => value?.trim().toLowerCase() ?? "";
@@ -62,7 +66,7 @@ export function browseCatalog(
   filters: CatalogFilters,
   requested: number,
   language: string,
-  search?: CatalogSearch,
+  { search, favoriteIds }: CatalogSelection = {},
 ) {
   const collator = new Intl.Collator(language, { numeric: true });
   const compare = (a: CatalogEntry, b: CatalogEntry) =>
@@ -70,6 +74,7 @@ export function browseCatalog(
   const candidates = search ? rankSearch(entries, search, compare) : entries;
   const matches = candidates.filter(
     (item) =>
+      (!favoriteIds || favoriteIds.has(item.id)) &&
       (!filters.school || key(item.authorName) === key(filters.school)) &&
       (!filters.category || key(item.category) === key(filters.category)) &&
       (!filters.tag || item.tags?.some((tag) => key(tag) === key(filters.tag))),

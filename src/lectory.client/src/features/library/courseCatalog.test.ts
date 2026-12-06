@@ -143,19 +143,28 @@ test("3D search ranks catalog matches first, then courses connected by shared ta
   ];
   const initial = { query: "3D", matchedIds: new Set<string>() };
   expect(
-    browseCatalog(courses, empty, 1, "en", initial).entries.map(({ id }) => id),
+    browseCatalog(courses, empty, 1, "en", { search: initial }).entries.map(
+      ({ id }) => id,
+    ),
   ).toEqual(["1", "2", "3", "5", "7", "6"]);
   const deep = { ...initial, matchedIds: new Set(["3", "4"]) };
   expect(
-    browseCatalog(courses, empty, 1, "en", deep).entries.map(({ id }) => id),
+    browseCatalog(courses, empty, 1, "en", { search: deep }).entries.map(
+      ({ id }) => id,
+    ),
   ).toEqual(["1", "2", "3", "4", "5", "7", "6", "8"]);
   expect(
-    browseCatalog(
-      courses,
-      { ...empty, category: "games" },
-      1,
-      "en",
-      deep,
-    ).entries.map(({ id }) => id),
+    browseCatalog(courses, { ...empty, category: "games" }, 1, "en", {
+      search: deep,
+    }).entries.map(({ id }) => id),
   ).toEqual(["6"]);
+  expect(
+    browseCatalog(courses, empty, 1, "en", {
+      search: deep,
+      favoriteIds: new Set(["3", "5", "8", "9"]),
+    }).entries.map(({ id }) => id),
+  ).toEqual(["3", "5", "8"]);
+  expect(
+    browseCatalog(courses, empty, 1, "en", { favoriteIds: new Set() }).entries,
+  ).toEqual([]);
 });

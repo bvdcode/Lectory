@@ -40,6 +40,7 @@ namespace Lectory.Server.Handlers.Library
                 cleanup = await LessonRemoval.StageAsync(db, course.Id, lessons, true, ct);
                 db.CourseBlocks.RemoveRange(await db.CourseBlocks.Where(b => b.CourseId == course.Id).ToArrayAsync(ct));
                 db.CourseExportClaims.RemoveRange(await db.CourseExportClaims.Where(c => c.CourseId == course.Id).ToArrayAsync(ct));
+                db.CourseFavorites.RemoveRange(await db.CourseFavorites.Where(item => item.CourseId == course.Id).ToArrayAsync(ct));
                 db.Courses.Remove(course);
                 try
                 {

@@ -2,6 +2,7 @@ import { catalogFilterNames, type CatalogFilters } from "./courseCatalog";
 import { libraryPath } from "./libraryRoutes";
 
 export const catalogQueryLength = 120;
+export const favoritesPath = `${libraryPath}?favorites=1`;
 
 export function readCatalogLocation(params: URLSearchParams) {
   const filters: CatalogFilters = {
@@ -12,11 +13,19 @@ export function readCatalogLocation(params: URLSearchParams) {
   return {
     filters,
     query: params.get("q")?.slice(0, catalogQueryLength).trim() ?? "",
+    favorites: params.get("favorites") === "1",
   };
 }
 
-export function catalogDestination(query: string, filters: CatalogFilters) {
+export function catalogDestination(
+  query: string,
+  filters: CatalogFilters,
+  favorites = false,
+) {
   const params = new URLSearchParams();
+  if (favorites) {
+    params.set("favorites", "1");
+  }
   if (query.trim()) {
     params.set("q", query.trim());
   }

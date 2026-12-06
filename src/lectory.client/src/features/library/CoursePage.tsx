@@ -21,6 +21,7 @@ import LibraryBreadcrumbs from "./LibraryBreadcrumbs";
 import LibraryDescription from "./LibraryDescription";
 import LibraryTitle from "./LibraryTitle";
 import CourseEditor from "./CourseEditor";
+import CourseFavoriteButton from "./CourseFavoriteButton";
 import LibrarySurface, { LibraryLoading } from "./LibrarySurface";
 import { courseCoverUrl, courseShelfKey, readCourse } from "./libraryApi";
 import { libraryPath } from "./libraryRoutes";
@@ -135,18 +136,29 @@ function CourseShelf({ id, user, session }: AccountPage & { id: string }) {
                 </PhotoProvider>
               )}
               <Stack spacing={0.75} sx={{ minWidth: 0, flex: 1 }}>
-                <LibraryTitle
-                  title={category.title}
-                  variant="h3"
-                  edit={
-                    user.isAdmin
-                      ? {
-                          label: t("library.editCourse"),
-                          onClick: () => setDialog("edit"),
-                        }
-                      : undefined
-                  }
-                />
+                <Stack
+                  direction="row"
+                  spacing={0.5}
+                  sx={{ alignItems: "flex-start" }}
+                >
+                  <CourseFavoriteButton
+                    userId={user.id}
+                    courseId={category.id}
+                    token={session.requestToken}
+                  />
+                  <LibraryTitle
+                    title={category.title}
+                    variant="h3"
+                    edit={
+                      user.isAdmin
+                        ? {
+                            label: t("library.editCourse"),
+                            onClick: () => setDialog("edit"),
+                          }
+                        : undefined
+                    }
+                  />
+                </Stack>
                 <CourseMetadata
                   author={category.authorName}
                   percent={progress.data ? percent : undefined}

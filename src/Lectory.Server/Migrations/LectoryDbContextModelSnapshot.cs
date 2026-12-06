@@ -18,7 +18,7 @@ namespace Lectory.Server.Migrations
         // If you encounter a merge conflict in the line below, it means you need to
         // discard one of the migration branches and recreate its migrations on top of
         // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-        public override string LastMigrationId => "20261205071728_AddCourseClassification";
+        public override string LastMigrationId => "20261206004624_AddCourseFavorites";
 
         protected override void BuildModel(ModelBuilder modelBuilder)
         {
@@ -222,6 +222,37 @@ namespace Lectory.Server.Migrations
                         .IsUnique();
 
                     b.ToTable("course_export_claims");
+                });
+
+            modelBuilder.Entity("Lectory.Server.Database.CourseFavorite", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("CourseId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CourseId");
+
+                    b.HasIndex("UserId", "CourseId")
+                        .IsUnique();
+
+                    b.ToTable("course_favorites");
                 });
 
             modelBuilder.Entity("Lectory.Server.Database.ExternalIdentity", b =>
@@ -837,6 +868,25 @@ namespace Lectory.Server.Migrations
                         .IsRequired();
 
                     b.Navigation("Course");
+                });
+
+            modelBuilder.Entity("Lectory.Server.Database.CourseFavorite", b =>
+                {
+                    b.HasOne("Lectory.Server.Database.Course", "Course")
+                        .WithMany()
+                        .HasForeignKey("CourseId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Lectory.Server.Database.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Course");
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("Lectory.Server.Database.ExternalIdentity", b =>

@@ -11,6 +11,7 @@ namespace Lectory.Server.Database
         : AuditedDbContext(options), IDataProtectionKeyContext
     {
         public DbSet<CourseExportClaim> CourseExportClaims => Set<CourseExportClaim>();
+        public DbSet<CourseFavorite> CourseFavorites => Set<CourseFavorite>();
         public DbSet<MediaRemoval> MediaRemovals => Set<MediaRemoval>();
         public DbSet<CourseBlock> CourseBlocks => Set<CourseBlock>();
         public DbSet<Course> Courses => Set<Course>();

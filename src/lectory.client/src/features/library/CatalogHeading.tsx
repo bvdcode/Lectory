@@ -15,15 +15,22 @@ export default function CatalogHeading({
   heading,
   query,
   filters,
+  favorites,
   onChange,
 }: {
   heading: Ref<HTMLHeadingElement>;
   query: string;
   filters: CatalogFilters;
+  favorites: boolean;
   onChange: (query: string, filters: CatalogFilters) => void;
 }) {
   const { t } = useTranslation();
   const active = catalogFilterNames.filter((name) => filters[name]);
+  const title = favorites
+    ? "library.catalog.favorites"
+    : query || active.length
+      ? "library.catalog.results"
+      : "library.catalog.all";
 
   return (
     <Stack
@@ -33,11 +40,7 @@ export default function CatalogHeading({
       sx={{ alignItems: "center", flexWrap: "wrap" }}
     >
       <Typography component="h1" variant="h5" ref={heading}>
-        {t(
-          query || active.length
-            ? "library.catalog.results"
-            : "library.catalog.all",
-        )}
+        {t(title)}
       </Typography>
       {query && (
         <Chip

@@ -18,6 +18,7 @@ import type { SessionUser } from "../accounts/accountsApi";
 import { browseCatalog, studyShelves } from "./courseCatalog";
 import CatalogHeading from "./CatalogHeading";
 import { catalogDestination, readCatalogLocation } from "./catalogLocation";
+import { useCourseFavorites } from "./favoriteApi";
 import type { ImportCard } from "./courseTransferApi";
 import { LibraryTile, LibraryTiles } from "./LibraryTiles";
 import { LibraryEmpty } from "./LibrarySurface";
@@ -43,7 +44,7 @@ export default function CatalogShelf({
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
-  const { query, filters } = readCatalogLocation(params);
+  const { query, filters, favorites } = readCatalogLocation(params);
   const heading = useRef<HTMLHeadingElement>(null);
   const wide = useMediaQuery(useTheme().breakpoints.up("sm"));
   const addedAt = useCourseAddedAt();
@@ -59,14 +60,27 @@ export default function CatalogShelf({
     enabled: Boolean(query),
   });
   const matchedIds = useMemo(() => new Set(matches.data), [matches.data]);
-  const showingResults = Boolean(query) || Object.values(filters).some(Boolean);
+  const bookmarks = useCourseFavorites(user.id, favorites);
+  const favoriteIds = useMemo(() => new Set(bookmarks.data), [bookmarks.data]);
+  const hasFilters = Object.values(filters).some(Boolean);
+  const searching = Boolean(query) || hasFilters;
+  const showingResults = searching || favorites;
+  const noResults =
+    favorites && !query && !hasFilters
+      ? "library.catalog.emptyFavorites"
+      : query
+        ? "library.noResults"
+        : "library.catalog.noMatches";
   const requestedPage = Number(params.get("page"));
   const page = browseCatalog(
     entries ?? [],
     filters,
     requestedPage,
     i18n.language,
-    query ? { query, matchedIds } : undefined,
+    {
+      search: query ? { query, matchedIds } : undefined,
+      favoriteIds: favorites ? favoriteIds : undefined,
+    },
   );
   const shelves = useMemo(
     () => studyShelves(entries ?? [], progress.data ?? [], i18n.language),
@@ -88,6 +102,7 @@ export default function CatalogShelf({
     queryFn: ({ signal }) => readCourseCards(ids, signal),
   });
   const details = new Map(cards.data?.map((course) => [course.id, course]));
+  const listQuery = favorites && bookmarks.isError ? bookmarks : cards;
   const names = new Map<string, number>();
   for (const entry of entries ?? []) {
     names.set(entry.title, (names.get(entry.title) ?? 0) + 1);
@@ -99,7 +114,7 @@ export default function CatalogShelf({
     }
     const frame = requestAnimationFrame(() => {
       const target = heading.current;
-      if (showingResults || requestedPage > 1) {
+      if (searching || requestedPage > 1) {
         target?.scrollIntoView({ block: "start" });
       } else {
         target?.closest("[data-library-scroll-surface]")?.scrollTo({ top: 0 });
@@ -108,12 +123,13 @@ export default function CatalogShelf({
     return () => cancelAnimationFrame(frame);
   }, [
     catalogReady,
+    favorites,
     query,
     filters.category,
     filters.school,
     filters.tag,
     requestedPage,
-    showingResults,
+    searching,
   ]);
 
   function changePage(page: number) {
@@ -219,8 +235,9 @@ export default function CatalogShelf({
             heading={heading}
             query={query}
             filters={filters}
+            favorites={favorites}
             onChange={(value, selection) =>
-              void navigate(catalogDestination(value, selection))
+              void navigate(catalogDestination(value, selection, favorites))
             }
           />
           {matches.isError && (
@@ -235,25 +252,22 @@ export default function CatalogShelf({
               {t("library.catalog.searchDetailsUnavailable")}
             </Alert>
           )}
-          {cards.isError ? (
+          {listQuery.isError ? (
             <Alert
               severity="error"
               action={
-                <Button onClick={() => void cards.refetch()}>
+                <Button onClick={() => void listQuery.refetch()}>
                   {t("common.retry")}
                 </Button>
               }
             >
-              {apiErrorMessage(cards.error, t)}
+              {apiErrorMessage(listQuery.error, t)}
             </Alert>
-          ) : query && matches.isPending && !page.entries.length ? (
+          ) : (favorites && bookmarks.isPending) ||
+            (query && matches.isPending && !page.entries.length) ? (
             <PageProgress />
           ) : !page.entries.length ? (
-            !matches.isError && (
-              <LibraryEmpty>
-                {t(query ? "library.noResults" : "library.catalog.noMatches")}
-              </LibraryEmpty>
-            )
+            !matches.isError && <LibraryEmpty>{t(noResults)}</LibraryEmpty>
           ) : !cards.data ? (
             <PageProgress />
           ) : (

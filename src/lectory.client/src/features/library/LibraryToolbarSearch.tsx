@@ -20,6 +20,7 @@ import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router-dom";
 import { apiErrorMessage } from "../../shared/apiErrorMessage";
 import CatalogFiltersDialog from "./CatalogFiltersDialog";
+import CatalogFavoritesShortcut from "./CatalogFavoritesShortcut";
 import LibrarySearchOption from "./LibrarySearchOption";
 import {
   catalogDestination,
@@ -38,11 +39,12 @@ export default function LibraryToolbarSearch({ userId }: { userId: string }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
-  const { filters, query: applied } = readCatalogLocation(
+  const selection = readCatalogLocation(
     new URLSearchParams(
       location.pathname === libraryPath ? location.search : "",
     ),
   );
+  const { filters, query: applied, favorites } = selection;
   const reducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
   const [expanded, setExpanded] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -79,7 +81,7 @@ export default function LibraryToolbarSearch({ userId }: { userId: string }) {
   function showResults(search: string, selection: CatalogFilters) {
     setFiltersOpen(false);
     close(true);
-    void navigate(catalogDestination(search, selection));
+    void navigate(catalogDestination(search, selection, favorites));
   }
 
   const filterLabel = t("library.catalog.filters");
@@ -116,6 +118,7 @@ export default function LibraryToolbarSearch({ userId }: { userId: string }) {
     >
       <Box>
         <Stack direction="row" sx={{ alignItems: "center" }}>
+          {!expanded && <CatalogFavoritesShortcut selection={selection} />}
           {!expanded && <Tooltip title={filterLabel}>{filterButton}</Tooltip>}
           <Tooltip title={label}>
             <IconButton
