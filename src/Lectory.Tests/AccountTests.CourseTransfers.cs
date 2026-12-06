@@ -316,8 +316,18 @@ namespace Lectory.Tests
                 Assert.That(localCopy.Lessons.Length, Is.EqualTo(2));
                 Guid localVideo = localCopy.Lessons.Single(item => item.QuizVersion is null).Id;
                 Assert.That(await admin.GetByteArrayAsync($"/api/library/lessons/{localVideo}/video"), Is.EqualTo(video));
-                using HttpResponseMessage expiredLocal = await SendAsync(admin, session, HttpMethod.Post, transfers + "/preview", ownUrl);
-                Assert.That(expiredLocal.StatusCode, Is.EqualTo(HttpStatusCode.Gone));
+                using CancellationTokenSource acknowledgementTimeout = new(TimeSpan.FromSeconds(10));
+                while (true)
+                {
+                    using HttpResponseMessage expiredLocal = await SendAsync(admin, session, HttpMethod.Post, transfers + "/preview", ownUrl);
+                    if (expiredLocal.StatusCode != HttpStatusCode.Locked)
+                    {
+                        Assert.That(expiredLocal.StatusCode, Is.EqualTo(HttpStatusCode.Gone));
+                        break;
+                    }
+
+                    await Task.Delay(200, acknowledgementTimeout.Token);
+                }
 
                 string copyUrl = $"{library}/{localId}?includeLessons=true";
                 using HttpResponseMessage deniedDelete = await SendAsync(member, await SessionAsync(member), HttpMethod.Delete, copyUrl);
