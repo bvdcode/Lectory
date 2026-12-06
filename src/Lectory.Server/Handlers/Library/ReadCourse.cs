@@ -27,7 +27,6 @@ namespace Lectory.Server.Handlers.Library
                         Tags = course.Tags,
                         CoverVersion = course.CoverVersion,
                         LessonCount = course.Lessons.Count,
-                        HasAttachments = db.LessonAttachments.Any(file => file.Lesson.CourseId == course.Id),
                     },
                     course.Lessons.OrderBy(lesson => lesson.Title).ThenBy(lesson => lesson.Id)
                         .Select(lesson => new LessonDto

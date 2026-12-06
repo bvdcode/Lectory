@@ -169,8 +169,6 @@ namespace Lectory.Tests
 
         private static async Task VerifyAttachmentMetadataAsync(HttpClient browser, Guid courseId, Guid lessonId, int count)
         {
-            CourseDto[] cards = (await browser.GetFromJsonAsync<CourseDto[]>($"/api/library/catalog/cards?ids={courseId}"))!;
-            Assert.That(cards.Single().HasAttachments, Is.EqualTo(count > 0));
             CourseShelfDto shelf = (await browser.GetFromJsonAsync<CourseShelfDto>($"/api/library/categories/{courseId}"))!;
             Assert.That(shelf.Lessons.Single(item => item.Id == lessonId).AttachmentCount, Is.EqualTo(count));
             LessonDto lesson = (await browser.GetFromJsonAsync<LessonDto>($"/api/library/lessons/{lessonId}"))!;

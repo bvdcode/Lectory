@@ -11,7 +11,6 @@ export type Course = {
   tags: string[] | null;
   authorName: string | null;
   coverVersion: string | null;
-  hasAttachments: boolean;
 };
 
 export type Lesson = {

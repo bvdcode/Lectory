@@ -39,7 +39,6 @@ export function refreshAttachmentViews(
       attachmentKey(user, lesson),
       libraryQueryKey(user, "lesson", lesson),
       libraryQueryKey(user, "category"),
-      libraryQueryKey(user, "courseCards"),
     ].map((queryKey) => client.invalidateQueries({ queryKey })),
   );
 }

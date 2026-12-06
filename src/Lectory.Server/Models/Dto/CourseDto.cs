@@ -7,6 +7,5 @@ namespace Lectory.Server.Models.Dto
     {
         public string? Description { get; init; }
         public string? CoverVersion { get; init; }
-        public bool HasAttachments { get; init; }
     }
 }

@@ -34,6 +34,8 @@ namespace Lectory.Server.Services
         private const int PosterMaximumEdge = 1920;
         private const int ThumbnailMaximumWidth = 480;
         private const int ThumbnailMaximumHeight = 270;
+        private const string PreviewFailureVersion = "1";
+        private static readonly TimeSpan VideoInfoLifetime = TimeSpan.FromMinutes(15);
         private readonly SemaphoreSlim _workers = new(1);
         private readonly MediaEngine _engine = new MediaEngineBuilder().AddContainer(new Mp4ReaderFactory(new() { TimestampMode = Mp4TimestampMode.LinearMovie }))
             .AddContainer(new MatroskaReaderFactory()).AddContainer(new OggReaderFactory())
@@ -49,13 +51,25 @@ namespace Lectory.Server.Services
                 FileInfo source = new(file.PhysicalPath);
                 long size = source.Length;
                 (string, long, DateTime) key = (source.FullName, size, source.LastWriteTimeUtc);
-                if (cache.TryGetValue(key, out LessonVideoInfoDto? cached))
+                return await cache.GetOrCreateAsync(key, entry =>
                 {
-                    return cached;
-                }
+                    entry.AbsoluteExpirationRelativeToNow = VideoInfoLifetime;
+                    return ProbeVideoInfoAsync(source.FullName, size, ct);
+                });
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                logger.LogWarning(exception, "Video metadata unavailable for {Video}", file.PhysicalPath);
+                return null;
+            }
+        }
 
+        private async Task<LessonVideoInfoDto?> ProbeVideoInfoAsync(string path, long size, CancellationToken ct)
+        {
+            try
+            {
                 await using RandomAccessStreamByteSource bytes = new(
-                    new FileStream(source.FullName, FileMode.Open, FileAccess.Read, FileShare.Read, 65536, useAsync: true));
+                    new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 65536, useAsync: true));
                 MediaInfo info = await _engine.ProbeAsync(bytes, new MediaOpenOptions { BufferBudgetBytes = Budget }, ct);
                 EncodedStreamInfo? video = info.Streams.FirstOrDefault(stream => stream.Kind == MediaKind.Video);
                 if (video is null || info.Container is not { } container)
@@ -74,14 +88,13 @@ namespace Lectory.Server.Services
                     .Select(stream => stream.CodecId).Distinct(StringComparer.Ordinal).ToArray();
                 bool recommended = container.FormatId == "mp4" && video.CodecId == "h264"
                     && audioCodecs.All(codec => codec == "aac");
-                LessonVideoInfoDto result = new(size, container.FormatId, video.CodecId, audioCodecs,
+                return new(size, container.FormatId, video.CodecId, audioCodecs,
                     configuration?.Width, configuration?.Height, duration, rate?.ToDouble(), recommended);
-                return cache.Set(key, result, TimeSpan.FromMinutes(15));
             }
             catch (Exception exception) when (exception is InvalidDataException or NotSupportedException or ArgumentException
-                or InvalidOperationException or OverflowException or IOException or UnauthorizedAccessException)
+                or InvalidOperationException or OverflowException or EndOfStreamException)
             {
-                logger.LogInformation(exception, "Video metadata unavailable for {Video}", file.PhysicalPath);
+                logger.LogWarning("Video metadata unavailable for {Video}: {Reason}", path, exception.Message);
                 return null;
             }
         }
@@ -132,25 +145,31 @@ namespace Lectory.Server.Services
             try
             {
                 if (media.ResolveFile(target) is string ready) { return ready; }
-                if (media.ResolveFile($"{location}/{key}.unsupported") is not null) { return null; }
+                if (media.ResolveFile($"{location}/{key}.unsupported") is string failure
+                    && await File.ReadAllTextAsync(failure, ct) == PreviewFailureVersion)
+                {
+                    return null;
+                }
                 DirectoryInfo folder = MediaLibrary.CreateStorageDirectory(Directory.CreateDirectory(media.Root), "previews");
                 if (subfolder is not null)
                 {
                     folder = MediaLibrary.CreateStorageDirectory(folder, subfolder);
                 }
                 string draft = Path.Join(folder.FullName, Guid.NewGuid().ToString("N") + ".tmp");
+                string failurePath = Path.Join(folder.FullName, key + ".unsupported");
                 try
                 {
                     await RenderAsync(file.PhysicalPath, draft, width, height, timelineMs, ct);
                     string output = Path.Join(folder.FullName, key + ".png");
                     File.Move(draft, output, true);
+                    File.Delete(failurePath);
                     return output;
                 }
                 catch (Exception exception) when (exception is InvalidDataException or NotSupportedException or ArgumentException
                     or InvalidOperationException or OverflowException or EndOfStreamException)
                 {
-                    logger.LogInformation(exception, "Preview unavailable for {Video}", file.PhysicalPath);
-                    await File.WriteAllBytesAsync(Path.Join(folder.FullName, key + ".unsupported"), [], ct);
+                    logger.LogWarning("Preview unavailable for {Video}: {Reason}", file.PhysicalPath, exception.Message);
+                    await File.WriteAllTextAsync(failurePath, PreviewFailureVersion, ct);
                     return null;
                 }
                 finally { File.Delete(draft); }
@@ -198,7 +217,12 @@ namespace Lectory.Server.Services
             if (video.CanSeek) { await video.SeekAsync(time,ct); }
             using VideoFrame frame = await video.ReadFrameAtOrAfterAsync(time,ct) ?? throw new InvalidDataException("Missing preview frame.");
             MediaBufferAllocator allocator = new(Budget);
-            using VideoFrame preview = SrgbPreview.Fit(frame,SdrPreviewColorPolicy.Resolve(frame.Format),
+            VideoFormat format = frame.Format;
+            using VideoFrame displayFrame = format.SampleAspectRatio is null
+                ? frame.WithFormat(new VideoFormat(format.Width, format.Height, format.PixelFormat, format.Color,
+                    SampleAspectRatio.Square, format.ColorDescription, format.ScanMode, format.FullFrameHeight))
+                : frame.Retain();
+            using VideoFrame preview = SrgbPreview.Fit(displayFrame,SdrPreviewColorPolicy.Resolve(format),
                 video.Stream.DisplayMatrix ?? VideoDisplayMatrix.Identity, width, height, allocator, ct);
             await using FileStream destination = new(output, FileMode.CreateNew, FileAccess.Write, FileShare.None);
             using VideoFrame image = timelineMs is not null ? PadTimelineFrame(preview, width, height, allocator, ct) : preview.Retain();

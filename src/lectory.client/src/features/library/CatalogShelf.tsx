@@ -152,7 +152,6 @@ export default function CatalogShelf({
         to={to}
         title={course.title}
         coverUrl={courseCoverUrl(course)}
-        hasAttachments={course.hasAttachments}
         authorName={course.authorName}
         description={course.description}
         addedAt={
