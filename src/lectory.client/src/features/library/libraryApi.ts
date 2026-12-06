@@ -83,7 +83,13 @@ async function read<T>(path: string, signal: AbortSignal): Promise<T> {
 
 export type CatalogEntry = Pick<
   Course,
-  "id" | "title" | "authorName" | "category" | "tags" | "lessonCount"
+  | "id"
+  | "createdAt"
+  | "title"
+  | "authorName"
+  | "category"
+  | "tags"
+  | "lessonCount"
 >;
 export const catalogKey = (user: string) => libraryQueryKey(user, "catalog");
 export const readCatalog = (signal: AbortSignal) =>

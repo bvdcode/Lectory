@@ -3,6 +3,7 @@ import {
   browseCatalog,
   catalogFilterOptions,
   catalogOptions,
+  recentlyAddedCourses,
   studyShelves,
 } from "./courseCatalog";
 import type { CatalogEntry } from "./libraryApi";
@@ -10,6 +11,7 @@ const empty = { category: "", school: "", tag: "" };
 function entry(id: number, values: Partial<CatalogEntry> = {}): CatalogEntry {
   return {
     id: String(id),
+    createdAt: new Date(id * 1000).toISOString(),
     title: "Course " + id,
     lessonCount: 2,
     category: null,
@@ -48,6 +50,18 @@ test("a large catalog has stable bounded pages and combined case-insensitive fil
     school: ["School"],
     tag: ["Ink"],
   });
+});
+
+test("recent courses are limited to the latest three and use creation time", () => {
+  const courses = [
+    entry(1, { createdAt: "2026-12-05T16:00:00Z" }),
+    entry(2, { createdAt: "2026-12-02T16:00:00Z" }),
+    entry(3, { createdAt: "2026-12-04T16:00:00Z" }),
+    entry(4, { createdAt: "2026-12-04T16:00:00Z", lessonCount: 0 }),
+  ];
+  expect(recentlyAddedCourses(courses)).toEqual(["1", "3", "4"]);
+  expect(recentlyAddedCourses([])).toEqual([]);
+  expect(courses.map(({ id }) => id)).toEqual(["1", "2", "3", "4"]);
 });
 test("personal shelves use latest activity and skip completed courses, duplicate titles and unrelated recommendations", () => {
   const courses = [

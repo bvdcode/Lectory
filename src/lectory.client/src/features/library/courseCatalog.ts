@@ -1,4 +1,5 @@
 import type { CatalogEntry } from "./libraryApi";
+import { coursePath, lessonPath } from "./libraryRoutes";
 import type { LessonProgress } from "./studyApi";
 
 export const catalogFilterNames = ["category", "school", "tag"] as const;
@@ -11,6 +12,43 @@ type CatalogSelection = {
 export const catalogPageSize = 12;
 const shelfSize = 3;
 const key = (value?: string | null) => value?.trim().toLowerCase() ?? "";
+
+export function recentlyAddedCourses(entries: CatalogEntry[]) {
+  return [...entries]
+    .sort(
+      (a, b) =>
+        Date.parse(b.createdAt) - Date.parse(a.createdAt) ||
+        a.id.localeCompare(b.id),
+    )
+    .slice(0, shelfSize)
+    .map(({ id }) => id);
+}
+
+export function catalogHomeShelves(
+  entries: CatalogEntry[],
+  progress: LessonProgress[],
+  language: string,
+) {
+  const { continuing, recommended } = studyShelves(entries, progress, language);
+  const courseLink = (id: string) => ({ id, to: coursePath(id) });
+  return [
+    {
+      title: "library.catalog.resume",
+      courses: continuing.map(({ id, lesson }) => ({
+        id,
+        to: lesson.percent < 100 ? lessonPath(lesson.lessonId) : coursePath(id),
+      })),
+    },
+    {
+      title: "library.catalog.recent",
+      courses: recentlyAddedCourses(entries).map(courseLink),
+    },
+    {
+      title: "library.catalog.recommended",
+      courses: recommended.map(courseLink),
+    },
+  ] as const;
+}
 
 function uniqueLabels(values: string[], language: string) {
   return [...new Map(values.map((label) => [key(label), label])).values()].sort(

@@ -132,7 +132,6 @@ export default function LibraryToolbarSearch({ userId }: { userId: string }) {
                 setQuery(applied);
                 setExpanded(true);
               }}
-              sx={{ width: 36, height: 36 }}
             >
               <SearchRounded fontSize="small" />
             </IconButton>

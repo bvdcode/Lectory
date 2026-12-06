@@ -15,7 +15,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import PageProgress from "../../shared/PageProgress";
 import { apiErrorMessage } from "../../shared/apiErrorMessage";
 import type { SessionUser } from "../accounts/accountsApi";
-import { browseCatalog, studyShelves } from "./courseCatalog";
+import { browseCatalog, catalogHomeShelves } from "./courseCatalog";
 import CatalogHeading from "./CatalogHeading";
 import { catalogDestination, readCatalogLocation } from "./catalogLocation";
 import { useCourseFavorites } from "./favoriteApi";
@@ -30,7 +30,7 @@ import {
   courseCoverUrl,
   findCatalogMatches,
 } from "./libraryApi";
-import { coursePath, lessonPath } from "./libraryRoutes";
+import { coursePath } from "./libraryRoutes";
 import { coursePercent, useStudyProgress } from "./studyApi";
 import { useCourseAddedAt } from "./useCourseAddedAt";
 
@@ -83,17 +83,14 @@ export default function CatalogShelf({
     },
   );
   const shelves = useMemo(
-    () => studyShelves(entries ?? [], progress.data ?? [], i18n.language),
+    () => catalogHomeShelves(entries ?? [], progress.data ?? [], i18n.language),
     [entries, progress.data, i18n.language],
   );
-  const onHome = !showingResults && page.page === 1;
-  const continuing = onHome ? shelves.continuing : [];
-  const recommended = onHome ? shelves.recommended : [];
+  const homeShelves = !showingResults && page.page === 1 ? shelves : [];
   const ids = [
     ...new Set([
       ...page.entries.map((entry) => entry.id),
-      ...continuing.map((entry) => entry.id),
-      ...recommended,
+      ...homeShelves.flatMap(({ courses }) => courses.map(({ id }) => id)),
     ]),
   ].sort();
   const cards = useQuery({
@@ -203,31 +200,20 @@ export default function CatalogShelf({
           ))}
         </LibraryTiles>
       )}
-      {continuing.length > 0 && cards.data && (
-        <Stack component="section" spacing={1.5}>
-          <Typography component="h2" variant="h5">
-            {t("library.catalog.resume")}
-          </Typography>
-          <LibraryTiles>
-            {continuing.map(({ id, lesson }) =>
-              tile(
-                id,
-                lesson.percent < 100
-                  ? lessonPath(lesson.lessonId)
-                  : coursePath(id),
-              ),
-            )}
-          </LibraryTiles>
-        </Stack>
-      )}
-      {recommended.length > 0 && cards.data && (
-        <Stack component="section" spacing={1.5}>
-          <Typography component="h2" variant="h5">
-            {t("library.catalog.recommended")}
-          </Typography>
-          <LibraryTiles>{recommended.map((id) => tile(id))}</LibraryTiles>
-        </Stack>
-      )}
+      {cards.data &&
+        homeShelves.map(
+          ({ title, courses }) =>
+            courses.length > 0 && (
+              <Stack key={title} component="section" spacing={1.5}>
+                <Typography component="h2" variant="h5">
+                  {t(title)}
+                </Typography>
+                <LibraryTiles>
+                  {courses.map(({ id, to }) => tile(id, to))}
+                </LibraryTiles>
+              </Stack>
+            ),
+        )}
       {(entries.length > 0 || showingResults) && (
         <Stack component="section" spacing={1.5}>
           <CatalogHeading

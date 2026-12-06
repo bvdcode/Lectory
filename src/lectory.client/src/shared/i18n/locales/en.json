@@ -234,6 +234,7 @@
     "resumeUpload": "Resume upload",
     "catalog": {
       "resume": "Continue learning",
+      "recent": "Recently added",
       "recommended": "Recommended for you",
       "all": "All courses",
       "results": "Results",
