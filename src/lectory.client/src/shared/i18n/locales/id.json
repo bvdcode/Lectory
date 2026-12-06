@@ -191,6 +191,8 @@
     "courseContents": "Daftar isi kursus",
     "unassignedLessons": "Pelajaran di luar bagian",
     "attachments": "Lampiran",
+    "attachmentTotal_one": "{{count}} lampiran",
+    "attachmentTotal_other": "{{count}} lampiran",
     "addAttachments": "Tambahkan file",
     "deleteAttachment": "Hapus lampiran",
     "heading": "Kursus",
@@ -241,6 +243,7 @@
       "school": "Sekolah",
       "tag": "Tag",
       "tags": "Tag",
+      "searchDetailsUnavailable": "Pencarian pada deskripsi, pelajaran, dan catatan tidak tersedia.",
       "noMatches": "Tidak ada kursus yang cocok dengan filter ini."
     }
   },

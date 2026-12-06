@@ -3,6 +3,7 @@ import type { LessonProgress } from "./studyApi";
 
 export const catalogFilterNames = ["category", "school", "tag"] as const;
 export type CatalogFilters = { category: string; school: string; tag: string };
+type CatalogSearch = { query: string; matchedIds: ReadonlySet<string> };
 export const catalogPageSize = 12;
 const shelfSize = 3;
 const key = (value?: string | null) => value?.trim().toLowerCase() ?? "";
@@ -61,19 +62,21 @@ export function browseCatalog(
   filters: CatalogFilters,
   requested: number,
   language: string,
+  search?: CatalogSearch,
 ) {
   const collator = new Intl.Collator(language, { numeric: true });
-  const matches = entries
-    .filter(
-      (item) =>
-        (!filters.school || key(item.authorName) === key(filters.school)) &&
-        (!filters.category || key(item.category) === key(filters.category)) &&
-        (!filters.tag ||
-          item.tags?.some((tag) => key(tag) === key(filters.tag))),
-    )
-    .sort(
-      (a, b) => collator.compare(a.title, b.title) || a.id.localeCompare(b.id),
-    );
+  const compare = (a: CatalogEntry, b: CatalogEntry) =>
+    collator.compare(a.title, b.title) || a.id.localeCompare(b.id);
+  const candidates = search ? rankSearch(entries, search, compare) : entries;
+  const matches = candidates.filter(
+    (item) =>
+      (!filters.school || key(item.authorName) === key(filters.school)) &&
+      (!filters.category || key(item.category) === key(filters.category)) &&
+      (!filters.tag || item.tags?.some((tag) => key(tag) === key(filters.tag))),
+  );
+  if (!search) {
+    matches.sort(compare);
+  }
   const pages = Math.ceil(matches.length / catalogPageSize);
   const page = Number.isSafeInteger(requested)
     ? Math.max(1, Math.min(pages, requested))
@@ -86,6 +89,66 @@ export function browseCatalog(
       page * catalogPageSize,
     ),
   };
+}
+
+function rankSearch(
+  entries: CatalogEntry[],
+  search: CatalogSearch,
+  compare: (a: CatalogEntry, b: CatalogEntry) => number,
+) {
+  const query = key(search.query);
+  const strengths = new Map<string, number>();
+  const direct = entries.flatMap((entry) => {
+    const score = directMatchScore(entry, query);
+    if (score === 0 && !search.matchedIds.has(entry.id)) {
+      return [];
+    }
+    const strength = Math.max(score, 1);
+    for (const tag of entry.tags ?? []) {
+      const normalized = key(tag);
+      strengths.set(
+        normalized,
+        Math.max(strengths.get(normalized) ?? 0, strength),
+      );
+    }
+    return [{ entry, score: strength }];
+  });
+  const directIds = new Set(direct.map(({ entry }) => entry.id));
+  const related = entries
+    .filter((entry) => !directIds.has(entry.id))
+    .flatMap((entry) => {
+      const tags = new Set(entry.tags?.map(key));
+      const score = [...tags].reduce(
+        (sum, tag) => sum + (strengths.get(tag) ?? 0),
+        0,
+      );
+      return score > 0 ? [{ entry, score }] : [];
+    });
+  const byScore = (a: (typeof direct)[number], b: (typeof direct)[number]) =>
+    b.score - a.score || compare(a.entry, b.entry);
+  return [...direct.sort(byScore), ...related.sort(byScore)].map(
+    ({ entry }) => entry,
+  );
+}
+
+function directMatchScore(entry: CatalogEntry, query: string) {
+  const title = key(entry.title);
+  if (title === query) {
+    return 5;
+  }
+  if (title.includes(query)) {
+    return 4;
+  }
+  if (entry.tags?.some((tag) => key(tag).includes(query))) {
+    return 3;
+  }
+  if (
+    key(entry.category).includes(query) ||
+    key(entry.authorName).includes(query)
+  ) {
+    return 2;
+  }
+  return 0;
 }
 export function studyShelves(
   entries: CatalogEntry[],

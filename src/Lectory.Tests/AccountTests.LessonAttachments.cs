@@ -60,6 +60,7 @@ namespace Lectory.Tests
                 Assert.That(saved.Id, Is.EqualTo(id));
                 Assert.That(saved.Name, Is.EqualTo(name));
                 Assert.That(saved.SizeBytes, Is.EqualTo(content.Length));
+                await VerifyAttachmentMetadataAsync(member, categoryId, lessonId, 1);
                 string folder = Path.Join(media.FullName, "attachments");
                 Assert.That(Directory.GetFiles(folder, "*.bin", SearchOption.AllDirectories), Has.Length.EqualTo(1));
 
@@ -91,6 +92,7 @@ namespace Lectory.Tests
                 Assert.That(deleted.StatusCode, Is.EqualTo(HttpStatusCode.NoContent));
                 using HttpResponseMessage removed = await member.GetAsync(fileUrl);
                 Assert.That(removed.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+                await VerifyAttachmentMetadataAsync(member, categoryId, lessonId, 0);
                 Assert.That(Directory.GetFiles(folder, "*.bin", SearchOption.AllDirectories), Is.Empty);
 
                 using HttpResponseMessage second = await UploadMaterialAsync(admin, session, fileUrl, name, content);
@@ -163,6 +165,16 @@ namespace Lectory.Tests
             {
                 media.Delete(recursive: true);
             }
+        }
+
+        private static async Task VerifyAttachmentMetadataAsync(HttpClient browser, Guid courseId, Guid lessonId, int count)
+        {
+            CourseDto[] cards = (await browser.GetFromJsonAsync<CourseDto[]>($"/api/library/catalog/cards?ids={courseId}"))!;
+            Assert.That(cards.Single().HasAttachments, Is.EqualTo(count > 0));
+            CourseShelfDto shelf = (await browser.GetFromJsonAsync<CourseShelfDto>($"/api/library/categories/{courseId}"))!;
+            Assert.That(shelf.Lessons.Single(item => item.Id == lessonId).AttachmentCount, Is.EqualTo(count));
+            LessonDto lesson = (await browser.GetFromJsonAsync<LessonDto>($"/api/library/lessons/{lessonId}"))!;
+            Assert.That(lesson.AttachmentCount, Is.EqualTo(count));
         }
 
         private static async Task<HttpResponseMessage> UploadMaterialAsync(

@@ -11,7 +11,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import { apiErrorMessage } from "../../shared/apiErrorMessage";
-import { attachmentKey, deleteAttachment } from "./attachmentApi";
+import { deleteAttachment, refreshAttachmentViews } from "./attachmentApi";
 import { deleteItem, libraryQueryKey } from "./libraryApi";
 
 type Collection =
@@ -54,11 +54,13 @@ export default function DeleteLibraryItemDialog({
         : deleteItem(target.collection, item.id, requestToken),
     onSuccess: () => {
       onDeleted();
-      const queryKey =
-        target.collection === "attachments"
-          ? attachmentKey(userId, target.lessonId)
-          : libraryQueryKey(userId);
-      void queryClient.invalidateQueries({ queryKey });
+      if (target.collection === "attachments") {
+        void refreshAttachmentViews(queryClient, userId, target.lessonId);
+      } else {
+        void queryClient.invalidateQueries({
+          queryKey: libraryQueryKey(userId),
+        });
+      }
     },
   });
   return (

@@ -191,6 +191,8 @@
     "courseContents": "সূচিপত্র",
     "unassignedLessons": "বিভাগের বাইরের পাঠ",
     "attachments": "সংযুক্তি",
+    "attachmentTotal_one": "{{count}}টি সংযুক্তি",
+    "attachmentTotal_other": "{{count}}টি সংযুক্তি",
     "addAttachments": "ফাইল যোগ করুন",
     "deleteAttachment": "সংযুক্তি মুছুন",
     "heading": "কোর্স",
@@ -241,6 +243,7 @@
       "school": "স্কুল",
       "tag": "ট্যাগ",
       "tags": "ট্যাগসমূহ",
+      "searchDetailsUnavailable": "বিবরণ, পাঠ ও নোটে অনুসন্ধান এখন উপলব্ধ নয়।",
       "noMatches": "এই ফিল্টারে কোনো কোর্স পাওয়া যায়নি।"
     }
   },

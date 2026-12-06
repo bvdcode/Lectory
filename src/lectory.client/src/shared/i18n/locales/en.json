@@ -191,6 +191,8 @@
     "courseContents": "Course contents",
     "unassignedLessons": "Lessons outside sections",
     "attachments": "Attachments",
+    "attachmentTotal_one": "{{count}} attachment",
+    "attachmentTotal_other": "{{count}} attachments",
     "addAttachments": "Add files",
     "deleteAttachment": "Delete attachment",
     "heading": "Courses",
@@ -241,6 +243,7 @@
       "school": "School",
       "tag": "Tag",
       "tags": "Tags",
+      "searchDetailsUnavailable": "Search in descriptions, lessons and notes is unavailable.",
       "noMatches": "No courses match these filters."
     }
   },

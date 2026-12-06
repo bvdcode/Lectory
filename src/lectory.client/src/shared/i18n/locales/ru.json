@@ -193,6 +193,10 @@
     "courseContents": "Оглавление",
     "unassignedLessons": "Уроки вне блоков",
     "attachments": "Вложения",
+    "attachmentTotal_one": "{{count}} вложение",
+    "attachmentTotal_few": "{{count}} вложения",
+    "attachmentTotal_many": "{{count}} вложений",
+    "attachmentTotal_other": "{{count}} вложения",
     "addAttachments": "Добавить файлы",
     "deleteAttachment": "Удалить вложение",
     "heading": "Курсы",
@@ -243,6 +247,7 @@
       "school": "Школа",
       "tag": "Тег",
       "tags": "Теги",
+      "searchDetailsUnavailable": "Поиск по описаниям, урокам и заметкам пока недоступен.",
       "noMatches": "По этим фильтрам курсов нет."
     }
   },

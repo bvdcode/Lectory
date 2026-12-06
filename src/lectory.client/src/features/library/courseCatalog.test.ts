@@ -96,3 +96,66 @@ test("filters only display labels that narrow the catalog", () => {
     tag: ["Design", "Ink"],
   });
 });
+
+test("3D search ranks catalog matches first, then courses connected by shared tags", () => {
+  const courses = [
+    entry(1, {
+      title: "3D",
+      category: "Graphics",
+      tags: ["Blender", "Rendering"],
+    }),
+    entry(2, {
+      title: "Blender 3D basics",
+      category: "Graphics",
+      tags: ["Blender"],
+    }),
+    entry(3, {
+      title: "Texturing",
+      category: "Graphics",
+      tags: ["3D-modeling", "Materials"],
+    }),
+    entry(4, {
+      title: "Animation tools",
+      category: "Graphics",
+      tags: ["Motion"],
+    }),
+    entry(5, {
+      title: "A first render",
+      category: "Graphics",
+      tags: ["blender", "Rendering"],
+    }),
+    entry(6, {
+      title: "Building game assets",
+      category: "Games",
+      tags: ["Materials"],
+    }),
+    entry(7, {
+      title: "A shader course",
+      category: "Graphics",
+      tags: ["Rendering"],
+    }),
+    entry(8, {
+      title: "Motion design",
+      category: "Graphics",
+      tags: ["Motion"],
+    }),
+    entry(9, { title: "Python", category: "Code" }),
+  ];
+  const initial = { query: "3D", matchedIds: new Set<string>() };
+  expect(
+    browseCatalog(courses, empty, 1, "en", initial).entries.map(({ id }) => id),
+  ).toEqual(["1", "2", "3", "5", "7", "6"]);
+  const deep = { ...initial, matchedIds: new Set(["3", "4"]) };
+  expect(
+    browseCatalog(courses, empty, 1, "en", deep).entries.map(({ id }) => id),
+  ).toEqual(["1", "2", "3", "4", "5", "7", "6", "8"]);
+  expect(
+    browseCatalog(
+      courses,
+      { ...empty, category: "games" },
+      1,
+      "en",
+      deep,
+    ).entries.map(({ id }) => id),
+  ).toEqual(["6"]);
+});

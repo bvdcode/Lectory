@@ -195,6 +195,12 @@
     "courseContents": "المحتويات",
     "unassignedLessons": "دروس خارج الأقسام",
     "attachments": "المرفقات",
+    "attachmentTotal_zero": "{{count}} مرفق",
+    "attachmentTotal_one": "{{count}} مرفق",
+    "attachmentTotal_two": "{{count}} مرفقان",
+    "attachmentTotal_few": "{{count}} مرفقات",
+    "attachmentTotal_many": "{{count}} مرفقًا",
+    "attachmentTotal_other": "{{count}} مرفق",
     "addAttachments": "إضافة ملفات",
     "deleteAttachment": "حذف المرفق",
     "heading": "الدورات",
@@ -245,6 +251,7 @@
       "school": "المدرسة",
       "tag": "الوسم",
       "tags": "الوسوم",
+      "searchDetailsUnavailable": "البحث في الأوصاف والدروس والملاحظات غير متاح.",
       "noMatches": "لا توجد دورات تطابق هذه الخيارات."
     }
   },

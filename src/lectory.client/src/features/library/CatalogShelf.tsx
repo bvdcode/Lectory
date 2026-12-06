@@ -62,12 +62,11 @@ export default function CatalogShelf({
   const showingResults = Boolean(query) || Object.values(filters).some(Boolean);
   const requestedPage = Number(params.get("page"));
   const page = browseCatalog(
-    query
-      ? (entries ?? []).filter((entry) => matchedIds.has(entry.id))
-      : (entries ?? []),
+    entries ?? [],
     filters,
     requestedPage,
     i18n.language,
+    query ? { query, matchedIds } : undefined,
   );
   const shelves = useMemo(
     () => studyShelves(entries ?? [], progress.data ?? [], i18n.language),
@@ -137,6 +136,7 @@ export default function CatalogShelf({
         to={to}
         title={course.title}
         coverUrl={courseCoverUrl(course)}
+        hasAttachments={course.hasAttachments}
         authorName={course.authorName}
         description={course.description}
         addedAt={
@@ -223,20 +223,19 @@ export default function CatalogShelf({
               void navigate(catalogDestination(value, selection))
             }
           />
-          {matches.isError ? (
+          {matches.isError && (
             <Alert
-              severity="error"
+              severity={page.entries.length ? "warning" : "error"}
               action={
                 <Button onClick={() => void matches.refetch()}>
                   {t("common.retry")}
                 </Button>
               }
             >
-              {apiErrorMessage(matches.error, t)}
+              {t("library.catalog.searchDetailsUnavailable")}
             </Alert>
-          ) : query && matches.isPending ? (
-            <PageProgress />
-          ) : cards.isError ? (
+          )}
+          {cards.isError ? (
             <Alert
               severity="error"
               action={
@@ -247,10 +246,14 @@ export default function CatalogShelf({
             >
               {apiErrorMessage(cards.error, t)}
             </Alert>
+          ) : query && matches.isPending && !page.entries.length ? (
+            <PageProgress />
           ) : !page.entries.length ? (
-            <LibraryEmpty>
-              {t(query ? "library.noResults" : "library.catalog.noMatches")}
-            </LibraryEmpty>
+            !matches.isError && (
+              <LibraryEmpty>
+                {t(query ? "library.noResults" : "library.catalog.noMatches")}
+              </LibraryEmpty>
+            )
           ) : !cards.data ? (
             <PageProgress />
           ) : (

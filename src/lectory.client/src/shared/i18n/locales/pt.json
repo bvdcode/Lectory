@@ -192,6 +192,9 @@
     "courseContents": "Índice do curso",
     "unassignedLessons": "Aulas sem seção",
     "attachments": "Anexos",
+    "attachmentTotal_one": "{{count}} anexo",
+    "attachmentTotal_many": "{{count}} anexos",
+    "attachmentTotal_other": "{{count}} anexos",
     "addAttachments": "Adicionar arquivos",
     "deleteAttachment": "Excluir anexo",
     "heading": "Cursos",
@@ -242,6 +245,7 @@
       "school": "Escola",
       "tag": "Tag",
       "tags": "Tags",
+      "searchDetailsUnavailable": "A busca em descrições, aulas e notas está indisponível.",
       "noMatches": "Nenhum curso corresponde a estes filtros."
     }
   },

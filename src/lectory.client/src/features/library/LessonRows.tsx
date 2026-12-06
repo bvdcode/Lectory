@@ -8,13 +8,16 @@ import {
   ListItemButton,
   ListItemText,
   Paper,
+  Stack,
 } from "@mui/material";
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import type { Lesson } from "./libraryApi";
 import { previewUrl } from "./libraryApi";
 import { lessonPath } from "./libraryRoutes";
 import { LibraryDescriptionExcerpt } from "./LibraryDescription";
+import AttachmentIndicator from "./AttachmentIndicator";
 import StudyStatus from "./StudyStatus";
 import type { LessonProgress } from "./studyApi";
 function Thumbnail({ lesson }: { lesson: Lesson }) {
@@ -57,6 +60,7 @@ export default function LessonRows({
   lessons: Lesson[];
   progress?: LessonProgress[];
 }) {
+  const { t } = useTranslation();
   return (
     <Paper variant="outlined" sx={{ overflow: "hidden" }}>
       <List disablePadding>
@@ -100,7 +104,23 @@ export default function LessonRows({
                 )}
                 <Thumbnail key={previewUrl(lesson)} lesson={lesson} />
                 <ListItemText
-                  primary={<bdi>{lesson.title}</bdi>}
+                  primary={
+                    <Stack
+                      component="span"
+                      direction="row"
+                      spacing={0.5}
+                      sx={{ alignItems: "baseline" }}
+                    >
+                      {lesson.attachmentCount > 0 && (
+                        <AttachmentIndicator
+                          label={t("library.attachmentTotal", {
+                            count: lesson.attachmentCount,
+                          })}
+                        />
+                      )}
+                      <bdi>{lesson.title}</bdi>
+                    </Stack>
+                  }
                   secondary={
                     lesson.description && (
                       <LibraryDescriptionExcerpt text={lesson.description} />

@@ -192,6 +192,9 @@
     "courseContents": "Sommaire du cours",
     "unassignedLessons": "Leçons hors section",
     "attachments": "Pièces jointes",
+    "attachmentTotal_one": "{{count}} pièce jointe",
+    "attachmentTotal_many": "{{count}} pièces jointes",
+    "attachmentTotal_other": "{{count}} pièces jointes",
     "addAttachments": "Ajouter des fichiers",
     "deleteAttachment": "Supprimer la pièce jointe",
     "heading": "Cours",
@@ -242,6 +245,7 @@
       "school": "École",
       "tag": "Étiquette",
       "tags": "Étiquettes",
+      "searchDetailsUnavailable": "La recherche dans les descriptions, les leçons et les notes est indisponible.",
       "noMatches": "Aucun cours ne correspond à ces filtres."
     }
   },

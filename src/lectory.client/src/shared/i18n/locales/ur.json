@@ -191,6 +191,8 @@
     "courseContents": "کورس کی فہرست",
     "unassignedLessons": "حصوں سے باہر کے اسباق",
     "attachments": "منسلک فائلیں",
+    "attachmentTotal_one": "{{count}} منسلک فائل",
+    "attachmentTotal_other": "{{count}} منسلک فائلیں",
     "addAttachments": "فائلیں شامل کریں",
     "deleteAttachment": "منسلک فائل حذف کریں",
     "heading": "کورسز",
@@ -241,6 +243,7 @@
       "school": "اسکول",
       "tag": "ٹیگ",
       "tags": "ٹیگز",
+      "searchDetailsUnavailable": "تفصیلات، اسباق اور نوٹس میں تلاش دستیاب نہیں۔",
       "noMatches": "ان فلٹرز سے کوئی کورس نہیں ملا۔"
     }
   },

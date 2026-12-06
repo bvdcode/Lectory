@@ -22,10 +22,11 @@ namespace Lectory.Server.Handlers.Library
                     CourseTitle = lesson.Course.Title,
                     Title = lesson.Title,
                     QuizVersion = lesson.QuizVersion,
-                        BlockId = lesson.BlockId,
-                        UpdatedAtVersion = lesson.UpdatedAt,
+                    BlockId = lesson.BlockId,
+                    UpdatedAtVersion = lesson.UpdatedAt,
                     Description = lesson.Description,
                     VideoPath = request.IncludeVideoPath ? lesson.VideoPath : null,
+                    AttachmentCount = db.LessonAttachments.Count(file => file.LessonId == lesson.Id),
                 }).SingleOrDefaultAsync(ct);
         }
     }

@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, type QueryClient } from "@tanstack/react-query";
 import { fetchApi } from "../../shared/apiRequest";
 import { libraryQueryKey } from "./libraryApi";
 
@@ -28,6 +28,21 @@ export async function readAttachmentText(
 
 export const attachmentKey = (user: string, lesson: string) =>
   libraryQueryKey(user, "attachments", lesson);
+
+export function refreshAttachmentViews(
+  client: QueryClient,
+  user: string,
+  lesson: string,
+) {
+  return Promise.all(
+    [
+      attachmentKey(user, lesson),
+      libraryQueryKey(user, "lesson", lesson),
+      libraryQueryKey(user, "category"),
+      libraryQueryKey(user, "courseCards"),
+    ].map((queryKey) => client.invalidateQueries({ queryKey })),
+  );
+}
 
 export function useLessonAttachments(
   user: string,

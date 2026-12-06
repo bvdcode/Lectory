@@ -11,6 +11,7 @@ export type Course = {
   tags: string[] | null;
   authorName: string | null;
   coverVersion: string | null;
+  hasAttachments: boolean;
 };
 
 export type Lesson = {
@@ -23,6 +24,7 @@ export type Lesson = {
   quizVersion: string | null;
   blockId: string | null;
   updatedAtVersion: string | null;
+  attachmentCount: number;
 };
 
 export type VideoInfo = {

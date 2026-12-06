@@ -192,6 +192,9 @@
     "courseContents": "Índice del curso",
     "unassignedLessons": "Lecciones sin sección",
     "attachments": "Archivos adjuntos",
+    "attachmentTotal_one": "{{count}} archivo adjunto",
+    "attachmentTotal_many": "{{count}} archivos adjuntos",
+    "attachmentTotal_other": "{{count}} archivos adjuntos",
     "addAttachments": "Añadir archivos",
     "deleteAttachment": "Eliminar adjunto",
     "heading": "Cursos",
@@ -242,6 +245,7 @@
       "school": "Escuela",
       "tag": "Etiqueta",
       "tags": "Etiquetas",
+      "searchDetailsUnavailable": "La búsqueda en descripciones, lecciones y notas no está disponible.",
       "noMatches": "Ningún curso coincide con estos filtros."
     }
   },

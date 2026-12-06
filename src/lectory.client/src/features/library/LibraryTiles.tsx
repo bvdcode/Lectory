@@ -2,6 +2,7 @@ import { courseImportStatusLabel } from "./transferMessages";
 import StudyStatus from "./StudyStatus";
 import AutoStoriesOutlined from "@mui/icons-material/AutoStoriesOutlined";
 import CourseMetadata from "./CourseMetadata";
+import AttachmentIndicator from "./AttachmentIndicator";
 import {
   Box,
   Card,
@@ -40,6 +41,7 @@ export function LibraryTile({
   authorName,
   coverUrl,
   addedAt,
+  hasAttachments,
   transfer,
 }: {
   to: string;
@@ -50,6 +52,7 @@ export function LibraryTile({
   authorName?: string | null;
   coverUrl?: string;
   addedAt?: string;
+  hasAttachments?: boolean;
   transfer?: CourseTransferProgress;
 }) {
   const { t, i18n } = useTranslation();
@@ -102,6 +105,22 @@ export function LibraryTile({
             "&::after": { insetInlineEnd: "-19%", bottom: "28%" },
           }}
         >
+          {hasAttachments && (
+            <Box
+              sx={{
+                position: "absolute",
+                insetBlockStart: 10,
+                insetInlineStart: 10,
+                zIndex: 2,
+                display: "flex",
+                bgcolor: "background.paper",
+                borderRadius: 1,
+                p: 0.75,
+              }}
+            >
+              <AttachmentIndicator label={t("library.attachments")} />
+            </Box>
+          )}
           {percent === 100 && (
             <Box
               sx={{

@@ -191,6 +191,8 @@
     "courseContents": "课程目录",
     "unassignedLessons": "未分组的课时",
     "attachments": "附件",
+    "attachmentTotal_one": "{{count}} 个附件",
+    "attachmentTotal_other": "{{count}} 个附件",
     "addAttachments": "添加文件",
     "deleteAttachment": "删除附件",
     "heading": "课程",
@@ -241,6 +243,7 @@
       "school": "学校",
       "tag": "标签",
       "tags": "标签",
+      "searchDetailsUnavailable": "暂时无法搜索描述、课程内容和笔记。",
       "noMatches": "没有符合筛选条件的课程。"
     }
   },

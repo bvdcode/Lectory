@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 import { apiErrorMessage } from "../../shared/apiErrorMessage";
 import { newGuid } from "../../shared/newGuid";
 import {
-  attachmentKey,
+  refreshAttachmentViews,
   uploadAttachment,
   useLessonAttachments,
   type LessonAttachment,
@@ -39,8 +39,7 @@ export default function LessonAttachmentEditor({
         pending.current = queue.slice(index + 1);
       }
     },
-    onSettled: () =>
-      client.invalidateQueries({ queryKey: attachmentKey(user, lesson) }),
+    onSettled: () => refreshAttachmentViews(client, user, lesson),
   });
   return (
     <Stack spacing={1}>

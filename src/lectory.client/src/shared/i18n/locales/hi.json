@@ -191,6 +191,8 @@
     "courseContents": "पाठ्यक्रम की विषयसूची",
     "unassignedLessons": "खंड से बाहर के पाठ",
     "attachments": "अटैचमेंट",
+    "attachmentTotal_one": "{{count}} अटैचमेंट",
+    "attachmentTotal_other": "{{count}} अटैचमेंट",
     "addAttachments": "फ़ाइलें जोड़ें",
     "deleteAttachment": "अटैचमेंट हटाएँ",
     "heading": "पाठ्यक्रम",
@@ -241,6 +243,7 @@
       "school": "स्कूल",
       "tag": "टैग",
       "tags": "टैग",
+      "searchDetailsUnavailable": "विवरण, पाठ और नोट्स में खोज उपलब्ध नहीं है।",
       "noMatches": "इन फ़िल्टर से कोई कोर्स नहीं मिला।"
     }
   },

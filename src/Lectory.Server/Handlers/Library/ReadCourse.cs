@@ -27,6 +27,7 @@ namespace Lectory.Server.Handlers.Library
                         Tags = course.Tags,
                         CoverVersion = course.CoverVersion,
                         LessonCount = course.Lessons.Count,
+                        HasAttachments = db.LessonAttachments.Any(file => file.Lesson.CourseId == course.Id),
                     },
                     course.Lessons.OrderBy(lesson => lesson.Title).ThenBy(lesson => lesson.Id)
                         .Select(lesson => new LessonDto
@@ -36,9 +37,10 @@ namespace Lectory.Server.Handlers.Library
                             CourseTitle = course.Title,
                             Title = lesson.Title,
                             QuizVersion = lesson.QuizVersion,
-                        BlockId = lesson.BlockId,
-                        UpdatedAtVersion = lesson.UpdatedAt,
+                            BlockId = lesson.BlockId,
+                            UpdatedAtVersion = lesson.UpdatedAt,
                             Description = lesson.Description,
+                            AttachmentCount = db.LessonAttachments.Count(file => file.LessonId == lesson.Id),
                         }).ToArray(),
                     course.Blocks.OrderBy(b => b.Position).ThenBy(b => b.Id).Select(b => new CourseBlockDto { Id=b.Id, Title=b.Title, Position=b.Position }).ToArray())).SingleOrDefaultAsync(ct);
         }
