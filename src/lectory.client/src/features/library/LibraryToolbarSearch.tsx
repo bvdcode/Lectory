@@ -34,6 +34,7 @@ import {
   type LibrarySearchHit,
 } from "./libraryApi";
 import { coursePath, lessonPath, libraryPath, noteHash } from "./libraryRoutes";
+import { useLibrarySearchShortcut } from "./useLibrarySearchShortcut";
 
 export default function LibraryToolbarSearch({ userId }: { userId: string }) {
   const { t } = useTranslation();
@@ -52,6 +53,7 @@ export default function LibraryToolbarSearch({ userId }: { userId: string }) {
   const [query, setQuery] = useState("");
   const input = useRef<HTMLInputElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
+  useLibrarySearchShortcut(trigger, input);
   const keyboardSelection = useRef(false);
   const text = value.trim();
   const label = t("library.searchLibrary");
@@ -125,6 +127,7 @@ export default function LibraryToolbarSearch({ userId }: { userId: string }) {
             <IconButton
               ref={trigger}
               aria-label={label}
+              aria-keyshortcuts="Control+F Meta+F"
               aria-expanded={expanded}
               size="small"
               onClick={() => {
@@ -142,7 +145,6 @@ export default function LibraryToolbarSearch({ userId }: { userId: string }) {
           mountOnEnter
           unmountOnExit
           timeout={reducedMotion ? 0 : undefined}
-          onEntered={() => input.current?.focus()}
         >
           <Stack
             direction="row"
@@ -241,6 +243,7 @@ export default function LibraryToolbarSearch({ userId }: { userId: string }) {
               renderInput={(params) => (
                 <TextField
                   {...params}
+                  autoFocus
                   inputRef={input}
                   placeholder={label + "…"}
                   slotProps={{
