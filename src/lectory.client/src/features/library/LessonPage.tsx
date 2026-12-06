@@ -154,32 +154,8 @@ function LessonViewer({ id, user, session }: AccountPage & { id: string }) {
         />
       ) : (
         state && (
-          <Box
-            sx={(theme) => ({
-              display: "grid",
-              gridTemplateColumns: {
-                xs: "minmax(0,1fr)",
-                md: "minmax(0,2.15fr) minmax(0,1fr)",
-              },
-              gridTemplateAreas: {
-                xs: hasDetails
-                  ? '"player" "notes" "description"'
-                  : '"player" "notes"',
-                md: hasDetails
-                  ? '"player notes" "description description"'
-                  : '"player notes"',
-              },
-              alignItems: "start",
-              gap: { xs: 2, md: 3 },
-              [`@media (min-width: ${theme.breakpoints.values.lg}px) and (min-height: 56rem)`]:
-                {
-                  gridTemplateAreas: hasDetails
-                    ? '"player player" "notes notes" "description description"'
-                    : '"player player" "notes notes"',
-                },
-            })}
-          >
-            <Box data-lesson-player sx={{ gridArea: "player", minWidth: 0 }}>
+          <Stack spacing={{ xs: 2, md: 3 }} sx={{ minWidth: 0 }}>
+            <Box data-lesson-player sx={{ minWidth: 0 }}>
               <Suspense
                 fallback={
                   <Skeleton
@@ -204,7 +180,7 @@ function LessonViewer({ id, user, session }: AccountPage & { id: string }) {
                 />
               </Suspense>
             </Box>
-            <Box data-lesson-notes sx={{ gridArea: "notes", minWidth: 0 }}>
+            <Box data-lesson-notes sx={{ minWidth: 0 }}>
               <LessonNotes
                 user={user.id}
                 lesson={lesson.id}
@@ -213,17 +189,14 @@ function LessonViewer({ id, user, session }: AccountPage & { id: string }) {
               />
             </Box>
             {hasDetails && (
-              <Stack
-                spacing={1.5}
-                sx={{ gridArea: "description", minWidth: 0 }}
-              >
+              <Stack spacing={1.5} sx={{ minWidth: 0 }}>
                 {attachments}
                 {lesson.description && (
                   <LibraryDescription text={lesson.description} />
                 )}
               </Stack>
             )}
-          </Box>
+          </Stack>
         )
       )}
       {editing && deleting && (
