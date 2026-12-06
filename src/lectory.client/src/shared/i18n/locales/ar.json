@@ -148,7 +148,7 @@
       "failures": {
         "invalidRange": "لم يُرجع المصدر نطاق البايتات المطلوب.",
         "invalidLength": "حجم الملف في الاستجابة لا يطابق الحجم المسجل في قائمة ملفات الدورة.",
-        "invalidRevision": "ترويسة ETag مفقودة أو غير مطابقة.",
+        "invalidRevision": "إصدار الملف في الاستجابة مفقود أو غير مطابق (X-Lectory-File-Revision أو ETag).",
         "encodedResponse": "أعاد المصدر الملف مع Content-Encoding.",
         "dns": "تعذر العثور على عنوان الخادم المصدر عبر DNS.",
         "connection": "تعذر الاتصال بالخادم المصدر.",

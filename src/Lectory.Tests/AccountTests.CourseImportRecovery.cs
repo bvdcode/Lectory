@@ -32,16 +32,21 @@ namespace Lectory.Tests
             }
         }
 
-        private static async Task VerifyOversizedCoverAsync(HttpClient importer, JsonElement receiver, string url,
+        private static async Task VerifyCoverRetryAsync(HttpClient importer, JsonElement receiver, string url,
             string folder, int expectedLength, Action<int> setFault)
         {
-            foreach (int mode in new[] { OversizedChunkedCover, OversizedDeclaredCover })
+            foreach ((int mode, TransferFailureKind failure) in new[]
+            {
+                (WrongCoverRevision, TransferFailureKind.InvalidRevision),
+                (OversizedChunkedCover, TransferFailureKind.InvalidLength),
+                (OversizedDeclaredCover, TransferFailureKind.InvalidLength),
+            })
             {
                 setFault(mode);
                 using HttpResponseMessage retry = await SendAsync(importer, receiver, HttpMethod.Post, url + "/retry");
                 Assert.That(retry.StatusCode, Is.EqualTo(HttpStatusCode.Accepted));
                 TransferProgress failed = await WaitForCourseTransferAsync(importer, url);
-                Assert.That(failed.Failure?.Kind, Is.EqualTo(TransferFailureKind.InvalidLength));
+                Assert.That(failed.Failure?.Kind, Is.EqualTo(failure));
                 Assert.That(failed.CurrentItem, Is.EqualTo("cover.avif"));
                 string part = Directory.GetFiles(folder, "Cover-*.part").Single();
                 Assert.That(new FileInfo(part).Length, Is.LessThan(expectedLength));

@@ -148,7 +148,7 @@
       "failures": {
         "invalidRange": "Le serveur source n’a pas renvoyé la plage d’octets demandée.",
         "invalidLength": "La taille du fichier reçu ne correspond pas à celle indiquée dans la liste des fichiers du cours.",
-        "invalidRevision": "L’en-tête ETag du fichier est absent ou incohérent.",
+        "invalidRevision": "La version du fichier est absente ou ne correspond pas (X-Lectory-File-Revision ou ETag).",
         "encodedResponse": "Le serveur source a renvoyé le fichier avec Content-Encoding.",
         "dns": "Impossible de résoudre le nom du serveur source par DNS.",
         "connection": "Impossible de joindre le serveur source.",

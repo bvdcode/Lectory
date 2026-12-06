@@ -13,9 +13,11 @@ namespace Lectory.Tests
     {
         private const int OversizedChunkedCover = 1;
         private const int OversizedDeclaredCover = 2;
+        private const int WrongCoverRevision = 3;
+        private const string FileRevisionHeader = "X-Lectory-File-Revision";
 
         private static async Task RelayCourseExportAsync(HttpContext context, HttpClient source, ConcurrentQueue<string> resumed,
-            Func<bool> interruptVideo, Func<bool> loseCompletion, int oversizedCover)
+            Func<bool> interruptVideo, Func<bool> loseCompletion, int coverFault)
         {
             using HttpRequestMessage request = new(new HttpMethod(context.Request.Method), context.Request.Path.ToString());
             foreach (string name in new[] { "Accept-Encoding", "Authorization", "If-Match", "Range", "X-Lectory-Import-Key" })
@@ -34,6 +36,7 @@ namespace Lectory.Tests
             }
 
             bool cover = context.Request.Path.Value!.Contains("/files/Cover/", StringComparison.Ordinal);
+            bool attachment = context.Request.Path.Value!.Contains("/files/Attachment/", StringComparison.Ordinal);
             bool resumedDownload = response.StatusCode == HttpStatusCode.PartialContent;
             if (cover && response.IsSuccessStatusCode)
             {
@@ -45,7 +48,9 @@ namespace Lectory.Tests
             foreach (KeyValuePair<string, IEnumerable<string>> header in response.Headers.Concat(response.Content.Headers))
             {
                 if (header.Key is not ("Connection" or "Transfer-Encoding") &&
-                    (header.Key != "Content-Length" || (!cover && !resumedDownload)))
+                    (header.Key != "Content-Length" || (!cover && !resumedDownload)) &&
+                    (header.Key != "ETag" || ((!cover || coverFault == WrongCoverRevision) && !resumedDownload)) &&
+                    (header.Key != FileRevisionHeader || !attachment))
                 {
                     context.Response.Headers[header.Key] = header.Value.ToArray();
                 }
@@ -54,6 +59,11 @@ namespace Lectory.Tests
             if (resumedDownload)
             {
                 resumed.Enqueue(context.Request.Headers.Range.ToString());
+                context.Response.Headers.ETag = "W/\"proxy-variant\"";
+            }
+            if (cover && coverFault == WrongCoverRevision)
+            {
+                context.Response.Headers[FileRevisionHeader] = new string('0', 64);
             }
 
             await using Stream body = await response.Content.ReadAsStreamAsync(context.RequestAborted);
@@ -69,12 +79,12 @@ namespace Lectory.Tests
                 return;
             }
 
-            if (cover && oversizedCover == OversizedDeclaredCover)
+            if (cover && coverFault == OversizedDeclaredCover)
             {
                 context.Response.ContentLength = response.Content.Headers.ContentLength!.Value + 1;
             }
             await body.CopyToAsync(context.Response.Body, context.RequestAborted);
-            if (cover && oversizedCover > 0)
+            if (cover && coverFault is OversizedChunkedCover or OversizedDeclaredCover)
             {
                 await context.Response.Body.WriteAsync(new byte[1], context.RequestAborted);
             }

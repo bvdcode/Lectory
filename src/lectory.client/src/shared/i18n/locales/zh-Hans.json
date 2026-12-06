@@ -148,7 +148,7 @@
       "failures": {
         "invalidRange": "源服务器未返回请求的字节范围。",
         "invalidLength": "收到的文件大小与课程文件列表中记录的大小不符。",
-        "invalidRevision": "文件响应缺少 ETag 或其值不匹配。",
+        "invalidRevision": "响应中的文件版本缺失或不匹配（X-Lectory-File-Revision 或 ETag）。",
         "encodedResponse": "源服务器返回了带 Content-Encoding 的文件。",
         "dns": "DNS 无法解析源服务器的地址。",
         "connection": "无法连接到源服务器。",

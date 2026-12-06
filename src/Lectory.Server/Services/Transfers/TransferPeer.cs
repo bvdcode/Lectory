@@ -13,6 +13,7 @@ namespace Lectory.Server.Services.Transfers
     internal class TransferPeer : IDisposable
     {
         internal const string ReceiverHeader = "X-Lectory-Import-Key";
+        internal const string FileRevisionHeader = "X-Lectory-File-Revision";
         internal const string Route = "api/library/transfers/export";
         internal const int ManifestLimit = 32 * 1024 * 1024;
         private const int BufferSize = 128 * 1024;
@@ -110,9 +111,12 @@ namespace Lectory.Server.Services.Transfers
             {
                 throw new TransferSourceException(TransferFailureKind.InvalidLength, "Content-Length does not match the expected file size.");
             }
-            if (!revision.Equals(response.Headers.ETag))
+            bool matchesRevision = response.Headers.TryGetValues(FileRevisionHeader, out IEnumerable<string>? revisions)
+                ? revisions.SequenceEqual([asset.Revision], StringComparer.Ordinal)
+                : revision.Equals(response.Headers.ETag);
+            if (!matchesRevision)
             {
-                throw new TransferSourceException(TransferFailureKind.InvalidRevision, "The source returned a missing or unexpected ETag.");
+                throw new TransferSourceException(TransferFailureKind.InvalidRevision, "The source returned a missing or unexpected file revision.");
             }
             file.Position = offset;
             await using Stream input = await response.Content.ReadAsStreamAsync(ct);

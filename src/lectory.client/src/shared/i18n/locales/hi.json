@@ -148,7 +148,7 @@
       "failures": {
         "invalidRange": "स्रोत ने माँगी गई बाइट रेंज नहीं लौटाई।",
         "invalidLength": "प्राप्त फ़ाइल का आकार पाठ्यक्रम की फ़ाइल सूची में दिए गए आकार से मेल नहीं खाता।",
-        "invalidRevision": "फ़ाइल का ETag गायब है या मेल नहीं खाता।",
+        "invalidRevision": "जवाब में फ़ाइल का संस्करण नहीं है या मेल नहीं खाता (X-Lectory-File-Revision या ETag)।",
         "encodedResponse": "स्रोत ने फ़ाइल Content-Encoding के साथ भेजी।",
         "dns": "DNS से स्रोत सर्वर का पता नहीं मिला।",
         "connection": "स्रोत सर्वर से कनेक्ट नहीं हो सका।",

@@ -148,7 +148,7 @@
       "failures": {
         "invalidRange": "A origem não devolveu o intervalo de bytes solicitado.",
         "invalidLength": "O tamanho do arquivo recebido não corresponde ao indicado na lista de arquivos do curso.",
-        "invalidRevision": "O ETag do arquivo está ausente ou não corresponde.",
+        "invalidRevision": "A revisão do arquivo na resposta está ausente ou não corresponde (X-Lectory-File-Revision ou ETag).",
         "encodedResponse": "A origem devolveu o arquivo com Content-Encoding.",
         "dns": "O DNS não conseguiu resolver o nome do servidor de origem.",
         "connection": "Não foi possível conectar ao servidor de origem.",

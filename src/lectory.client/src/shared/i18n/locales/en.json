@@ -148,7 +148,7 @@
       "failures": {
         "invalidRange": "The source did not return the requested byte range.",
         "invalidLength": "The file response size does not match the course file list.",
-        "invalidRevision": "The file response had a missing or unexpected ETag.",
+        "invalidRevision": "The response is missing the expected file revision (X-Lectory-File-Revision or ETag).",
         "encodedResponse": "The source returned the file with Content-Encoding.",
         "dns": "The source hostname could not be resolved (DNS).",
         "connection": "Could not connect to the source server.",

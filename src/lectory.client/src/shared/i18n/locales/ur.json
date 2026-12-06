@@ -148,7 +148,7 @@
       "failures": {
         "invalidRange": "ماخذ نے مطلوبہ بائٹ کی حد واپس نہیں کی۔",
         "invalidLength": "موصولہ فائل کا سائز کورس کی فائلوں کی فہرست میں درج سائز سے میل نہیں کھاتا۔",
-        "invalidRevision": "فائل کا ETag غائب ہے یا میل نہیں کھاتا۔",
+        "invalidRevision": "جواب میں فائل کا ورژن موجود نہیں یا مماثل نہیں (X-Lectory-File-Revision یا ETag)۔",
         "encodedResponse": "ماخذ نے فائل Content-Encoding کے ساتھ لوٹائی۔",
         "dns": "DNS ماخذ سرور کا پتہ معلوم نہیں کر سکا۔",
         "connection": "ماخذ سرور سے رابطہ نہیں ہو سکا۔",

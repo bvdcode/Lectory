@@ -51,6 +51,7 @@ namespace Lectory.Server.Controllers
 
             Response.GetTypedHeaders().CacheControl = new CacheControlHeaderValue { NoCache = true, NoStore = true, NoTransform = true };
             Response.Headers.XContentTypeOptions = "nosniff";
+            Response.Headers[TransferPeer.FileRevisionHeader] = file.Asset.Revision;
             return PhysicalFile(file.Path, "application/octet-stream",
                 lastModified: null, entityTag: new EntityTagHeaderValue($"\"{file.Asset.Revision}\""), enableRangeProcessing: true);
         }

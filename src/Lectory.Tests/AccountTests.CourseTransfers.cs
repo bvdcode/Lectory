@@ -78,7 +78,7 @@ namespace Lectory.Tests
 
                 int interrupted = 0;
                 int refuseAttachment = 0;
-                int oversizedCover = 0;
+                int coverFault = 0;
                 TaskCompletionSource cancelling = new(TaskCreationOptions.RunContinuationsAsynchronously);
                 TaskCompletionSource releaseAttachment = new(TaskCreationOptions.RunContinuationsAsynchronously);
                 int completions = 0;
@@ -126,7 +126,7 @@ namespace Lectory.Tests
                     }
 
                     await RelayCourseExportAsync(context, exporter, resumed, () => Interlocked.Exchange(ref interrupted, 1) == 0,
-                        () => Interlocked.Increment(ref completions) == 1, Volatile.Read(ref oversizedCover));
+                        () => Interlocked.Increment(ref completions) == 1, Volatile.Read(ref coverFault));
                 });
                 await proxy.StartAsync();
                 string origin = proxy.Urls.Single();
@@ -288,8 +288,8 @@ namespace Lectory.Tests
                 Assert.That(coverFailure.CurrentItem, Is.EqualTo("cover.avif"));
                 Volatile.Write(ref refuseAttachment, 0);
                 string coverFolder = Path.Join(root.FullName, "target", ".course-imports", coverImport.ToString("N"));
-                await VerifyOversizedCoverAsync(importer, receiver, coverImportUrl, coverFolder, image.Length,
-                    mode => Volatile.Write(ref oversizedCover, mode));
+                await VerifyCoverRetryAsync(importer, receiver, coverImportUrl, coverFolder, image.Length,
+                    mode => Volatile.Write(ref coverFault, mode));
 
                 using HttpResponseMessage extra = await SendAsync(admin, session, HttpMethod.Post, sharePath);
                 Uri unused = new((await extra.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("url").GetString()!);
