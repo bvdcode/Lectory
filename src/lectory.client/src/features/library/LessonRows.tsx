@@ -8,10 +8,8 @@ import {
   ListItemButton,
   ListItemText,
   Paper,
-  Stack,
 } from "@mui/material";
 import { useState } from "react";
-import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import type { Lesson } from "./libraryApi";
 import { previewUrl } from "./libraryApi";
@@ -25,6 +23,7 @@ function Thumbnail({ lesson }: { lesson: Lesson }) {
   return (
     <Box
       sx={{
+        position: "relative",
         width: { xs: 68, sm: 104 },
         aspectRatio: "16/9",
         borderRadius: 1,
@@ -50,6 +49,9 @@ function Thumbnail({ lesson }: { lesson: Lesson }) {
           sx={{ width: "100%", height: "100%", objectFit: "cover" }}
         />
       )}
+      {lesson.attachmentCount > 0 && (
+        <AttachmentIndicator count={lesson.attachmentCount} />
+      )}
     </Box>
   );
 }
@@ -60,7 +62,6 @@ export default function LessonRows({
   lessons: Lesson[];
   progress?: LessonProgress[];
 }) {
-  const { t } = useTranslation();
   return (
     <Paper variant="outlined" sx={{ overflow: "hidden" }}>
       <List disablePadding>
@@ -104,23 +105,7 @@ export default function LessonRows({
                 )}
                 <Thumbnail key={previewUrl(lesson)} lesson={lesson} />
                 <ListItemText
-                  primary={
-                    <Stack
-                      component="span"
-                      direction="row"
-                      spacing={0.5}
-                      sx={{ alignItems: "baseline" }}
-                    >
-                      {lesson.attachmentCount > 0 && (
-                        <AttachmentIndicator
-                          label={t("library.attachmentTotal", {
-                            count: lesson.attachmentCount,
-                          })}
-                        />
-                      )}
-                      <bdi>{lesson.title}</bdi>
-                    </Stack>
-                  }
+                  primary={<bdi>{lesson.title}</bdi>}
                   secondary={
                     lesson.description && (
                       <LibraryDescriptionExcerpt text={lesson.description} />
