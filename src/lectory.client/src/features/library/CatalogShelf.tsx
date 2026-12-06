@@ -9,18 +9,15 @@ import {
 } from "@mui/material";
 import { useTheme } from "@mui/material/styles";
 import { useQuery } from "@tanstack/react-query";
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import PageProgress from "../../shared/PageProgress";
 import { apiErrorMessage } from "../../shared/apiErrorMessage";
 import type { SessionUser } from "../accounts/accountsApi";
-import {
-  browseCatalog,
-  catalogFilterOptions,
-  studyShelves,
-  type CatalogFilters,
-} from "./courseCatalog";
+import { browseCatalog, studyShelves } from "./courseCatalog";
+import CatalogHeading from "./CatalogHeading";
+import { catalogDestination, readCatalogLocation } from "./catalogLocation";
 import type { ImportCard } from "./courseTransferApi";
 import { LibraryTile, LibraryTiles } from "./LibraryTiles";
 import { LibraryEmpty } from "./LibrarySurface";
@@ -30,12 +27,11 @@ import {
   readCatalog,
   readCourseCards,
   courseCoverUrl,
+  findCatalogMatches,
 } from "./libraryApi";
 import { coursePath, lessonPath } from "./libraryRoutes";
 import { coursePercent, useStudyProgress } from "./studyApi";
 import { useCourseAddedAt } from "./useCourseAddedAt";
-
-import CatalogFilterBar from "./CatalogFilterBar";
 
 export default function CatalogShelf({
   user,
@@ -45,7 +41,9 @@ export default function CatalogShelf({
   imports: ImportCard[];
 }) {
   const { t, i18n } = useTranslation();
+  const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
+  const { query, filters } = readCatalogLocation(params);
   const heading = useRef<HTMLHeadingElement>(null);
   const wide = useMediaQuery(useTheme().breakpoints.up("sm"));
   const addedAt = useCourseAddedAt();
@@ -55,27 +53,27 @@ export default function CatalogShelf({
     queryFn: ({ signal }) => readCatalog(signal),
   });
   const entries = catalog.data;
-  const options = useMemo(
-    () => catalogFilterOptions(entries ?? [], i18n.language),
-    [entries, i18n.language],
-  );
-  const filters: CatalogFilters = {
-    category: params.get("category") ?? "",
-    school: params.get("school") ?? "",
-    tag: params.get("tag") ?? "",
-  };
-  const hasFilters = Object.values(filters).some(Boolean);
+  const matches = useQuery({
+    queryKey: [...catalogKey(user.id), "matches", query],
+    queryFn: ({ signal }) => findCatalogMatches(query, signal),
+    enabled: Boolean(query),
+  });
+  const matchedIds = useMemo(() => new Set(matches.data), [matches.data]);
+  const showingResults = Boolean(query) || Object.values(filters).some(Boolean);
+  const requestedPage = Number(params.get("page"));
   const page = browseCatalog(
-    entries ?? [],
+    query
+      ? (entries ?? []).filter((entry) => matchedIds.has(entry.id))
+      : (entries ?? []),
     filters,
-    Number(params.get("page")),
+    requestedPage,
     i18n.language,
   );
   const shelves = useMemo(
     () => studyShelves(entries ?? [], progress.data ?? [], i18n.language),
     [entries, progress.data, i18n.language],
   );
-  const onHome = !hasFilters && page.page === 1;
+  const onHome = !showingResults && page.page === 1;
   const continuing = onHome ? shelves.continuing : [];
   const recommended = onHome ? shelves.recommended : [];
   const ids = [
@@ -95,11 +93,30 @@ export default function CatalogShelf({
   for (const entry of entries ?? []) {
     names.set(entry.title, (names.get(entry.title) ?? 0) + 1);
   }
-  function scrollToCatalog() {
-    requestAnimationFrame(() =>
-      heading.current?.scrollIntoView({ block: "start" }),
-    );
-  }
+  const catalogReady = entries !== undefined;
+  useEffect(() => {
+    if (!catalogReady) {
+      return;
+    }
+    const frame = requestAnimationFrame(() => {
+      const target = heading.current;
+      if (showingResults || requestedPage > 1) {
+        target?.scrollIntoView({ block: "start" });
+      } else {
+        target?.closest("[data-library-scroll-surface]")?.scrollTo({ top: 0 });
+      }
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [
+    catalogReady,
+    query,
+    filters.category,
+    filters.school,
+    filters.tag,
+    requestedPage,
+    showingResults,
+  ]);
+
   function changePage(page: number) {
     const next = new URLSearchParams(params);
     if (page > 1) {
@@ -108,22 +125,6 @@ export default function CatalogShelf({
       next.delete("page");
     }
     setParams(next);
-    scrollToCatalog();
-  }
-  function changeFilters(nextFilters: CatalogFilters) {
-    const next = new URLSearchParams(params);
-    for (const [name, value] of Object.entries(nextFilters)) {
-      if (value) {
-        next.set(name, value);
-      } else {
-        next.delete(name);
-      }
-    }
-    if (next.toString() !== params.toString()) {
-      next.delete("page");
-      setParams(next);
-      scrollToCatalog();
-    }
   }
   function tile(id: string, to = coursePath(id)) {
     const course = details.get(id);
@@ -174,7 +175,7 @@ export default function CatalogShelf({
   }
   return (
     <>
-      {pendingImports.length > 0 && (
+      {!showingResults && pendingImports.length > 0 && (
         <LibraryTiles>
           {pendingImports.map((item) => (
             <LibraryTile
@@ -212,15 +213,30 @@ export default function CatalogShelf({
           <LibraryTiles>{recommended.map((id) => tile(id))}</LibraryTiles>
         </Stack>
       )}
-      {(entries.length > 0 || hasFilters) && (
+      {(entries.length > 0 || showingResults) && (
         <Stack component="section" spacing={1.5}>
-          <CatalogFilterBar
+          <CatalogHeading
             heading={heading}
+            query={query}
             filters={filters}
-            options={options}
-            onChange={changeFilters}
+            onChange={(value, selection) =>
+              void navigate(catalogDestination(value, selection))
+            }
           />
-          {cards.isError ? (
+          {matches.isError ? (
+            <Alert
+              severity="error"
+              action={
+                <Button onClick={() => void matches.refetch()}>
+                  {t("common.retry")}
+                </Button>
+              }
+            >
+              {apiErrorMessage(matches.error, t)}
+            </Alert>
+          ) : query && matches.isPending ? (
+            <PageProgress />
+          ) : cards.isError ? (
             <Alert
               severity="error"
               action={
@@ -232,7 +248,9 @@ export default function CatalogShelf({
               {apiErrorMessage(cards.error, t)}
             </Alert>
           ) : !page.entries.length ? (
-            <LibraryEmpty>{t("library.catalog.noMatches")}</LibraryEmpty>
+            <LibraryEmpty>
+              {t(query ? "library.noResults" : "library.catalog.noMatches")}
+            </LibraryEmpty>
           ) : !cards.data ? (
             <PageProgress />
           ) : (
@@ -253,7 +271,7 @@ export default function CatalogShelf({
           )}
         </Stack>
       )}
-      {!entries.length && !pendingImports.length && !hasFilters && (
+      {!entries.length && !pendingImports.length && !showingResults && (
         <LibraryEmpty>{t("library.emptyCourses")}</LibraryEmpty>
       )}
     </>

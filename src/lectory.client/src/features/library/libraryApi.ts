@@ -87,6 +87,11 @@ export type CatalogEntry = Pick<
 export const catalogKey = (user: string) => libraryQueryKey(user, "catalog");
 export const readCatalog = (signal: AbortSignal) =>
   read<CatalogEntry[]>("catalog", signal);
+export const findCatalogMatches = (query: string, signal: AbortSignal) =>
+  read<string[]>(
+    `catalog/matches?${new URLSearchParams({ q: query })}`,
+    signal,
+  );
 export function readCourseCards(ids: string[], signal: AbortSignal) {
   const params = new URLSearchParams();
   for (const id of ids) {

@@ -68,6 +68,20 @@ namespace Lectory.Tests
                 Assert.That((await member.GetFromJsonAsync<LibrarySearchHitDto[]>(search + "painting"))!.Single().CourseId, Is.EqualTo(categoryId));
                 Assert.That((await member.GetFromJsonAsync<LibrarySearchHitDto[]>(search + "brush"))!.Single().LessonId, Is.EqualTo(id));
                 Assert.That((await member.GetFromJsonAsync<LibrarySearchHitDto[]>(search + "%25"))!.Single().LessonId, Is.EqualTo(id));
+                const string fullSearch = "/api/library/catalog/matches?q=";
+                Assert.That(await member.GetFromJsonAsync<Guid[]>(fullSearch + "IDEA"), Is.EqualTo(new[] { categoryId }));
+                Assert.That(await admin.GetFromJsonAsync<Guid[]>(fullSearch + "IDEA"), Is.Empty);
+                Assert.That(await member.GetFromJsonAsync<Guid[]>(fullSearch + "brush"), Is.EqualTo(new[] { categoryId }));
+                Guid[] allMatches = new Guid[9];
+                for (int index = 0; index < allMatches.Length; index++)
+                {
+                    using HttpResponseMessage extra = await SendAsync(admin, owner, HttpMethod.Post, "/api/library/categories",
+                        new { title = $"Ink study {index + 1}", category = "etching", tags = new[] { "presswork" } });
+                    allMatches[index] = await ResultIdAsync(extra);
+                }
+                Assert.That(await member.GetFromJsonAsync<LibrarySearchHitDto[]>(search + "etching"), Has.Length.EqualTo(8));
+                Assert.That(await member.GetFromJsonAsync<Guid[]>(fullSearch + "etching"), Is.EquivalentTo(allMatches));
+                Assert.That(await member.GetFromJsonAsync<Guid[]>(fullSearch + "presswork"), Is.EquivalentTo(allMatches));
                 using HttpClient anonymous = factory.CreateBrowser();
                 using HttpResponseMessage privateSearch = await anonymous.GetAsync(search + "idea");
                 Assert.That(privateSearch.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized));
