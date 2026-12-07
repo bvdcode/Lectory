@@ -17,6 +17,8 @@ import { apiErrorMessage } from "../../shared/apiErrorMessage";
 import type { SessionUser } from "../accounts/accountsApi";
 import { browseCatalog, catalogHomeShelves } from "./courseCatalog";
 import CatalogHeading from "./CatalogHeading";
+import CourseFavoriteButton from "./CourseFavoriteButton";
+import CourseShareButton from "./CourseShareButton";
 import { catalogDestination, readCatalogLocation } from "./catalogLocation";
 import { useCourseFavorites } from "./favoriteApi";
 import type { ImportCard } from "./courseTransferApi";
@@ -36,9 +38,13 @@ import { useCourseAddedAt } from "./useCourseAddedAt";
 
 export default function CatalogShelf({
   user,
+  token,
+  editable,
   imports,
 }: {
   user: SessionUser;
+  token: string;
+  editable: boolean;
   imports: ImportCard[];
 }) {
   const { t, i18n } = useTranslation();
@@ -60,7 +66,7 @@ export default function CatalogShelf({
     enabled: Boolean(query),
   });
   const matchedIds = useMemo(() => new Set(matches.data), [matches.data]);
-  const bookmarks = useCourseFavorites(user.id, favorites);
+  const bookmarks = useCourseFavorites(user.id);
   const favoriteIds = useMemo(() => new Set(bookmarks.data), [bookmarks.data]);
   const hasFilters = Object.values(filters).some(Boolean);
   const searching = Boolean(query) || hasFilters;
@@ -162,6 +168,16 @@ export default function CatalogShelf({
             : undefined
         }
         detail={t("library.lessonCount", { count: course.lessonCount })}
+        actions={
+          <>
+            <CourseFavoriteButton
+              userId={user.id}
+              courseId={id}
+              token={token}
+            />
+            {editable && <CourseShareButton course={course} token={token} />}
+          </>
+        }
       />
     );
   }

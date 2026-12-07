@@ -41,6 +41,7 @@ export function LibraryTile({
   coverUrl,
   addedAt,
   transfer,
+  actions,
 }: {
   to: string;
   title: string;
@@ -51,6 +52,7 @@ export function LibraryTile({
   coverUrl?: string;
   addedAt?: string;
   transfer?: CourseTransferProgress;
+  actions?: ReactNode;
 }) {
   const { t, i18n } = useTranslation();
   const progressPercent =
@@ -63,7 +65,14 @@ export function LibraryTile({
   return (
     <Card
       variant="outlined"
-      sx={{ "&:hover": { borderColor: "primary.main" } }}
+      sx={{
+        position: "relative",
+        "&:hover": { borderColor: "primary.main" },
+        "@media (hover: hover) and (pointer: fine)": {
+          "&:not(:hover):not(:focus-within) [data-tile-actions] .MuiIconButton-root:not([aria-pressed='true'])":
+            { opacity: 0, pointerEvents: "none" },
+        },
+      }}
     >
       <CardActionArea
         component={Link}
@@ -240,6 +249,45 @@ export function LibraryTile({
           )}
         </Stack>
       </CardActionArea>
+      {actions && (
+        <Stack
+          data-tile-actions
+          direction="row"
+          spacing={0.5}
+          useFlexGap
+          sx={(theme) => ({
+            position: "absolute",
+            insetBlockStart: theme.spacing(1),
+            insetInlineStart: theme.spacing(1),
+            pointerEvents: "none",
+            zIndex: 3,
+            "& .MuiIconButton-root": {
+              pointerEvents: "auto",
+              bgcolor: "background.paper",
+              boxShadow: 1,
+              minWidth: 36,
+              minHeight: 36,
+              "@media (pointer: coarse)": { minWidth: 44, minHeight: 44 },
+              transition: theme.transitions.create("opacity"),
+              "&:hover": { bgcolor: "background.default" },
+              "&[aria-pressed='true']": {
+                color: "primary.contrastText",
+                bgcolor: "primary.main",
+              },
+              "&.Mui-focusVisible": {
+                outline: "2px solid",
+                outlineColor: "primary.main",
+                outlineOffset: 2,
+              },
+              "@media (prefers-reduced-motion: reduce)": {
+                transition: "none",
+              },
+            },
+          })}
+        >
+          {actions}
+        </Stack>
+      )}
     </Card>
   );
 }

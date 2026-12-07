@@ -1,19 +1,10 @@
-import ContentCopyOutlined from "@mui/icons-material/ContentCopyOutlined";
 import LinkRounded from "@mui/icons-material/LinkRounded";
-import {
-  Alert,
-  Button,
-  IconButton,
-  InputAdornment,
-  Stack,
-  TextField,
-  Tooltip,
-} from "@mui/material";
+import { Alert, Button, Stack } from "@mui/material";
 import { useMutation } from "@tanstack/react-query";
-import { useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { apiErrorMessage } from "../../shared/apiErrorMessage";
 import { createCourseImportLink } from "./courseTransferApi";
+import CourseImportLinkField from "./CourseImportLinkField";
 
 export default function CourseImportLink({
   course,
@@ -25,56 +16,14 @@ export default function CourseImportLink({
   disabled: boolean;
 }) {
   const { t } = useTranslation();
-  const input = useRef<HTMLInputElement>(null);
   const link = useMutation({
     mutationFn: () => createCourseImportLink(course, token),
-  });
-  const copy = useMutation({
-    mutationFn: (url: string) => navigator.clipboard.writeText(url),
-    onError: () => {
-      input.current?.focus();
-      input.current?.select();
-    },
   });
 
   return (
     <Stack spacing={1}>
       {link.data ? (
-        <TextField
-          size="small"
-          label={t("library.transfer.link")}
-          helperText={t("library.transfer.expires")}
-          value={link.data.url}
-          inputRef={input}
-          fullWidth
-          slotProps={{
-            input: {
-              readOnly: true,
-              endAdornment: (
-                <InputAdornment position="end">
-                  <Tooltip
-                    title={t(
-                      copy.isSuccess
-                        ? "library.transfer.copied"
-                        : "library.transfer.copy",
-                    )}
-                  >
-                    <IconButton
-                      type="button"
-                      edge="end"
-                      size="small"
-                      aria-label={t("library.transfer.copy")}
-                      onClick={() => copy.mutate(link.data.url)}
-                    >
-                      <ContentCopyOutlined fontSize="small" />
-                    </IconButton>
-                  </Tooltip>
-                </InputAdornment>
-              ),
-            },
-            htmlInput: { dir: "ltr" },
-          }}
-        />
+        <CourseImportLinkField url={link.data.url} />
       ) : (
         <Button
           type="button"

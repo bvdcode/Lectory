@@ -86,6 +86,8 @@ export default function CoursesPage({ user, session }: AccountPage) {
       )}
       <CatalogShelf
         user={user}
+        token={session.requestToken}
+        editable={editable}
         imports={editable ? (imports.data ?? []) : []}
       />
       {editable && (importing || transferId) && (
