@@ -189,6 +189,7 @@
     },
     "lessonTotal_one": "{{count}} पाठ",
     "lessonTotal_other": "{{count}} पाठ",
+    "moreTags": "{{count}} और…",
     "courseContents": "पाठ्यक्रम की विषयसूची",
     "unassignedLessons": "खंड से बाहर के पाठ",
     "attachments": "अटैचमेंट",

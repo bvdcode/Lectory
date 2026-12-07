@@ -190,6 +190,7 @@
     "lessonTotal_one": "{{count}} lección",
     "lessonTotal_many": "{{count}} lecciones",
     "lessonTotal_other": "{{count}} lecciones",
+    "moreTags": "{{count}} más…",
     "courseContents": "Índice del curso",
     "unassignedLessons": "Lecciones sin sección",
     "attachments": "Archivos adjuntos",

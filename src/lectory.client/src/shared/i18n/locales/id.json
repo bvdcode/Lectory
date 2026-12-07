@@ -189,6 +189,7 @@
     },
     "lessonTotal_one": "{{count}} pelajaran",
     "lessonTotal_other": "{{count}} pelajaran",
+    "moreTags": "{{count}} lagi…",
     "courseContents": "Daftar isi kursus",
     "unassignedLessons": "Pelajaran di luar bagian",
     "attachments": "Lampiran",

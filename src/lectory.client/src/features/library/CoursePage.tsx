@@ -1,11 +1,12 @@
 import { useCourseAddedAt } from "./useCourseAddedAt";
 import CourseMetadata from "./CourseMetadata";
+import CourseTags from "./CourseTags";
 import { useStudyProgress, coursePercent } from "./studyApi";
-import { Box, ButtonBase, Chip, Divider, Stack } from "@mui/material";
+import { Box, ButtonBase, Divider, Stack } from "@mui/material";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { PhotoProvider, PhotoView } from "react-photo-view";
 import "react-photo-view/dist/react-photo-view.css";
 import type { AccountPage } from "../accounts/AccountPageLayout";
@@ -169,41 +170,7 @@ function CourseShelf({ id, user, session }: AccountPage & { id: string }) {
                 />
               </Stack>
             </Stack>
-            {(category.category || Boolean(category.tags?.length)) && (
-              <Stack
-                direction="row"
-                spacing={0.75}
-                useFlexGap
-                sx={{ flexWrap: "wrap" }}
-              >
-                {category.category && (
-                  <Chip
-                    component={Link}
-                    clickable
-                    size="small"
-                    label={category.category}
-                    to={
-                      libraryPath +
-                      "?" +
-                      new URLSearchParams({ category: category.category })
-                    }
-                    sx={{ maxWidth: "100%" }}
-                  />
-                )}
-                {category.tags?.map((tag) => (
-                  <Chip
-                    key={tag}
-                    component={Link}
-                    clickable
-                    size="small"
-                    variant="outlined"
-                    label={tag}
-                    to={libraryPath + "?" + new URLSearchParams({ tag })}
-                    sx={{ maxWidth: "100%" }}
-                  />
-                ))}
-              </Stack>
-            )}
+            <CourseTags category={category.category} tags={category.tags} />
             {category.description && (
               <LibraryDescription text={category.description} />
             )}

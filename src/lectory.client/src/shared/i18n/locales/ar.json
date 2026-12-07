@@ -193,6 +193,7 @@
     "lessonTotal_many": "{{count}} درسًا",
     "lessonTotal_zero": "{{count}} درس",
     "lessonTotal_other": "{{count}} درس",
+    "moreTags": "{{count}} إضافية…",
     "courseContents": "المحتويات",
     "unassignedLessons": "دروس خارج الأقسام",
     "attachments": "المرفقات",

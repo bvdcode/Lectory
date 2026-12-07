@@ -189,6 +189,7 @@
     },
     "lessonTotal_one": "{{count}}টি পাঠ",
     "lessonTotal_other": "{{count}}টি পাঠ",
+    "moreTags": "আরও {{count}}টি…",
     "courseContents": "সূচিপত্র",
     "unassignedLessons": "বিভাগের বাইরের পাঠ",
     "attachments": "সংযুক্তি",

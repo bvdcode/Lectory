@@ -189,6 +189,7 @@
     },
     "lessonTotal_one": "{{count}} lesson",
     "lessonTotal_other": "{{count}} lessons",
+    "moreTags": "{{count}} more…",
     "courseContents": "Course contents",
     "unassignedLessons": "Lessons outside sections",
     "attachments": "Attachments",

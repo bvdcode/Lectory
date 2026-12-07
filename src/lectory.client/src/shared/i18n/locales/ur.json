@@ -189,6 +189,7 @@
     },
     "lessonTotal_one": "{{count}} سبق",
     "lessonTotal_other": "{{count}} اسباق",
+    "moreTags": "مزید {{count}}…",
     "courseContents": "کورس کی فہرست",
     "unassignedLessons": "حصوں سے باہر کے اسباق",
     "attachments": "منسلک فائلیں",

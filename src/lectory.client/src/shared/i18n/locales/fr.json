@@ -190,6 +190,7 @@
     "lessonTotal_one": "{{count}} leçon",
     "lessonTotal_many": "{{count}} leçons",
     "lessonTotal_other": "{{count}} leçons",
+    "moreTags": "{{count}} de plus…",
     "courseContents": "Sommaire du cours",
     "unassignedLessons": "Leçons hors section",
     "attachments": "Pièces jointes",

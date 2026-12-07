@@ -191,6 +191,7 @@
     "lessonTotal_few": "{{count}} урока",
     "lessonTotal_many": "{{count}} уроков",
     "lessonTotal_other": "{{count}} урока",
+    "moreTags": "Ещё {{count}}…",
     "courseContents": "Оглавление",
     "unassignedLessons": "Уроки вне блоков",
     "attachments": "Вложения",
