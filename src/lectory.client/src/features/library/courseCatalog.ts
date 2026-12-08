@@ -10,17 +10,16 @@ type CatalogSelection = {
   favoriteIds?: ReadonlySet<string>;
 };
 export const catalogPageSize = 12;
-const shelfSize = 3;
 const key = (value?: string | null) => value?.trim().toLowerCase() ?? "";
 
-export function recentlyAddedCourses(entries: CatalogEntry[]) {
+export function recentlyAddedCourses(entries: CatalogEntry[], limit: number) {
   return [...entries]
     .sort(
       (a, b) =>
         Date.parse(b.createdAt) - Date.parse(a.createdAt) ||
         a.id.localeCompare(b.id),
     )
-    .slice(0, shelfSize)
+    .slice(0, limit)
     .map(({ id }) => id);
 }
 
@@ -28,8 +27,14 @@ export function catalogHomeShelves(
   entries: CatalogEntry[],
   progress: LessonProgress[],
   language: string,
+  limit: number,
 ) {
-  const { continuing, recommended } = studyShelves(entries, progress, language);
+  const { continuing, recommended } = studyShelves(
+    entries,
+    progress,
+    language,
+    limit,
+  );
   const courseLink = (id: string) => ({ id, to: coursePath(id) });
   return [
     {
@@ -41,7 +46,7 @@ export function catalogHomeShelves(
     },
     {
       title: "library.catalog.recent",
-      courses: recentlyAddedCourses(entries).map(courseLink),
+      courses: recentlyAddedCourses(entries, limit).map(courseLink),
     },
     {
       title: "library.catalog.recommended",
@@ -197,6 +202,7 @@ export function studyShelves(
   entries: CatalogEntry[],
   progress: LessonProgress[],
   language: string,
+  limit: number,
 ) {
   const studied = new Map<string, { sum: number; latest: LessonProgress }>();
   for (const entry of progress) {
@@ -242,7 +248,7 @@ export function studyShelves(
         Date.parse(b.lesson.lastStudiedAt) -
           Date.parse(a.lesson.lastStudiedAt) || a.id.localeCompare(b.id),
     )
-    .slice(0, shelfSize);
+    .slice(0, limit);
 
   const recommended = entries
     .flatMap((entry) => {
@@ -269,7 +275,7 @@ export function studyShelves(
       titles.add(title);
       return true;
     })
-    .slice(0, shelfSize)
+    .slice(0, limit)
     .map(({ entry }) => entry.id);
   return { continuing, recommended };
 }

@@ -52,15 +52,16 @@ test("a large catalog has stable bounded pages and combined case-insensitive fil
   });
 });
 
-test("recent courses are limited to the latest three and use creation time", () => {
+test("recent courses fill the available columns in creation order", () => {
   const courses = [
     entry(1, { createdAt: "2026-12-05T16:00:00Z" }),
     entry(2, { createdAt: "2026-12-02T16:00:00Z" }),
     entry(3, { createdAt: "2026-12-04T16:00:00Z" }),
     entry(4, { createdAt: "2026-12-04T16:00:00Z", lessonCount: 0 }),
   ];
-  expect(recentlyAddedCourses(courses)).toEqual(["1", "3", "4"]);
-  expect(recentlyAddedCourses([])).toEqual([]);
+  expect(recentlyAddedCourses(courses, 2)).toEqual(["1", "3"]);
+  expect(recentlyAddedCourses(courses, 4)).toEqual(["1", "3", "4", "2"]);
+  expect(recentlyAddedCourses([], 4)).toEqual([]);
   expect(courses.map(({ id }) => id)).toEqual(["1", "2", "3", "4"]);
 });
 test("personal shelves use latest activity and skip completed courses, duplicate titles and unrelated recommendations", () => {
@@ -79,10 +80,14 @@ test("personal shelves use latest activity and skip completed courses, duplicate
     percent: id === 6 ? 100 : 50,
     lastStudiedAt: new Date(id * 1000).toISOString(),
   }));
-  const shelves = studyShelves(courses, progress, "en");
+  const shelves = studyShelves(courses, progress, "en", 4);
   expect(shelves.continuing.map((item) => item.id)).toEqual(["2", "1"]);
   expect(shelves.recommended).toEqual(["3", "7"]);
-  expect(studyShelves(courses, [], "en")).toEqual({
+  expect(studyShelves(courses, progress, "en", 1)).toEqual({
+    continuing: [shelves.continuing[0]],
+    recommended: ["3"],
+  });
+  expect(studyShelves(courses, [], "en", 4)).toEqual({
     continuing: [],
     recommended: [],
   });

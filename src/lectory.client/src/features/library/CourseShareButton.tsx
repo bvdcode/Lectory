@@ -35,7 +35,7 @@ export default function CourseShareButton({
 
   return (
     <>
-      <Tooltip title={label}>
+      <Tooltip title={label} disableInteractive>
         <IconButton
           size="small"
           aria-label={label}

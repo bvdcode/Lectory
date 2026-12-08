@@ -24,9 +24,11 @@ import { libraryPath } from "./libraryRoutes";
 export default function LibrarySurface({
   children,
   showScrollTop = false,
+  bottomAction,
 }: {
   children: ReactNode;
   showScrollTop?: boolean;
+  bottomAction?: ReactNode;
 }) {
   const { t } = useTranslation();
   const { pathname } = useLocation();
@@ -65,41 +67,50 @@ export default function LibrarySurface({
           sx={{
             px: pagePadding,
             pt: { xs: 2, sm: 3 },
-            pb: showScrollTop ? 10 : { xs: 2, sm: 3 },
+            pb: bottomAction ? 14 : showScrollTop ? 10 : { xs: 2, sm: 3 },
           }}
         >
           <Stack spacing={{ xs: 2, md: 2.5 }}>{children}</Stack>
         </Container>
       </Box>
-      <Fade
-        in={showButton}
-        timeout={reducedMotion ? 0 : undefined}
-        mountOnEnter
-        unmountOnExit
-      >
-        <Tooltip title={backToTop}>
-          <Fab
-            size="small"
-            color="primary"
-            aria-label={backToTop}
-            onClick={() => {
-              surface.current?.focus({ preventScroll: true });
-              surface.current?.scrollTo({
-                top: 0,
-                behavior: reducedMotion ? "instant" : "smooth",
-              });
-            }}
-            sx={(theme) => ({
-              position: "fixed",
-              insetInlineEnd: { xs: theme.spacing(2), sm: theme.spacing(3) },
-              bottom: `calc(env(safe-area-inset-bottom) + ${theme.spacing(2)})`,
-              zIndex: 2,
-            })}
+      {(showScrollTop || bottomAction) && (
+        <Stack
+          spacing={1}
+          sx={(theme) => ({
+            position: "fixed",
+            insetInlineEnd: { xs: theme.spacing(2), sm: theme.spacing(3) },
+            bottom: `calc(env(safe-area-inset-bottom) + ${theme.spacing(2)})`,
+            zIndex: 2,
+            pointerEvents: "none",
+            "& .MuiFab-root": { pointerEvents: "auto" },
+          })}
+        >
+          <Fade
+            in={showButton}
+            timeout={reducedMotion ? 0 : undefined}
+            mountOnEnter
+            unmountOnExit
           >
-            <ArrowUpwardRounded fontSize="small" />
-          </Fab>
-        </Tooltip>
-      </Fade>
+            <Tooltip title={backToTop} disableInteractive>
+              <Fab
+                size="small"
+                color="primary"
+                aria-label={backToTop}
+                onClick={() => {
+                  surface.current?.focus({ preventScroll: true });
+                  surface.current?.scrollTo({
+                    top: 0,
+                    behavior: reducedMotion ? "instant" : "smooth",
+                  });
+                }}
+              >
+                <ArrowUpwardRounded fontSize="small" />
+              </Fab>
+            </Tooltip>
+          </Fade>
+          {bottomAction}
+        </Stack>
+      )}
     </>
   );
 }

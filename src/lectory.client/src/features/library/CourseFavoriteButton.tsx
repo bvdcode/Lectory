@@ -45,7 +45,7 @@ export default function CourseFavoriteButton({
           : "library.catalog.addFavorite",
       );
   return (
-    <Tooltip title={label}>
+    <Tooltip title={label} disableInteractive>
       <span>
         <IconButton
           size="small"

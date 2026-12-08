@@ -17,12 +17,18 @@ import { useTranslation } from "react-i18next";
 import type { CourseTransferProgress } from "./courseTransferApi";
 import { Link } from "react-router-dom";
 
-export function LibraryTiles({ children }: { children: ReactNode }) {
+export function LibraryTiles({
+  columns,
+  children,
+}: {
+  columns: number;
+  children: ReactNode;
+}) {
   return (
     <Box
       sx={{
         display: "grid",
-        gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 20rem), 1fr))",
+        gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`,
         gap: { xs: 2, md: 2.5 },
       }}
     >

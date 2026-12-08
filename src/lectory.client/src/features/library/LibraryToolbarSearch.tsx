@@ -121,7 +121,9 @@ export default function LibraryToolbarSearch({ userId }: { userId: string }) {
     >
       <Box>
         <Stack direction="row" sx={{ alignItems: "center" }}>
-          {!expanded && <CatalogFavoritesShortcut selection={selection} />}
+          {!expanded && location.pathname !== libraryPath && (
+            <CatalogFavoritesShortcut selection={selection} />
+          )}
           {!expanded && <Tooltip title={filterLabel}>{filterButton}</Tooltip>}
           <Tooltip title={label}>
             <IconButton

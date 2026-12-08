@@ -11,6 +11,8 @@ import {
   type ImportCard,
 } from "./courseTransferApi";
 import CatalogShelf from "./CatalogShelf";
+import CatalogFavoritesShortcut from "./CatalogFavoritesShortcut";
+import { readCatalogLocation } from "./catalogLocation";
 import CourseImportDialog from "./CourseImportDialog";
 import CourseEditor from "./CourseEditor";
 import LibrarySurface from "./LibrarySurface";
@@ -64,7 +66,15 @@ export default function CoursesPage({ user, session }: AccountPage) {
         : false,
   });
   return (
-    <LibrarySurface showScrollTop>
+    <LibrarySurface
+      showScrollTop
+      bottomAction={
+        <CatalogFavoritesShortcut
+          floating
+          selection={readCatalogLocation(params)}
+        />
+      }
+    >
       {editable && (
         <Stack
           direction="row"

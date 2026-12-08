@@ -5,9 +5,7 @@ import {
   Pagination,
   Stack,
   Typography,
-  useMediaQuery,
 } from "@mui/material";
-import { useTheme } from "@mui/material/styles";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
@@ -35,6 +33,7 @@ import {
 import { coursePath } from "./libraryRoutes";
 import { coursePercent, useStudyProgress } from "./studyApi";
 import { useCourseAddedAt } from "./useCourseAddedAt";
+import { useCatalogColumns } from "./useCatalogColumns";
 
 export default function CatalogShelf({
   user,
@@ -52,7 +51,7 @@ export default function CatalogShelf({
   const [params, setParams] = useSearchParams();
   const { query, filters, favorites } = readCatalogLocation(params);
   const heading = useRef<HTMLHeadingElement>(null);
-  const wide = useMediaQuery(useTheme().breakpoints.up("sm"));
+  const columns = useCatalogColumns();
   const addedAt = useCourseAddedAt();
   const progress = useStudyProgress(user.id);
   const catalog = useQuery({
@@ -89,8 +88,14 @@ export default function CatalogShelf({
     },
   );
   const shelves = useMemo(
-    () => catalogHomeShelves(entries ?? [], progress.data ?? [], i18n.language),
-    [entries, progress.data, i18n.language],
+    () =>
+      catalogHomeShelves(
+        entries ?? [],
+        progress.data ?? [],
+        i18n.language,
+        columns,
+      ),
+    [entries, progress.data, i18n.language, columns],
   );
   const homeShelves = !showingResults && page.page === 1 ? shelves : [];
   const ids = [
@@ -204,7 +209,7 @@ export default function CatalogShelf({
   return (
     <>
       {!showingResults && pendingImports.length > 0 && (
-        <LibraryTiles>
+        <LibraryTiles columns={columns}>
           {pendingImports.map((item) => (
             <LibraryTile
               key={item.id}
@@ -224,7 +229,7 @@ export default function CatalogShelf({
                 <Typography component="h2" variant="h5">
                   {t(title)}
                 </Typography>
-                <LibraryTiles>
+                <LibraryTiles columns={columns}>
                   {courses.map(({ id, to }) => tile(id, to))}
                 </LibraryTiles>
               </Stack>
@@ -272,15 +277,15 @@ export default function CatalogShelf({
           ) : !cards.data ? (
             <PageProgress />
           ) : (
-            <LibraryTiles>
+            <LibraryTiles columns={columns}>
               {page.entries.map((entry) => tile(entry.id))}
             </LibraryTiles>
           )}
           {page.pages > 1 && (
             <Box sx={{ display: "flex", justifyContent: "center" }}>
               <Pagination
-                size={wide ? "medium" : "small"}
-                siblingCount={wide ? 1 : 0}
+                size={columns > 1 ? "medium" : "small"}
+                siblingCount={columns > 1 ? 1 : 0}
                 count={page.pages}
                 page={page.page}
                 onChange={(_, n) => changePage(n)}
