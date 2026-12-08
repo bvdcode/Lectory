@@ -68,10 +68,6 @@ export function LibraryTile({
       sx={{
         position: "relative",
         "&:hover": { borderColor: "primary.main" },
-        "@media (hover: hover) and (pointer: fine)": {
-          "&:not(:hover):not(:focus-within) [data-tile-actions] .MuiIconButton-root:not([aria-pressed='true'])":
-            { opacity: 0, pointerEvents: "none" },
-        },
       }}
     >
       <CardActionArea
@@ -116,7 +112,8 @@ export function LibraryTile({
               sx={{
                 position: "absolute",
                 insetBlockStart: 10,
-                insetInlineEnd: 10,
+                insetInlineStart: actions ? 10 : undefined,
+                insetInlineEnd: actions ? undefined : 10,
                 zIndex: 2,
                 bgcolor: "background.paper",
                 borderRadius: 5,
@@ -252,17 +249,20 @@ export function LibraryTile({
       {actions && (
         <Stack
           data-tile-actions
-          direction="row"
+          direction="row-reverse"
           spacing={0.5}
           useFlexGap
           sx={(theme) => ({
             position: "absolute",
-            insetBlockStart: theme.spacing(1),
-            insetInlineStart: theme.spacing(1),
-            pointerEvents: "none",
+            insetBlockStart: 0,
+            insetInlineEnd: 0,
+            p: 1,
             zIndex: 3,
+            "@media (hover: hover) and (pointer: fine)": {
+              "&:not(:hover):not(:focus-within) .MuiIconButton-root:not([aria-pressed='true'])":
+                { opacity: 0, pointerEvents: "none" },
+            },
             "& .MuiIconButton-root": {
-              pointerEvents: "auto",
               bgcolor: "background.paper",
               boxShadow: 1,
               minWidth: 36,
