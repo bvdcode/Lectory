@@ -36,6 +36,7 @@ namespace Lectory.Server.Handlers.Library
             CourseClassification.Apply(course, input.Category ?? course.Category, input.Tags ?? course.Tags);
             course.Title = title;
             course.Description = input.Description?.Trim();
+            course.HasSensitiveContent = input.HasSensitiveContent ?? course.HasSensitiveContent;
             await CourseAuthorChanges.ApplyAsync(db, course, input.AuthorName, ct);
             if (request.Id is null)
             {

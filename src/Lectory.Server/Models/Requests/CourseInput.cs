@@ -11,7 +11,7 @@ namespace Lectory.Server.Models.Requests
         [StringLength(CourseAuthor.NameLimit)] string? AuthorName = null,
         [StringLength(CourseInput.MaximumEncodedCoverLength)] string? CoverData = null,
         bool RemoveCover = false,
-        string? Category = null, string[]? Tags = null)
+        string? Category = null, string[]? Tags = null, bool? HasSensitiveContent = null)
     {
         internal const int MaximumCoverBytes = 4 * 1024 * 1024;
         internal const int MaximumEncodedCoverLength = (MaximumCoverBytes + 2) / 3 * 4;

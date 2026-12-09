@@ -11,12 +11,15 @@ export type Course = {
   tags: string[] | null;
   authorName: string | null;
   coverVersion: string | null;
+  hasSensitiveContent: boolean;
 };
 
 export type Lesson = {
   id: string;
   categoryId: string;
   categoryTitle: string;
+  courseHasSensitiveContent: boolean;
+  hasSensitiveContent: boolean;
   title: string;
   description: string | null;
   videoPath: string | null;
@@ -57,6 +60,7 @@ export type CourseInput = LibraryTextInput & {
   authorName: string;
   category: string;
   tags: string[];
+  hasSensitiveContent: boolean;
   coverData?: string;
   removeCover?: boolean;
 };
@@ -64,6 +68,7 @@ export type CourseInput = LibraryTextInput & {
 export type LessonInput = LibraryTextInput & {
   categoryId: string;
   videoPath: string;
+  hasSensitiveContent: boolean;
 };
 
 const api = "/api/library";

@@ -18,6 +18,7 @@ import { apiErrorMessage } from "../../shared/apiErrorMessage";
 import CourseImportLink from "./CourseImportLink";
 import { catalogOptions } from "./courseCatalog";
 import CourseFields from "./CourseFields";
+import ContentWarningSwitch from "./ContentWarningSwitch";
 import { courseCoverInput, type CourseCoverEdit } from "./courseCoverEdit";
 import {
   courseCoverUrl,
@@ -30,6 +31,7 @@ import {
 
 export default function CourseEditor({
   course,
+  concealExistingCover,
   onClose,
   onDelete,
   onSaved,
@@ -37,6 +39,7 @@ export default function CourseEditor({
   requestToken,
 }: {
   course?: Course;
+  concealExistingCover?: boolean;
   onClose: () => void;
   onDelete?: () => void;
   onSaved: (id: string) => void;
@@ -45,6 +48,9 @@ export default function CourseEditor({
 }) {
   const { t, i18n } = useTranslation();
   const [category, setCategory] = useState(course?.category ?? "");
+  const [hasSensitiveContent, setHasSensitiveContent] = useState(
+    course?.hasSensitiveContent ?? false,
+  );
   const [tags, setTags] = useState<string[]>(course?.tags ?? []);
   const catalog = useQuery({
     queryKey: catalogKey(userId),
@@ -67,6 +73,7 @@ export default function CourseEditor({
           authorName: author.trim(),
           category: category.trim(),
           tags: tags.map((tag) => tag.trim()).filter(Boolean),
+          hasSensitiveContent,
           ...(await courseCoverInput(cover)),
         },
         course?.id,
@@ -121,6 +128,11 @@ export default function CourseEditor({
               disabled={save.isPending}
               slotProps={{ htmlInput: { maxLength: 120 } }}
             />
+            <ContentWarningSwitch
+              checked={hasSensitiveContent}
+              onChange={setHasSensitiveContent}
+              disabled={save.isPending}
+            />
             <TextField
               label={t("library.description")}
               name="description"
@@ -137,6 +149,7 @@ export default function CourseEditor({
               author={author}
               setAuthor={setAuthor}
               existingCover={course && courseCoverUrl(course)}
+              concealExistingCover={concealExistingCover}
               cover={cover}
               setCover={setCover}
               busy={save.isPending}

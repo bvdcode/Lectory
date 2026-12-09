@@ -25,6 +25,7 @@ export async function importQuiz(
   token: string,
   file: File,
   assets: File[],
+  hasSensitiveContent: boolean,
   id?: string,
   previous?: string | null,
 ): Promise<{ id: string }> {
@@ -35,6 +36,7 @@ export async function importQuiz(
   }
   const form = new FormData();
   form.set("file", file);
+  form.set("hasSensitiveContent", String(hasSensitiveContent));
   for (const asset of assets) {
     form.append("assets", asset);
   }

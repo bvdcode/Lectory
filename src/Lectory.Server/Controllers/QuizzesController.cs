@@ -20,9 +20,9 @@ namespace Lectory.Server.Controllers
         [HttpPost("categories/{course:guid}/quizzes"), Authorize(Roles = Session.AdminRole)]
         [RequestSizeLimit(QuizPackages.MaxBytes)]
         public async Task<IActionResult> ImportAsync(Guid course, [FromForm] IFormFile file, [FromForm] IFormFile[]? assets,
-            [FromQuery] Guid? lesson, [FromQuery] Guid? previous, CancellationToken ct)
+            [FromQuery] Guid? lesson, [FromQuery] Guid? previous, [FromForm] bool? hasSensitiveContent, CancellationToken ct)
         {
-            LibraryWriteResult result = await mediator.Send(new ImportQuiz(course, lesson, previous, file, assets ?? []), ct);
+            LibraryWriteResult result = await mediator.Send(new ImportQuiz(course, lesson, previous, file, assets ?? [], hasSensitiveContent), ct);
             return result.Status switch
             {
                 LibraryWriteStatus.Saved => Ok(new { result.Id }),

@@ -221,6 +221,12 @@
     "navigation": "Course navigation",
     "videoError": "The video could not be played.",
     "author": "Author",
+    "contentWarning": {
+      "setting": "Content notice",
+      "title": "Materials for specialists",
+      "description": "This course may include footage from professional practice that some viewers are unfamiliar with.",
+      "continue": "Don’t ask again for this course"
+    },
     "viewCover": "View course cover",
     "selectCover": "Choose cover",
     "replaceCover": "Replace cover",

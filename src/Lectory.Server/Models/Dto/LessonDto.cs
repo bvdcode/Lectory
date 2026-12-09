@@ -13,6 +13,8 @@ namespace Lectory.Server.Models.Dto
         public Guid CourseId { get; init; }
         [JsonPropertyName("categoryTitle")]
         public required string CourseTitle { get; init; }
+        public bool CourseHasSensitiveContent { get; init; }
+        public bool HasSensitiveContent { get; init; }
         public required string Title { get; init; }
         public string? Description { get; init; }
         public Guid? BlockId { get; init; }

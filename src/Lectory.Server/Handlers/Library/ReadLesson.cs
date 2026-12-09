@@ -20,6 +20,8 @@ namespace Lectory.Server.Handlers.Library
                     Id = lesson.Id,
                     CourseId = lesson.CourseId,
                     CourseTitle = lesson.Course.Title,
+                    CourseHasSensitiveContent = lesson.Course.HasSensitiveContent,
+                    HasSensitiveContent = lesson.HasSensitiveContent,
                     Title = lesson.Title,
                     QuizVersion = lesson.QuizVersion,
                     BlockId = lesson.BlockId,

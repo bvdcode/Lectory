@@ -67,6 +67,7 @@ namespace Lectory.Server.Handlers.Library
             lesson.CourseId = input.CourseId;
             lesson.Title = title;
             lesson.Description = input.Description?.Trim();
+            lesson.HasSensitiveContent = input.HasSensitiveContent ?? lesson.HasSensitiveContent;
             lesson.VideoPath = input.VideoPath;
 
             if (request.Id is null)

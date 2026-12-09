@@ -71,6 +71,8 @@ test("lesson list descriptions keep the text of Markdown without interactive mar
             id: "intro",
             categoryId: "course",
             categoryTitle: "Course",
+            courseHasSensitiveContent: false,
+            hasSensitiveContent: false,
             title: "Introduction",
             description:
               "## Topic\n\n**Important** `file_name` [guide](https://example.test).\n\n- First\n- Second\n\n![Diagram](image.png)",

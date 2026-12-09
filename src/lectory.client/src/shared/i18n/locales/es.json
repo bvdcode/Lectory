@@ -223,6 +223,12 @@
     "navigation": "Navegación de cursos",
     "videoError": "No se pudo reproducir el vídeo.",
     "author": "Autor",
+    "contentWarning": {
+      "setting": "Aviso sobre el contenido",
+      "title": "Material para especialistas",
+      "description": "El curso puede incluir imágenes de la práctica profesional que resulten poco habituales para el público general.",
+      "continue": "No volver a preguntar en este curso"
+    },
     "viewCover": "Ver portada del curso",
     "selectCover": "Elegir portada",
     "replaceCover": "Cambiar portada",

@@ -17,6 +17,7 @@ import LibraryTitle from "./LibraryTitle";
 import type { Lesson } from "./libraryApi";
 import { lessonPath } from "./libraryRoutes";
 import { validVideo, videoAccept } from "./uploadLesson";
+import { hasCourseConfirmation } from "./courseContentWarning";
 
 export default function CourseLessons({
   courseId,
@@ -51,6 +52,7 @@ export default function CourseLessons({
   const [invalid, setInvalid] = useState(false);
   const [over, setOver] = useState(false);
   const { unassigned, sections } = groups;
+  const contentConfirmed = hasCourseConfirmation(user, courseId);
 
   function choose(next?: File) {
     if (!next) {
@@ -141,7 +143,11 @@ export default function CourseLessons({
           id={unassignedLessonAnchor}
           sx={{ scrollMarginBlockStart: "3.5rem" }}
         >
-          <LessonRows lessons={unassigned} progress={progress} />
+          <LessonRows
+            lessons={unassigned}
+            progress={progress}
+            contentConfirmed={contentConfirmed}
+          />
         </Stack>
       )}
       {sections.map(({ block, lessons: rows, anchor }) => (
@@ -164,7 +170,13 @@ export default function CourseLessons({
                 : undefined
             }
           />
-          {rows.length > 0 && <LessonRows lessons={rows} progress={progress} />}
+          {rows.length > 0 && (
+            <LessonRows
+              lessons={rows}
+              progress={progress}
+              contentConfirmed={contentConfirmed}
+            />
+          )}
         </Stack>
       ))}
       <Box

@@ -12,7 +12,8 @@ using Npgsql;
 
 namespace Lectory.Server.Handlers.Library
 {
-    internal record ImportQuiz(Guid Course, Guid? Lesson, Guid? Previous, IFormFile File, IFormFile[] Assets) : IRequest<LibraryWriteResult>;
+    internal record ImportQuiz(Guid Course, Guid? Lesson, Guid? Previous, IFormFile File, IFormFile[] Assets, bool? HasSensitiveContent)
+        : IRequest<LibraryWriteResult>;
     internal class ImportQuizHandler(LectoryDbContext db, QuizPackages packages, ILogger<ImportQuizHandler> logger)
         : IRequestHandler<ImportQuiz, LibraryWriteResult>
     {
@@ -31,6 +32,7 @@ namespace Lectory.Server.Handlers.Library
                 QuizDocument quiz = await packages.ImportAsync(request.Course, lesson.Id, revision, request.File, request.Assets, ct);
                 lesson.CourseId = request.Course;
                 lesson.Title = quiz.Title.Trim();
+                lesson.HasSensitiveContent = request.HasSensitiveContent ?? lesson.HasSensitiveContent;
                 lesson.QuizVersion = revision;
                 await db.SaveChangesAsync(ct);
                 saved = true;

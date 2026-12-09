@@ -1,6 +1,5 @@
+import LibraryTileCover from "./LibraryTileCover";
 import { courseImportStatusLabel } from "./transferMessages";
-import StudyStatus from "./StudyStatus";
-import AutoStoriesOutlined from "@mui/icons-material/AutoStoriesOutlined";
 import CourseMetadata from "./CourseMetadata";
 import {
   Box,
@@ -45,6 +44,7 @@ export function LibraryTile({
   percent,
   authorName,
   coverUrl,
+  concealCover = false,
   addedAt,
   transfer,
   actions,
@@ -56,6 +56,7 @@ export function LibraryTile({
   percent?: number;
   authorName?: string | null;
   coverUrl?: string;
+  concealCover?: boolean;
   addedAt?: string;
   transfer?: CourseTransferProgress;
   actions?: ReactNode;
@@ -88,69 +89,13 @@ export function LibraryTile({
           justifyContent: "flex-start",
         }}
       >
-        <Box
-          sx={{
-            position: "relative",
-            overflow: "hidden",
-            aspectRatio: "2.35 / 1",
-            minHeight: 96,
-            maxHeight: 235,
-            display: "grid",
-            placeItems: "center",
-            filter: transfer ? "grayscale(1)" : undefined,
-            bgcolor: "brand.main",
-            color: "primary.main",
-            "&::before, &::after": {
-              content: '""',
-              position: "absolute",
-              width: "62%",
-              aspectRatio: "1",
-              border: 1,
-              borderColor: "brand.ring",
-              borderRadius: 4,
-              transform: "rotate(-18deg)",
-            },
-            "&::before": { insetInlineStart: "-14%", top: "26%" },
-            "&::after": { insetInlineEnd: "-19%", bottom: "28%" },
-          }}
-        >
-          {percent === 100 && (
-            <Box
-              sx={{
-                position: "absolute",
-                insetBlockStart: 10,
-                insetInlineStart: actions ? 10 : undefined,
-                insetInlineEnd: actions ? undefined : 10,
-                zIndex: 2,
-                bgcolor: "background.paper",
-                borderRadius: 5,
-                px: 1.25,
-                py: 0.6,
-                boxShadow: 1,
-              }}
-            >
-              <StudyStatus percent={100} />
-            </Box>
-          )}
-          {coverUrl ? (
-            <Box
-              component="img"
-              src={coverUrl}
-              alt=""
-              loading="lazy"
-              sx={{
-                position: "absolute",
-                inset: 0,
-                width: "100%",
-                height: "100%",
-                objectFit: "cover",
-                zIndex: 1,
-              }}
-            />
-          ) : (
-            <AutoStoriesOutlined sx={{ fontSize: 44 }} />
-          )}
-        </Box>
+        <LibraryTileCover
+          coverUrl={coverUrl}
+          concealCover={concealCover}
+          importing={Boolean(transfer)}
+          hasActions={Boolean(actions)}
+          percent={percent}
+        />
         <CardContent sx={{ width: "100%", minWidth: 0, flex: 1 }}>
           <Typography
             component="h2"

@@ -26,6 +26,8 @@ namespace Lectory.Server.Database
 
         public string[]? Tags { get; set; }
 
+        public bool HasSensitiveContent { get; set; }
+
         public Guid? AuthorId { get; set; }
 
         [ForeignKey(nameof(AuthorId)), DeleteBehavior(DeleteBehavior.Restrict)]

@@ -17,6 +17,7 @@ import {
   type CourseCoverEdit,
 } from "./courseCoverEdit";
 import { libraryQueryKey, readAuthorNames } from "./libraryApi";
+import { concealedImageStyle } from "./courseContentWarning";
 
 export default function CourseFields({
   userId,
@@ -24,6 +25,7 @@ export default function CourseFields({
   author,
   setAuthor,
   existingCover,
+  concealExistingCover,
   cover,
   setCover,
   busy,
@@ -33,6 +35,7 @@ export default function CourseFields({
   author: string;
   setAuthor: (name: string) => void;
   existingCover?: string;
+  concealExistingCover?: boolean;
   cover: CourseCoverEdit;
   setCover: (cover: CourseCoverEdit) => void;
   busy: boolean;
@@ -96,18 +99,23 @@ export default function CourseFields({
         <Alert severity="error">{t("library.invalidCover")}</Alert>
       )}
       {preview && (
-        <Box
-          component="img"
-          src={preview}
-          alt=""
-          sx={{
-            width: "100%",
-            maxHeight: 180,
-            objectFit: "contain",
-            bgcolor: "background.default",
-            borderRadius: 1,
-          }}
-        />
+        <Box sx={{ overflow: "hidden", borderRadius: 1 }}>
+          <Box
+            component="img"
+            src={preview}
+            alt=""
+            sx={{
+              display: "block",
+              width: "100%",
+              maxHeight: 180,
+              objectFit: "contain",
+              bgcolor: "background.default",
+              ...(concealExistingCover &&
+                cover.kind === "keep" &&
+                concealedImageStyle),
+            }}
+          />
+        </Box>
       )}
       <Stack direction="row" useFlexGap spacing={1} sx={{ flexWrap: "wrap" }}>
         <Button

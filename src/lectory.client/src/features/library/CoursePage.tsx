@@ -2,13 +2,11 @@ import { useCourseAddedAt } from "./useCourseAddedAt";
 import CourseMetadata from "./CourseMetadata";
 import CourseTags from "./CourseTags";
 import { useStudyProgress, coursePercent } from "./studyApi";
-import { Box, ButtonBase, Divider, Stack } from "@mui/material";
+import { Box, Divider, Stack } from "@mui/material";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router-dom";
-import { PhotoProvider, PhotoView } from "react-photo-view";
-import "react-photo-view/dist/react-photo-view.css";
 import type { AccountPage } from "../accounts/AccountPageLayout";
 import usePageTitle from "../../shared/usePageTitle";
 import CourseLessons from "./CourseLessons";
@@ -23,6 +21,9 @@ import LibraryDescription from "./LibraryDescription";
 import LibraryTitle from "./LibraryTitle";
 import CourseEditor from "./CourseEditor";
 import CourseFavoriteButton from "./CourseFavoriteButton";
+import CourseCover from "./CourseCover";
+import ContentWarning from "./ContentWarning";
+import { hasCourseConfirmation } from "./courseContentWarning";
 import LibrarySurface, { LibraryLoading } from "./LibrarySurface";
 import { courseCoverUrl, courseShelfKey, readCourse } from "./libraryApi";
 import { useLibraryEditMode } from "./libraryEditMode";
@@ -77,11 +78,13 @@ function CourseShelf({ id, user, session }: AccountPage & { id: string }) {
     );
   }
   const { category, lessons } = shelf.data;
+  const locked =
+    category.hasSensitiveContent && !hasCourseConfirmation(user, id);
   const cover = courseCoverUrl(category);
   const percent = coursePercent(progress.data, category.id, lessons.length);
   const credentials = { userId: user.id, requestToken: session.requestToken };
   const close = () => setDialog(null);
-  const showOutline = groups.outline.length > 1;
+  const showOutline = !locked && groups.outline.length > 1;
   return (
     <LibrarySurface showScrollTop>
       <Box sx={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)" }}>
@@ -106,39 +109,7 @@ function CourseShelf({ id, user, session }: AccountPage & { id: string }) {
               spacing={{ xs: 1.5, sm: 2.5 }}
               sx={{ alignItems: "flex-start" }}
             >
-              {cover && (
-                <PhotoProvider className="course-cover-gallery">
-                  <PhotoView src={cover}>
-                    <ButtonBase
-                      aria-label={t("library.viewCover")}
-                      sx={{
-                        width: { xs: 64, sm: 104 },
-                        aspectRatio: "4 / 3",
-                        flexShrink: 0,
-                        borderRadius: 1.5,
-                        overflow: "hidden",
-                        cursor: "zoom-in",
-                        "&.Mui-focusVisible": {
-                          outline: "2px solid",
-                          outlineColor: "primary.main",
-                          outlineOffset: 2,
-                        },
-                      }}
-                    >
-                      <Box
-                        component="img"
-                        alt=""
-                        src={cover}
-                        sx={{
-                          width: "100%",
-                          height: "100%",
-                          objectFit: "cover",
-                        }}
-                      />
-                    </ButtonBase>
-                  </PhotoView>
-                </PhotoProvider>
-              )}
+              {cover && <CourseCover url={cover} concealed={locked} />}
               <Stack spacing={0.75} sx={{ minWidth: 0, flex: 1 }}>
                 <Stack
                   direction="row"
@@ -170,27 +141,42 @@ function CourseShelf({ id, user, session }: AccountPage & { id: string }) {
                 />
               </Stack>
             </Stack>
+            {locked && (
+              <ContentWarning
+                courseId={id}
+                userId={user.id}
+                token={session.requestToken}
+              />
+            )}
             <CourseTags category={category.category} tags={category.tags} />
             {category.description && (
-              <LibraryDescription text={category.description} />
+              <LibraryDescription
+                text={category.description}
+                hideImages={locked}
+              />
             )}
           </Stack>
-          <Divider />
-          <CourseLessons
-            key={String(editable)}
-            courseId={id}
-            lessons={lessons}
-            blocks={shelf.data.blocks}
-            groups={groups}
-            progress={progress.data}
-            user={user}
-            session={session}
-            editable={editable}
-          />
+          {!locked && (
+            <>
+              <Divider />
+              <CourseLessons
+                key={String(editable)}
+                courseId={id}
+                lessons={lessons}
+                blocks={shelf.data.blocks}
+                groups={groups}
+                progress={progress.data}
+                user={user}
+                session={session}
+                editable={editable}
+              />
+            </>
+          )}
           {editable && dialog === "edit" && (
             <CourseEditor
               {...credentials}
               course={category}
+              concealExistingCover={locked}
               onDelete={() => setDialog("delete")}
               onClose={close}
               onSaved={close}

@@ -30,6 +30,7 @@ namespace Lectory.Server.Handlers.Library
                     Category = course.Category,
                     Tags = course.Tags,
                     CoverVersion = course.CoverVersion,
+                    HasSensitiveContent = course.HasSensitiveContent,
                     LessonCount = course.Lessons.Count,
                 }).ToArrayAsync(ct);
         }

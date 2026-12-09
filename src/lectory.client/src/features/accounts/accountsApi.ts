@@ -8,7 +8,7 @@ export type SessionUser = {
   hasPassword: boolean;
   openIdLinked: boolean;
   pictureUrl: string | null;
-  preferences?: Partial<UserPreferences>;
+  preferences?: Partial<UserPreferences> & Record<string, string | undefined>;
 };
 
 export type SessionStatus = {

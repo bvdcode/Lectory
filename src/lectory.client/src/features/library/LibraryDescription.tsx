@@ -22,7 +22,13 @@ export const LibraryDescriptionExcerpt = memo(
   },
 );
 
-export default function LibraryDescription({ text }: { text: string }) {
+export default function LibraryDescription({
+  text,
+  hideImages = false,
+}: {
+  text: string;
+  hideImages?: boolean;
+}) {
   return (
     <Box
       sx={{
@@ -57,6 +63,7 @@ export default function LibraryDescription({ text }: { text: string }) {
     >
       <Markdown
         skipHtml
+        disallowedElements={hideImages ? excerptElements : undefined}
         remarkPlugins={markdownPlugins}
         components={{
           a: ({ href, children }) => <Link href={href}>{children}</Link>,

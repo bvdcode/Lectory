@@ -26,6 +26,8 @@ import {
 } from "./quizApi";
 import { coverTypes, maximumCoverBytes } from "./courseCoverEdit";
 import type { Lesson } from "./libraryApi";
+import ContentWarningSwitch from "./ContentWarningSwitch";
+import QuizPackageActions from "./QuizPackageActions";
 type Props = {
   course: string;
   attachments?: ReactNode;
@@ -88,6 +90,9 @@ function Form({
     initial ?? { title: "", questions: [emptyQuestion()] },
   );
   const [error, setError] = useState("");
+  const [hasSensitiveContent, setHasSensitiveContent] = useState(
+    lesson?.hasSensitiveContent ?? false,
+  );
   const [files, setFiles] = useState(
     new Map<string, { url: string; file: File }>(),
   );
@@ -136,6 +141,7 @@ function Form({
           token,
           imported,
           [],
+          hasSensitiveContent,
           lesson?.id,
           lesson?.quizVersion,
         );
@@ -177,6 +183,7 @@ function Form({
           type: "application/json",
         }),
         assets,
+        hasSensitiveContent,
         lesson?.id,
         lesson?.quizVersion,
       );
@@ -202,28 +209,16 @@ function Form({
       <DialogTitle>{t("quiz.title")}</DialogTitle>
       <DialogContent dividers>
         <Stack spacing={2}>
-          <Stack direction="row" spacing={1} sx={{ flexWrap: "wrap" }}>
-            <Button component="label" size="small" disabled={write.isPending}>
-              {t("quiz.import")}
-              <input
-                hidden
-                type="file"
-                accept=".json,.zip"
-                onChange={(e) => {
-                  const f = e.target.files?.[0];
-                  if (f) {
-                    write.mutate(f);
-                  }
-                  e.target.value = "";
-                }}
-              />
-            </Button>
-            {base && (
-              <Button component="a" href={base + "/export"} size="small">
-                {t("quiz.export")}
-              </Button>
-            )}
-          </Stack>
+          <ContentWarningSwitch
+            checked={hasSensitiveContent}
+            onChange={setHasSensitiveContent}
+            disabled={write.isPending}
+          />
+          <QuizPackageActions
+            base={base}
+            busy={write.isPending}
+            onImport={(file) => write.mutate(file)}
+          />
           <TextField
             label={t("library.title")}
             value={doc.title}

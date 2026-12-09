@@ -47,14 +47,14 @@ namespace Lectory.Server.Handlers.Transfers
                 TransferAsset[] assets = attachments[lesson.Id].Select(attachment =>
                     files.Attachment(attachment)?.Asset ?? throw new InvalidDataException("An attachment is unavailable.")).ToArray();
                 TransferSubtitle[] tracks = ReadSubtitles(lesson, subtitles[lesson.Id]);
-                lessons.Add(new(lesson.Id, lesson.BlockId, lesson.Title, lesson.Description, content.Asset, assets, tracks));
+                lessons.Add(new(lesson.Id, lesson.BlockId, lesson.Title, lesson.Description, content.Asset, assets, tracks, lesson.HasSensitiveContent));
             }
 
             TransferAsset? cover = course.CoverVersion is not null
                 ? files.Cover(course.Id, course.CoverVersion)?.Asset ?? throw new InvalidDataException("The course cover is unavailable.")
                 : null;
             return new TransferManifest(TransferManifest.FormatVersion, course.Title, course.Description, course.Author?.Name,
-                cover, blocks, [.. lessons], course.Category, course.Tags);
+                cover, blocks, [.. lessons], course.Category, course.Tags, course.HasSensitiveContent);
         }
 
         private TransferSubtitle[] ReadSubtitles(Lesson lesson, IEnumerable<LessonSubtitleSegment> segments)

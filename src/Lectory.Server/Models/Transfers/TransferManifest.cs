@@ -1,10 +1,13 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Vadim Belov <https://belov.us>
 
+using System.Text.Json.Serialization;
+
 namespace Lectory.Server.Models.Transfers
 {
     internal record TransferManifest(int Version, string Title, string? Description, string? Author,
-        TransferAsset? Cover, TransferBlock[] Blocks, TransferLesson[] Lessons, string? Category = null, string[]? Tags = null)
+        TransferAsset? Cover, TransferBlock[] Blocks, TransferLesson[] Lessons, string? Category = null, string[]? Tags = null,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool HasSensitiveContent = false)
     {
         internal const int FormatVersion = 1;
 

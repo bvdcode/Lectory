@@ -34,6 +34,13 @@ namespace Lectory.Server.Handlers.Auth
                     return PreferenceUpdateResult.Updated;
                 }
 
+                if (UserPreferences.TryReadSensitiveCourse(request.Key, out Guid courseId)
+                    && !await db.Courses.AnyAsync(course => course.Id == courseId
+                        && (course.HasSensitiveContent || course.Lessons.Any(lesson => lesson.HasSensitiveContent)), cancellationToken))
+                {
+                    return PreferenceUpdateResult.Invalid;
+                }
+
                 user.Preferences = new(preferences) { [request.Key] = request.Value };
                 await db.SaveChangesAsync(cancellationToken);
                 return PreferenceUpdateResult.Updated;

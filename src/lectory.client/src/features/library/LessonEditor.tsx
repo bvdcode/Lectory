@@ -1,8 +1,6 @@
 import {
   Alert,
-  Box,
   Button,
-  LinearProgress,
   Paper,
   Stack,
   TextField,
@@ -16,6 +14,8 @@ import { libraryQueryKey, saveItem, type Lesson } from "./libraryApi";
 import LessonAttachmentEditor from "./LessonAttachmentEditor";
 import LessonSubtitleEditor from "./LessonSubtitleEditor";
 import LessonVideoActions from "./LessonVideoActions";
+import ContentWarningSwitch from "./ContentWarningSwitch";
+import VideoUploadProgress from "./VideoUploadProgress";
 import {
   uploadLesson,
   validVideo,
@@ -49,11 +49,14 @@ export default function LessonEditor({
   onSaved,
   onDelete,
 }: Props) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const [file, setFile] = useState(initialFile);
   const [title, setTitle] = useState(lesson?.title ?? fileTitle(initialFile));
   const [description, setDescription] = useState(lesson?.description ?? "");
+  const [hasSensitiveContent, setHasSensitiveContent] = useState(
+    lesson?.hasSensitiveContent ?? false,
+  );
   const [error, setError] = useState("");
   const [videoRejected, setVideoRejected] = useState(false);
   const [offset, setOffset] = useState<number | null>(null);
@@ -98,6 +101,7 @@ export default function LessonEditor({
           file,
           title,
           description,
+          hasSensitiveContent,
           courseId,
           userId,
           token,
@@ -113,6 +117,7 @@ export default function LessonEditor({
           {
             title: title.trim(),
             description: description.trim(),
+            hasSensitiveContent,
             categoryId: courseId,
             videoPath: lesson.videoPath,
           },
@@ -254,6 +259,11 @@ export default function LessonEditor({
           disabled={busy}
           onChange={(event) => setDescription(event.target.value)}
         />
+        <ContentWarningSwitch
+          checked={hasSensitiveContent}
+          onChange={setHasSensitiveContent}
+          disabled={busy}
+        />
         {lesson && (
           <LessonAttachmentEditor
             user={userId}
@@ -269,22 +279,7 @@ export default function LessonEditor({
           />
         )}
         {error && <Alert severity="error">{error}</Alert>}
-        {offset !== null && file && (
-          <Stack direction="row" spacing={2} sx={{ alignItems: "center" }}>
-            <Box sx={{ flex: 1 }}>
-              <LinearProgress
-                variant="determinate"
-                aria-label={t("library.videoFile")}
-                value={percent * 100}
-              />
-            </Box>
-            <Typography variant="body2">
-              {new Intl.NumberFormat(i18n.language, {
-                style: "percent",
-              }).format(percent)}
-            </Typography>
-          </Stack>
-        )}
+        {offset !== null && file && <VideoUploadProgress percent={percent} />}
         {!lesson && (
           <Stack
             direction="row"

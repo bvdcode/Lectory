@@ -1,5 +1,6 @@
 import PlayCircleOutlined from "@mui/icons-material/PlayCircleOutlined";
 import QuizOutlined from "@mui/icons-material/QuizOutlined";
+import VisibilityOffOutlined from "@mui/icons-material/VisibilityOffOutlined";
 import {
   Box,
   Divider,
@@ -18,7 +19,15 @@ import { LibraryDescriptionExcerpt } from "./LibraryDescription";
 import AttachmentIndicator from "./AttachmentIndicator";
 import StudyStatus from "./StudyStatus";
 import { countedProgress, type LessonProgress } from "./studyApi";
-function Thumbnail({ lesson }: { lesson: Lesson }) {
+import { concealedImageStyle } from "./courseContentWarning";
+
+function Thumbnail({
+  lesson,
+  concealed,
+}: {
+  lesson: Lesson;
+  concealed: boolean;
+}) {
   const [failed, setFailed] = useState(false);
   return (
     <Box
@@ -35,7 +44,9 @@ function Thumbnail({ lesson }: { lesson: Lesson }) {
         flexShrink: 0,
       }}
     >
-      {lesson.quizVersion ? (
+      {concealed && (lesson.quizVersion || failed) ? (
+        <VisibilityOffOutlined fontSize="small" />
+      ) : lesson.quizVersion ? (
         <QuizOutlined />
       ) : failed ? (
         <PlayCircleOutlined />
@@ -46,7 +57,12 @@ function Thumbnail({ lesson }: { lesson: Lesson }) {
           loading="lazy"
           src={previewUrl(lesson)}
           onError={() => setFailed(true)}
-          sx={{ width: "100%", height: "100%", objectFit: "cover" }}
+          sx={{
+            width: "100%",
+            height: "100%",
+            objectFit: "cover",
+            ...(concealed && concealedImageStyle),
+          }}
         />
       )}
       {lesson.attachmentCount > 0 && (
@@ -58,9 +74,11 @@ function Thumbnail({ lesson }: { lesson: Lesson }) {
 export default function LessonRows({
   lessons,
   progress,
+  contentConfirmed = false,
 }: {
   lessons: Lesson[];
   progress?: LessonProgress[];
+  contentConfirmed?: boolean;
 }) {
   return (
     <Paper variant="outlined" sx={{ overflow: "hidden" }}>
@@ -104,7 +122,11 @@ export default function LessonRows({
                     })}
                   />
                 )}
-                <Thumbnail key={previewUrl(lesson)} lesson={lesson} />
+                <Thumbnail
+                  key={previewUrl(lesson)}
+                  lesson={lesson}
+                  concealed={lesson.hasSensitiveContent && !contentConfirmed}
+                />
                 <ListItemText
                   primary={<bdi>{lesson.title}</bdi>}
                   secondary={

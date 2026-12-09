@@ -24,6 +24,7 @@ namespace Lectory.Server.Handlers.Transfers
             {
                 Title = manifest.Title.Trim(),
                 Description = manifest.Description,
+                HasSensitiveContent = manifest.HasSensitiveContent,
             };
 
             CourseClassification.Apply(course, manifest.Category, manifest.Tags);
@@ -49,6 +50,7 @@ namespace Lectory.Server.Handlers.Transfers
                 {
                     Title = entry.Title.Trim(),
                     Description = entry.Description,
+                    HasSensitiveContent = entry.HasSensitiveContent,
                     BlockId = entry.BlockId is Guid source ? blocks[source] : null,
                 };
                 course.Lessons.Add(lesson);

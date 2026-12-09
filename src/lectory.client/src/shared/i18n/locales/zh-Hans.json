@@ -221,6 +221,12 @@
     "navigation": "课程导航",
     "videoError": "无法播放视频。",
     "author": "作者",
+    "contentWarning": {
+      "setting": "内容提示",
+      "title": "面向专业人士的内容",
+      "description": "本课程可能包含普通观众不太熟悉的专业实践画面。",
+      "continue": "此课程不再询问"
+    },
     "viewCover": "查看课程封面",
     "selectCover": "选择封面",
     "replaceCover": "更换封面",

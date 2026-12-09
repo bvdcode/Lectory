@@ -46,6 +46,7 @@ type Upload = {
   token: string;
   title: string;
   description: string;
+  hasSensitiveContent: boolean;
   lessonId?: string;
   previousPath?: string | null;
   signal: AbortSignal;
@@ -93,6 +94,7 @@ export async function uploadLesson(input: Upload): Promise<string> {
         body: JSON.stringify({
           title: input.title.trim(),
           description: input.description.trim(),
+          hasSensitiveContent: input.hasSensitiveContent,
           lessonId: input.lessonId,
           previousPath: input.previousPath,
         }),

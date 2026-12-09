@@ -223,6 +223,12 @@
     "navigation": "Navigation dans les cours",
     "videoError": "Impossible de lire la vidéo.",
     "author": "Auteur",
+    "contentWarning": {
+      "setting": "Avertissement sur le contenu",
+      "title": "Contenu destiné aux spécialistes",
+      "description": "Ce cours peut proposer des images issues de la pratique professionnelle, auxquelles le grand public est peu habitué.",
+      "continue": "Ne plus demander pour ce cours"
+    },
     "viewCover": "Voir la couverture du cours",
     "selectCover": "Choisir une couverture",
     "replaceCover": "Remplacer la couverture",

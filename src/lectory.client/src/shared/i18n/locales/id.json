@@ -221,6 +221,12 @@
     "navigation": "Navigasi kursus",
     "videoError": "Video tidak dapat diputar.",
     "author": "Penulis",
+    "contentWarning": {
+      "setting": "Pemberitahuan konten",
+      "title": "Materi untuk spesialis",
+      "description": "Kursus ini mungkin memuat rekaman praktik profesional yang kurang familier bagi khalayak umum.",
+      "continue": "Jangan tanya lagi untuk kursus ini"
+    },
     "viewCover": "Lihat sampul kursus",
     "selectCover": "Pilih sampul",
     "replaceCover": "Ganti sampul",

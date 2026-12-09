@@ -15,8 +15,7 @@ import { apiErrorMessage } from "../../shared/apiErrorMessage";
 import type { SessionUser } from "../accounts/accountsApi";
 import { browseCatalog, catalogHomeShelves } from "./courseCatalog";
 import CatalogHeading from "./CatalogHeading";
-import CourseFavoriteButton from "./CourseFavoriteButton";
-import CourseShareButton from "./CourseShareButton";
+import CatalogCourseTile from "./CatalogCourseTile";
 import { catalogDestination, readCatalogLocation } from "./catalogLocation";
 import { useCourseFavorites } from "./favoriteApi";
 import type { ImportCard } from "./courseTransferApi";
@@ -27,7 +26,6 @@ import {
   libraryQueryKey,
   readCatalog,
   readCourseCards,
-  courseCoverUrl,
   findCatalogMatches,
 } from "./libraryApi";
 import { coursePath } from "./libraryRoutes";
@@ -155,13 +153,13 @@ export default function CatalogShelf({
       return null;
     }
     return (
-      <LibraryTile
+      <CatalogCourseTile
         key={id}
         to={to}
-        title={course.title}
-        coverUrl={courseCoverUrl(course)}
-        authorName={course.authorName}
-        description={course.description}
+        course={course}
+        user={user}
+        token={token}
+        editable={editable}
         addedAt={
           user.isAdmin && (names.get(course.title) ?? 0) > 1
             ? addedAt(course.createdAt)
@@ -171,17 +169,6 @@ export default function CatalogShelf({
           progress.data
             ? coursePercent(progress.data, id, course.lessonCount)
             : undefined
-        }
-        detail={t("library.lessonCount", { count: course.lessonCount })}
-        actions={
-          <>
-            <CourseFavoriteButton
-              userId={user.id}
-              courseId={id}
-              token={token}
-            />
-            {editable && <CourseShareButton course={course} token={token} />}
-          </>
         }
       />
     );

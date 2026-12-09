@@ -29,6 +29,8 @@ namespace Lectory.Server.Database
 
         public string? Description { get; set; }
 
+        public bool HasSensitiveContent { get; set; }
+
         [MaxLength(1024)]
         public string? VideoPath { get; set; }
 

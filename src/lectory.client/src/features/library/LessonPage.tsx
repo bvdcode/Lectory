@@ -19,7 +19,7 @@ import {
   readCourse,
   readLesson,
 } from "./libraryApi";
-import { coursePath } from "./libraryRoutes";
+import { coursePath, libraryPath } from "./libraryRoutes";
 import { useLibraryEditMode } from "./libraryEditMode";
 import {
   countedProgress,
@@ -32,6 +32,8 @@ import LessonHeading from "./LessonHeading";
 import LessonAttachmentEditor from "./LessonAttachmentEditor";
 import LessonAttachments from "./LessonAttachments";
 import { useLessonAttachments } from "./attachmentApi";
+import ContentWarning from "./ContentWarning";
+import { hasCourseConfirmation } from "./courseContentWarning";
 
 const LessonPlayer = lazy(() => import("./LessonPlayer"));
 
@@ -56,11 +58,16 @@ function LessonViewer({ id, user, session }: AccountPage & { id: string }) {
   });
   const lesson = entry.data;
   usePageTitle(lesson?.title, lesson?.categoryTitle);
-  const files = useLessonAttachments(user.id, id, Boolean(lesson));
+  const courseId = lesson?.categoryId ?? "";
+  const locked =
+    lesson &&
+    (lesson.courseHasSensitiveContent || lesson.hasSensitiveContent) &&
+    !hasCourseConfirmation(user, courseId);
+  const files = useLessonAttachments(user.id, id, Boolean(lesson && !locked));
   const snapshot = useQuery({
     queryKey: playbackKey(user.id, lesson?.id ?? id),
     queryFn: ({ signal }) => readPlayback(id, signal),
-    enabled: !!lesson && !lesson.quizVersion,
+    enabled: !!lesson && !locked && !lesson.quizVersion,
   });
   const progress = useStudyProgress(user.id);
   const percent = countedProgress(
@@ -69,12 +76,28 @@ function LessonViewer({ id, user, session }: AccountPage & { id: string }) {
       progress.data?.find((entry) => entry.lessonId === id)?.percent ?? 0,
     ),
   );
-  const courseId = lesson?.categoryId ?? "";
   const shelf = useQuery({
     queryKey: courseShelfKey(user.id, courseId),
     queryFn: ({ signal }) => readCourse(courseId, signal),
-    enabled: Boolean(courseId) && !editing,
+    enabled: Boolean(courseId) && !locked && !editing,
   });
+  if (lesson && locked) {
+    return (
+      <LibrarySurface>
+        <LessonHeading lesson={lesson} percent={0} />
+        <ContentWarning
+          courseId={courseId}
+          userId={user.id}
+          token={session.requestToken}
+          backTo={
+            lesson.courseHasSensitiveContent
+              ? libraryPath
+              : coursePath(courseId)
+          }
+        />
+      </LibrarySurface>
+    );
+  }
   if (!lesson || (!lesson.quizVersion && !snapshot.data)) {
     return (
       <LibraryLoading

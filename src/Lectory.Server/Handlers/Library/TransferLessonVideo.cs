@@ -116,6 +116,7 @@ namespace Lectory.Server.Handlers.Library
             lesson.CourseId = request.CourseId;
             lesson.Title = details.Title.Trim();
             lesson.Description = details.Description?.Trim();
+            lesson.HasSensitiveContent = details.HasSensitiveContent ?? lesson.HasSensitiveContent;
             lesson.VideoPath = files.RelativePath;
             try
             {

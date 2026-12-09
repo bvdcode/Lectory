@@ -18,7 +18,7 @@ namespace Lectory.Server.Migrations
         // If you encounter a merge conflict in the line below, it means you need to
         // discard one of the migration branches and recreate its migrations on top of
         // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-        public override string LastMigrationId => "20261206004624_AddCourseFavorites";
+        public override string LastMigrationId => "20261209182043_AddContentWarnings";
 
         protected override void BuildModel(ModelBuilder modelBuilder)
         {
@@ -97,6 +97,9 @@ namespace Lectory.Server.Migrations
                     b.Property<string>("Description")
                         .HasMaxLength(2000)
                         .HasColumnType("character varying(2000)");
+
+                    b.Property<bool>("HasSensitiveContent")
+                        .HasColumnType("boolean");
 
                     b.PrimitiveCollection<string[]>("Tags")
                         .HasColumnType("text[]");
@@ -321,6 +324,9 @@ namespace Lectory.Server.Migrations
 
                     b.Property<string>("Description")
                         .HasColumnType("text");
+
+                    b.Property<bool>("HasSensitiveContent")
+                        .HasColumnType("boolean");
 
                     b.Property<Guid?>("QuizVersion")
                         .IsConcurrencyToken()

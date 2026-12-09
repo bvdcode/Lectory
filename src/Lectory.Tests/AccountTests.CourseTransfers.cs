@@ -36,7 +36,7 @@ namespace Lectory.Tests
                 JsonElement session = await SessionAsync(admin);
                 const string library = "/api/library/categories";
                 using HttpResponseMessage created = await SendAsync(admin, session, HttpMethod.Post, library,
-                    new { title = "Drawing", authorName = "School", category = " Art ", tags = new[] { " Charcoal ", "CHARCOAL" }, description = "Course details", coverData = Convert.ToBase64String(image) });
+                    new { title = "Drawing", authorName = "School", category = " Art ", tags = new[] { " Charcoal ", "CHARCOAL" }, description = "Course details", coverData = Convert.ToBase64String(image), hasSensitiveContent = true });
                 Guid categoryId = await ResultIdAsync(created);
                 CatalogEntryDto[] index = (await admin.GetFromJsonAsync<CatalogEntryDto[]>("/api/library/catalog"))!;
                 Assert.That(index.Single().Category, Is.EqualTo("Art"));
@@ -46,7 +46,7 @@ namespace Lectory.Tests
                 string sourceCourse = $"{library}/{categoryId}";
                 string description = "## Full transcript\n" + new string('x', 3100);
                 using HttpResponseMessage videoLesson = await SendAsync(admin, session, HttpMethod.Post, "/api/library/lessons",
-                    new { categoryId, title = "01. Video", description, videoPath = "lesson.mp4" });
+                    new { categoryId, title = "01. Video", description, videoPath = "lesson.mp4", hasSensitiveContent = true });
                 Guid lesson = await ResultIdAsync(videoLesson);
                 string sourceLesson = $"/api/library/lessons/{lesson}";
                 Guid quiz = await AddTransferQuizAsync(admin, session, sourceCourse, image);
@@ -176,10 +176,12 @@ namespace Lectory.Tests
                 Assert.That(copied.Course.Title, Is.EqualTo("Drawing"));
                 Assert.That(copied.Course.AuthorName, Is.EqualTo("School"));
                 Assert.That(copied.Course.Description, Is.EqualTo("Course details"));
+                Assert.That(copied.Course.HasSensitiveContent, Is.True);
                 Assert.That(await importer.GetByteArrayAsync($"{library}/{import}/cover"), Is.EqualTo(image));
                 Assert.That(copied.Lessons.Select(item => item.BlockId), Is.All.EqualTo(copied.Blocks.Single().Id));
                 LessonDto copiedVideo = copied.Lessons.Single(item => item.QuizVersion is null);
                 Assert.That(copiedVideo.Description, Is.EqualTo(description));
+                Assert.That(copiedVideo.HasSensitiveContent, Is.True);
                 Assert.That(copiedVideo.Id, Is.Not.EqualTo(lesson));
                 string copiedPath = $"/api/library/lessons/{copiedVideo.Id}";
                 Assert.That(await importer.GetByteArrayAsync(copiedPath + "/video"), Is.EqualTo(video));

@@ -26,6 +26,7 @@ namespace Lectory.Server.Handlers.Library
                         Category = course.Category,
                         Tags = course.Tags,
                         CoverVersion = course.CoverVersion,
+                        HasSensitiveContent = course.HasSensitiveContent,
                         LessonCount = course.Lessons.Count,
                     },
                     course.Lessons.OrderBy(lesson => lesson.Title).ThenBy(lesson => lesson.Id)
@@ -34,6 +35,8 @@ namespace Lectory.Server.Handlers.Library
                             Id = lesson.Id,
                             CourseId = course.Id,
                             CourseTitle = course.Title,
+                            CourseHasSensitiveContent = course.HasSensitiveContent,
+                            HasSensitiveContent = lesson.HasSensitiveContent,
                             Title = lesson.Title,
                             QuizVersion = lesson.QuizVersion,
                             BlockId = lesson.BlockId,
