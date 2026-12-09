@@ -89,7 +89,7 @@ export default function LibraryToolbarSearch({ userId }: { userId: string }) {
   const filterLabel = t("library.catalog.filters");
   const filterButton = (
     <IconButton
-      size="small"
+      size={expanded ? "small" : "medium"}
       data-standalone-catalog-filter={!expanded || undefined}
       aria-label={filterLabel}
       aria-haspopup="dialog"
@@ -101,7 +101,7 @@ export default function LibraryToolbarSearch({ userId }: { userId: string }) {
         variant="dot"
         invisible={!Object.values(filters).some(Boolean)}
       >
-        <TuneRounded fontSize="small" />
+        <TuneRounded fontSize={expanded ? "small" : "medium"} />
       </Badge>
     </IconButton>
   );
@@ -121,9 +121,7 @@ export default function LibraryToolbarSearch({ userId }: { userId: string }) {
     >
       <Box>
         <Stack direction="row" sx={{ alignItems: "center" }}>
-          {!expanded && location.pathname !== libraryPath && (
-            <CatalogFavoritesShortcut selection={selection} />
-          )}
+          {!expanded && <CatalogFavoritesShortcut selection={selection} />}
           {!expanded && <Tooltip title={filterLabel}>{filterButton}</Tooltip>}
           <Tooltip title={label}>
             <IconButton
@@ -131,14 +129,13 @@ export default function LibraryToolbarSearch({ userId }: { userId: string }) {
               aria-label={label}
               aria-keyshortcuts="Control+F Meta+F"
               aria-expanded={expanded}
-              size="small"
               onClick={() => {
                 setValue(applied);
                 setQuery(applied);
                 setExpanded(true);
               }}
             >
-              <SearchRounded fontSize="small" />
+              <SearchRounded />
             </IconButton>
           </Tooltip>
         </Stack>

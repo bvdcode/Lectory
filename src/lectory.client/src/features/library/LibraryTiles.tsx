@@ -73,6 +73,7 @@ export function LibraryTile({
       variant="outlined"
       sx={{
         position: "relative",
+        isolation: "isolate",
         "&:hover": { borderColor: "primary.main" },
       }}
     >

@@ -1,6 +1,6 @@
 import BookmarkBorderRounded from "@mui/icons-material/BookmarkBorderRounded";
 import BookmarkRounded from "@mui/icons-material/BookmarkRounded";
-import { IconButton, Tooltip } from "@mui/material";
+import { IconButton } from "@mui/material";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { favoritesKey, useCourseFavorites, writeFavorite } from "./favoriteApi";
@@ -45,25 +45,21 @@ export default function CourseFavoriteButton({
           : "library.catalog.addFavorite",
       );
   return (
-    <Tooltip title={label} disableInteractive>
-      <span>
-        <IconButton
-          size="small"
-          color={saved ? "primary" : "default"}
-          aria-label={label}
-          aria-pressed={saved}
-          loading={favorites.isPending || toggle.isPending}
-          onClick={() => {
-            if (unavailable) {
-              void favorites.refetch();
-            } else {
-              toggle.mutate(!saved);
-            }
-          }}
-        >
-          {saved ? <BookmarkRounded /> : <BookmarkBorderRounded />}
-        </IconButton>
-      </span>
-    </Tooltip>
+    <IconButton
+      size="small"
+      color={saved ? "primary" : "default"}
+      aria-label={label}
+      aria-pressed={saved}
+      loading={favorites.isPending || toggle.isPending}
+      onClick={() => {
+        if (unavailable) {
+          void favorites.refetch();
+        } else {
+          toggle.mutate(!saved);
+        }
+      }}
+    >
+      {saved ? <BookmarkRounded /> : <BookmarkBorderRounded />}
+    </IconButton>
   );
 }
