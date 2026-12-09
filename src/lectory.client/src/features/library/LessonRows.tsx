@@ -17,7 +17,7 @@ import { lessonPath } from "./libraryRoutes";
 import { LibraryDescriptionExcerpt } from "./LibraryDescription";
 import AttachmentIndicator from "./AttachmentIndicator";
 import StudyStatus from "./StudyStatus";
-import type { LessonProgress } from "./studyApi";
+import { countedProgress, type LessonProgress } from "./studyApi";
 function Thumbnail({ lesson }: { lesson: Lesson }) {
   const [failed, setFailed] = useState(false);
   return (
@@ -66,9 +66,10 @@ export default function LessonRows({
     <Paper variant="outlined" sx={{ overflow: "hidden" }}>
       <List disablePadding>
         {lessons.map((lesson, i) => {
-          const percent =
+          const percent = countedProgress(
             progress?.find((entry) => entry.lessonId === lesson.id)?.percent ??
-            0;
+              0,
+          );
           return (
             <Box component="li" key={lesson.id}>
               {i > 0 && <Divider />}

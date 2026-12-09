@@ -93,6 +93,36 @@ test("personal shelves use latest activity and skip completed courses, duplicate
   });
 });
 
+test("personal shelves ignore incidental playback at either progress level", () => {
+  const courses = [
+    entry(1, { category: "Art" }),
+    entry(2, { category: "Art" }),
+    entry(3, { category: "Programming" }),
+  ];
+  const progress = {
+    courseId: "1",
+    lessonId: "a",
+    percent: 1,
+    lastStudiedAt: "2026-12-08T10:00:00Z",
+  };
+  for (const percent of [1, 3]) {
+    expect(studyShelves(courses, [{ ...progress, percent }], "en", 4)).toEqual({
+      continuing: [],
+      recommended: [],
+    });
+  }
+  const started = { ...progress, percent: 4 };
+  const brief = {
+    ...progress,
+    lessonId: "b",
+    lastStudiedAt: "2026-12-08T10:01:00Z",
+  };
+  expect(studyShelves(courses, [started, brief], "en", 4)).toEqual({
+    continuing: [{ id: "1", lesson: started }],
+    recommended: ["2"],
+  });
+});
+
 test("filters only display labels that narrow the catalog", () => {
   const classified = entry(1, {
     authorName: "School",

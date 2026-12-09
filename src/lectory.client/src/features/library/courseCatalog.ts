@@ -1,6 +1,10 @@
 import type { CatalogEntry } from "./libraryApi";
 import { coursePath, lessonPath } from "./libraryRoutes";
-import type { LessonProgress } from "./studyApi";
+import {
+  countedCourseProgress,
+  countedProgress,
+  type LessonProgress,
+} from "./studyApi";
 
 export const catalogFilterNames = ["category", "school", "tag"] as const;
 export type CatalogFilters = { category: string; school: string; tag: string };
@@ -206,12 +210,13 @@ export function studyShelves(
 ) {
   const studied = new Map<string, { sum: number; latest: LessonProgress }>();
   for (const entry of progress) {
-    if (entry.percent <= 0) {
+    const percent = countedProgress(entry.percent);
+    if (!percent) {
       continue;
     }
     const old = studied.get(entry.courseId);
     studied.set(entry.courseId, {
-      sum: (old?.sum ?? 0) + entry.percent,
+      sum: (old?.sum ?? 0) + percent,
       latest:
         old &&
         Date.parse(old.latest.lastStudiedAt) > Date.parse(entry.lastStudiedAt)
@@ -229,6 +234,10 @@ export function studyShelves(
       if (!history) {
         return [];
       }
+      const percent = countedCourseProgress(history.sum, entry.lessonCount);
+      if (!percent) {
+        return [];
+      }
       if (entry.category) {
         categories.add(key(entry.category));
       }
@@ -239,9 +248,7 @@ export function studyShelves(
         tags.add(key(tag));
       }
       titles.add(key(entry.title));
-      return history.sum < 100 * entry.lessonCount
-        ? [{ id: entry.id, lesson: history.latest }]
-        : [];
+      return percent < 100 ? [{ id: entry.id, lesson: history.latest }] : [];
     })
     .sort(
       (a, b) =>

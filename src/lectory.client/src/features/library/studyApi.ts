@@ -43,6 +43,16 @@ export function useStudyProgress(user: string) {
     staleTime: 30000,
   });
 }
+export function countedProgress(percent: number) {
+  return percent > 1 ? percent : 0;
+}
+
+export function countedCourseProgress(total: number, count: number) {
+  return count > 0
+    ? countedProgress(Math.min(100, Math.floor(total / count)))
+    : 0;
+}
+
 export function coursePercent(
   entries: Pick<LessonProgress, "courseId" | "percent">[] | undefined,
   courseId: string,
@@ -50,10 +60,8 @@ export function coursePercent(
 ) {
   const total = (entries ?? [])
     .filter((p) => p.courseId === courseId)
-    .reduce((sum, p) => sum + p.percent, 0);
-  return count && total
-    ? Math.max(1, Math.min(100, Math.floor(total / count)))
-    : 0;
+    .reduce((sum, p) => sum + countedProgress(p.percent), 0);
+  return countedCourseProgress(total, count);
 }
 export function updateProgress(
   client: QueryClient,

@@ -21,7 +21,12 @@ import {
 } from "./libraryApi";
 import { coursePath } from "./libraryRoutes";
 import { useLibraryEditMode } from "./libraryEditMode";
-import { playbackKey, readPlayback, useStudyProgress } from "./studyApi";
+import {
+  countedProgress,
+  playbackKey,
+  readPlayback,
+  useStudyProgress,
+} from "./studyApi";
 import LessonNotes from "./LessonNotes";
 import LessonHeading from "./LessonHeading";
 import LessonAttachmentEditor from "./LessonAttachmentEditor";
@@ -58,9 +63,11 @@ function LessonViewer({ id, user, session }: AccountPage & { id: string }) {
     enabled: !!lesson && !lesson.quizVersion,
   });
   const progress = useStudyProgress(user.id);
-  const percent = Math.max(
-    snapshot.data?.percent ?? 0,
-    progress.data?.find((entry) => entry.lessonId === id)?.percent ?? 0,
+  const percent = countedProgress(
+    Math.max(
+      snapshot.data?.percent ?? 0,
+      progress.data?.find((entry) => entry.lessonId === id)?.percent ?? 0,
+    ),
   );
   const courseId = lesson?.categoryId ?? "";
   const shelf = useQuery({
