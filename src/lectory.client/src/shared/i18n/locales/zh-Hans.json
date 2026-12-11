@@ -224,8 +224,11 @@
     "contentWarning": {
       "setting": "内容提示",
       "title": "面向专业人士的内容",
-      "description": "本课程可能包含普通观众不太熟悉的专业实践画面。",
-      "continue": "此课程不再询问"
+      "description": "课程中可能包含医疗和兽医操作、伤情分析或事件现场勘查的画面。",
+      "openCourse": "打开课程",
+      "openLesson": "打开课时",
+      "remembered": "你的选择将保存在此课程中。",
+      "remember": "此课程不再询问"
     },
     "viewCover": "查看课程封面",
     "selectCover": "选择封面",

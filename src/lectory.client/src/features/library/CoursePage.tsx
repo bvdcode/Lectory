@@ -85,9 +85,31 @@ function CourseShelf({ id, user, session }: AccountPage & { id: string }) {
   const credentials = { userId: user.id, requestToken: session.requestToken };
   const close = () => setDialog(null);
   const showOutline = !locked && groups.outline.length > 1;
+  const description = category.description && (
+    <LibraryDescription text={category.description} hideImages={locked} />
+  );
+  const courseLessons = (
+    <CourseLessons
+      key={String(editable && !locked)}
+      courseId={id}
+      lessons={lessons}
+      blocks={shelf.data.blocks}
+      groups={groups}
+      progress={progress.data}
+      user={user}
+      session={session}
+      editable={editable && !locked}
+    />
+  );
   return (
-    <LibrarySurface showScrollTop>
-      <Box sx={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)" }}>
+    <LibrarySurface fill={locked} showScrollTop={!locked}>
+      <Box
+        sx={{
+          display: "grid",
+          gridTemplateColumns: "minmax(0, 1fr)",
+          flex: locked ? 1 : undefined,
+        }}
+      >
         <Stack
           spacing={{ xs: 2, md: 2.5 }}
           sx={{ gridArea: "1 / 1", minWidth: 0 }}
@@ -141,35 +163,22 @@ function CourseShelf({ id, user, session }: AccountPage & { id: string }) {
                 />
               </Stack>
             </Stack>
-            {locked && (
-              <ContentWarning
-                courseId={id}
-                userId={user.id}
-                token={session.requestToken}
-              />
-            )}
             <CourseTags category={category.category} tags={category.tags} />
-            {category.description && (
-              <LibraryDescription
-                text={category.description}
-                hideImages={locked}
-              />
-            )}
+            {description}
           </Stack>
-          {!locked && (
+          {locked ? (
+            <ContentWarning
+              courseId={id}
+              userId={user.id}
+              token={session.requestToken}
+              action={t("library.contentWarning.openCourse")}
+            >
+              {courseLessons}
+            </ContentWarning>
+          ) : (
             <>
               <Divider />
-              <CourseLessons
-                key={String(editable)}
-                courseId={id}
-                lessons={lessons}
-                blocks={shelf.data.blocks}
-                groups={groups}
-                progress={progress.data}
-                user={user}
-                session={session}
-                editable={editable}
-              />
+              {courseLessons}
             </>
           )}
           {editable && dialog === "edit" && (

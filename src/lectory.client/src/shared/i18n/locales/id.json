@@ -224,8 +224,11 @@
     "contentWarning": {
       "setting": "Pemberitahuan konten",
       "title": "Materi untuk spesialis",
-      "description": "Kursus ini mungkin memuat rekaman praktik profesional yang kurang familier bagi khalayak umum.",
-      "continue": "Jangan tanya lagi untuk kursus ini"
+      "description": "Kursus ini mungkin memuat rekaman prosedur medis dan kedokteran hewan, pembahasan cedera, atau pemeriksaan lokasi kejadian.",
+      "openCourse": "Buka kursus",
+      "openLesson": "Buka pelajaran",
+      "remembered": "Pilihan Anda akan disimpan untuk kursus ini.",
+      "remember": "Jangan tanya lagi untuk kursus ini"
     },
     "viewCover": "Lihat sampul kursus",
     "selectCover": "Pilih sampul",

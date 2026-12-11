@@ -23,9 +23,11 @@ import { libraryPath } from "./libraryRoutes";
 
 export default function LibrarySurface({
   children,
+  fill = false,
   showScrollTop = false,
 }: {
   children: ReactNode;
+  fill?: boolean;
   showScrollTop?: boolean;
 }) {
   const { t } = useTranslation();
@@ -58,7 +60,11 @@ export default function LibrarySurface({
                 )
             : undefined
         }
-        sx={(theme) => ({ ...pageScrollSurface(theme), flex: 1 })}
+        sx={(theme) => ({
+          ...pageScrollSurface(theme),
+          flex: 1,
+          ...(fill && { display: "flex", flexDirection: "column" }),
+        })}
       >
         <Container
           maxWidth="lg"
@@ -66,9 +72,19 @@ export default function LibrarySurface({
             px: pagePadding,
             pt: { xs: 2, sm: 3 },
             pb: showScrollTop ? 10 : { xs: 2, sm: 3 },
+            ...(fill && {
+              display: "flex",
+              flexDirection: "column",
+              flex: "1 0 auto",
+            }),
           }}
         >
-          <Stack spacing={{ xs: 2, md: 2.5 }}>{children}</Stack>
+          <Stack
+            spacing={{ xs: 2, md: 2.5 }}
+            sx={fill ? { flex: 1 } : undefined}
+          >
+            {children}
+          </Stack>
         </Container>
       </Box>
       <Fade

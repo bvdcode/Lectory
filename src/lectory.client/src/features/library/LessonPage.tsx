@@ -16,6 +16,7 @@ import LibrarySurface, { LibraryLoading } from "./LibrarySurface";
 import {
   courseShelfKey,
   libraryQueryKey,
+  posterUrl,
   readCourse,
   readLesson,
 } from "./libraryApi";
@@ -51,6 +52,7 @@ function LessonViewer({ id, user, session }: AccountPage & { id: string }) {
   const editing = editSession !== null && editSession === editorSession;
   const closeEditor = () => setEditorSession(null);
   const [deleting, setDeleting] = useState(false);
+  const [opened, setOpened] = useState(false);
   const entry = useQuery({
     queryKey: libraryQueryKey(user.id, "lesson", id),
     queryFn: ({ signal }) => readLesson(id, signal),
@@ -61,6 +63,7 @@ function LessonViewer({ id, user, session }: AccountPage & { id: string }) {
   const courseId = lesson?.categoryId ?? "";
   const locked =
     lesson &&
+    !opened &&
     (lesson.courseHasSensitiveContent || lesson.hasSensitiveContent) &&
     !hasCourseConfirmation(user, courseId);
   const files = useLessonAttachments(user.id, id, Boolean(lesson && !locked));
@@ -89,12 +92,32 @@ function LessonViewer({ id, user, session }: AccountPage & { id: string }) {
           courseId={courseId}
           userId={user.id}
           token={session.requestToken}
+          action={t("library.contentWarning.openLesson")}
+          onContinue={() => setOpened(true)}
+          player={!lesson.quizVersion}
           backTo={
             lesson.courseHasSensitiveContent
               ? libraryPath
               : coursePath(courseId)
           }
-        />
+        >
+          <Box
+            sx={{
+              height: "100%",
+              bgcolor: "brand.main",
+              backgroundImage: lesson.quizVersion
+                ? undefined
+                : `url("${posterUrl(lesson)}")`,
+              backgroundSize: "contain",
+              backgroundPosition: "center",
+              backgroundRepeat: "no-repeat",
+              filter: "blur(1rem)",
+            }}
+          />
+        </ContentWarning>
+        {lesson.description && (
+          <LibraryDescription text={lesson.description} hideImages />
+        )}
       </LibrarySurface>
     );
   }

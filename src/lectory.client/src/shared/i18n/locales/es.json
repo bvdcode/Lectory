@@ -226,8 +226,11 @@
     "contentWarning": {
       "setting": "Aviso sobre el contenido",
       "title": "Material para especialistas",
-      "description": "El curso puede incluir imágenes de la práctica profesional que resulten poco habituales para el público general.",
-      "continue": "No volver a preguntar en este curso"
+      "description": "El curso puede incluir imágenes de procedimientos médicos y veterinarios, análisis de lesiones o inspecciones de lugares de incidentes.",
+      "openCourse": "Abrir curso",
+      "openLesson": "Abrir lección",
+      "remembered": "Tu elección se guardará para este curso.",
+      "remember": "No volver a preguntar en este curso"
     },
     "viewCover": "Ver portada del curso",
     "selectCover": "Elegir portada",

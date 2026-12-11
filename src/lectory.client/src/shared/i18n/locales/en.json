@@ -224,8 +224,11 @@
     "contentWarning": {
       "setting": "Content notice",
       "title": "Materials for specialists",
-      "description": "This course may include footage from professional practice that some viewers are unfamiliar with.",
-      "continue": "Don’t ask again for this course"
+      "description": "The course may include footage of medical and veterinary procedures, injury reviews, or examinations of incident scenes.",
+      "openCourse": "Open course",
+      "openLesson": "Open lesson",
+      "remembered": "Your choice will be saved for this course.",
+      "remember": "Don’t ask again for this course"
     },
     "viewCover": "View course cover",
     "selectCover": "Choose cover",
