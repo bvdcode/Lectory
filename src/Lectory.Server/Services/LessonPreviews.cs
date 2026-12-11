@@ -34,7 +34,7 @@ namespace Lectory.Server.Services
         private const int PosterMaximumEdge = 1920;
         private const int ThumbnailMaximumWidth = 480;
         private const int ThumbnailMaximumHeight = 270;
-        private const string PreviewFailureVersion = "3";
+        private const string PreviewFailureVersion = "4";
         private static readonly TimeSpan VideoInfoLifetime = TimeSpan.FromMinutes(15);
         private readonly SemaphoreSlim _workers = new(1);
         private readonly MediaEngine _engine = new MediaEngineBuilder().AddContainer(new Mp4ReaderFactory(new() { TimestampMode = Mp4TimestampMode.LinearMovie }))

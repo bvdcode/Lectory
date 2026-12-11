@@ -11,19 +11,20 @@
     <PackageReference Include="Lib.Net.Http.WebPush" Version="3.3.1" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" Version="11.0.0" />
     <PackageReference Include="Microsoft.AspNetCore.DataProtection.EntityFrameworkCore" Version="11.0.0" />
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="11.0.1" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="11.0.0" PrivateAssets="all" Condition="'$(Configuration)' == 'Migrations'" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="11.0.0" />
-    <PackageReference Include="Mediana" Version="0.1.80" />
-    <PackageReference Include="Mediana.Containers.Mp4" Version="0.1.80" />
-    <PackageReference Include="Mediana.Containers.Matroska" Version="0.1.80" />
-    <PackageReference Include="Mediana.Containers.Ogg" Version="0.1.80" />
-    <PackageReference Include="Mediana.Codecs.H264" Version="0.1.80" />
-    <PackageReference Include="Mediana.Codecs.Vp8" Version="0.1.80" />
-    <PackageReference Include="Mediana.Codecs.Vp9" Version="0.1.80" />
-    <PackageReference Include="Mediana.Codecs.Av1" Version="0.1.80" />
-    <PackageReference Include="Mediana.Codecs.Hevc" Version="0.1.80" />
-    <PackageReference Include="Mediana.Codecs.Theora" Version="0.1.80" />
-    <PackageReference Include="Mediana.Codecs.Png" Version="0.1.80" />
+    <PackageReference Include="Mediana" Version="0.1.86" />
+    <PackageReference Include="Mediana.Containers.Mp4" Version="0.1.86" />
+    <PackageReference Include="Mediana.Containers.Matroska" Version="0.1.86" />
+    <PackageReference Include="Mediana.Containers.Ogg" Version="0.1.86" />
+    <PackageReference Include="Mediana.Codecs.H264" Version="0.1.86" />
+    <PackageReference Include="Mediana.Codecs.Vp8" Version="0.1.86" />
+    <PackageReference Include="Mediana.Codecs.Vp9" Version="0.1.86" />
+    <PackageReference Include="Mediana.Codecs.Av1" Version="0.1.86" />
+    <PackageReference Include="Mediana.Codecs.Hevc" Version="0.1.86" />
+    <PackageReference Include="Mediana.Codecs.Theora" Version="0.1.86" />
+    <PackageReference Include="Mediana.Codecs.Png" Version="0.1.86" />
     <ProjectReference Include="../lectory.client/lectory.client.esproj">
       <ReferenceOutputAssembly>false</ReferenceOutputAssembly>
     </ProjectReference>
