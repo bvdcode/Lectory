@@ -18,11 +18,16 @@ export function subtitleUrl(lesson: string, track: SubtitleTrack) {
   return `${subtitlesPath(lesson)}/${encodeURIComponent(track.language)}/${track.fingerprint}.vtt`;
 }
 
-export function useLessonSubtitles(user: string, lesson: string) {
+export function useLessonSubtitles(
+  user: string,
+  lesson: string,
+  enabled = true,
+) {
   return useQuery({
     queryKey: subtitleKey(user, lesson),
     queryFn: async ({ signal }): Promise<SubtitleTrack[]> =>
       (await fetchApi(subtitlesPath(lesson), { signal })).json(),
+    enabled,
     retry: false,
   });
 }

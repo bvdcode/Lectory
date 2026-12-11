@@ -198,6 +198,7 @@
       "language": "Idioma de los subtítulos",
       "import": "Importar subtítulos",
       "invalid": "Usa un archivo SRT o VTT en UTF-8 de hasta 2 MB y un código de idioma válido.",
+      "replaceWarning": "Los subtítulos del vídeo actual no se trasladarán al nuevo archivo.",
       "off": "Desactivados"
     },
     "lessonTotal_one": "{{count}} lección",

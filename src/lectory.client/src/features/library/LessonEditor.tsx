@@ -14,6 +14,7 @@ import { libraryQueryKey, saveItem, type Lesson } from "./libraryApi";
 import LessonEditorResources from "./LessonEditorResources";
 import LessonVideoActions from "./LessonVideoActions";
 import ContentWarningSwitch from "./ContentWarningSwitch";
+import { useLessonSubtitles } from "./subtitleApi";
 import VideoUploadProgress from "./VideoUploadProgress";
 import {
   uploadLesson,
@@ -66,6 +67,8 @@ export default function LessonEditor({
   useEffect(() => () => controller.current?.abort(), []);
   const hasMedia = Boolean(file || lesson?.videoPath);
   const ready = Boolean(title.trim() && (hasMedia || description.trim()));
+  const existingVideo = Boolean(lesson?.videoPath && !lesson.isAudio);
+  const subtitles = useLessonSubtitles(userId, lesson?.id ?? "", existingVideo);
 
   function select(next?: File) {
     if (!next) {
@@ -239,6 +242,14 @@ export default function LessonEditor({
             {file.name}
           </Typography>
         )}
+        {file &&
+          existingVideo &&
+          !videoRejected &&
+          subtitles.data?.length !== 0 && (
+            <Alert severity="warning">
+              {t("library.subtitles.replaceWarning")}
+            </Alert>
+          )}
         <TextField
           label={t("library.title")}
           autoFocus

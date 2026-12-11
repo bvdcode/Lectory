@@ -198,6 +198,7 @@
       "language": "Subtitle language",
       "import": "Import subtitles",
       "invalid": "Use a UTF-8 SRT or VTT file up to 2 MB and a valid language code.",
+      "replaceWarning": "The current video's subtitles won't carry over to the new file.",
       "off": "Off"
     },
     "lessonTotal_one": "{{count}} lesson",
