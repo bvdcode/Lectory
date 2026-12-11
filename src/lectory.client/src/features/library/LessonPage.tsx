@@ -233,14 +233,6 @@ function LessonViewer({ id, user, session }: AccountPage & { id: string }) {
                 />
               </Suspense>
             </Box>
-            <Box data-lesson-notes sx={{ minWidth: 0 }}>
-              <LessonNotes
-                user={user.id}
-                lesson={lesson.id}
-                token={session.requestToken}
-                videoRef={videoRef}
-              />
-            </Box>
             {hasDetails && (
               <Stack spacing={1.5} sx={{ minWidth: 0 }}>
                 {attachments}
@@ -249,6 +241,14 @@ function LessonViewer({ id, user, session }: AccountPage & { id: string }) {
                 )}
               </Stack>
             )}
+            <Box data-lesson-notes sx={{ minWidth: 0 }}>
+              <LessonNotes
+                user={user.id}
+                lesson={lesson.id}
+                token={session.requestToken}
+                videoRef={videoRef}
+              />
+            </Box>
           </Stack>
         )
       )}
