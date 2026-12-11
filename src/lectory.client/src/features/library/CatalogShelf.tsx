@@ -171,6 +171,7 @@ export default function CatalogShelf({
         user={user}
         token={token}
         editable={editable}
+        completionMedal={completed}
         addedAt={
           user.isAdmin && (names.get(course.title) ?? 0) > 1
             ? addedAt(course.createdAt)

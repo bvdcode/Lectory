@@ -14,6 +14,7 @@ export default function CatalogCourseTile({
   editable,
   addedAt,
   percent,
+  completionMedal,
 }: {
   course: Course;
   to: string;
@@ -22,6 +23,7 @@ export default function CatalogCourseTile({
   editable: boolean;
   addedAt?: string;
   percent?: number;
+  completionMedal: boolean;
 }) {
   const { t } = useTranslation();
   return (
@@ -36,6 +38,7 @@ export default function CatalogCourseTile({
       description={course.description}
       addedAt={addedAt}
       percent={percent}
+      completionMedal={completionMedal}
       detail={t("library.lessonCount", { count: course.lessonCount })}
       actions={
         <>

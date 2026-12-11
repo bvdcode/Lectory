@@ -42,6 +42,7 @@ export function LibraryTile({
   description,
   detail,
   percent,
+  completionMedal = false,
   authorName,
   coverUrl,
   concealCover = false,
@@ -54,6 +55,7 @@ export function LibraryTile({
   description: string | null;
   detail?: string;
   percent?: number;
+  completionMedal?: boolean;
   authorName?: string | null;
   coverUrl?: string;
   concealCover?: boolean;
@@ -95,6 +97,7 @@ export function LibraryTile({
           importing={Boolean(transfer)}
           hasActions={Boolean(actions)}
           percent={percent}
+          completionMedal={completionMedal}
         />
         <CardContent sx={{ width: "100%", minWidth: 0, flex: 1 }}>
           <Typography
