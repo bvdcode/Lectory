@@ -10,12 +10,13 @@ import {
 } from "./catalogLocation";
 
 export default function CatalogFavoritesShortcut({
-  selection: { favorites, query, filters },
+  selection: { scope, query, filters },
 }: {
   selection: ReturnType<typeof readCatalogLocation>;
 }) {
   const { t } = useTranslation();
   const label = t("library.catalog.favorites");
+  const favorites = scope === "favorites";
   return (
     <IconButton
       component={Link}

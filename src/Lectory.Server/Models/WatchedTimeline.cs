@@ -8,7 +8,13 @@ namespace Lectory.Server.Models
 {
     internal static class WatchedTimeline
     {
+        internal const string ResetPreference = "study-reset";
+
         public static string VideoKey(string path) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(path)));
+
+        public static string PlaybackKey(string path, Dictionary<string, string>? preferences)
+            => preferences?.GetValueOrDefault(ResetPreference) is string reset
+                ? VideoKey($"{reset}:{path}") : VideoKey(path);
 
         public static bool IsValid(long[] ranges, long duration)
         {

@@ -47,10 +47,12 @@ export default function LibraryTitle({
             component="bdi"
             title={title}
             sx={{
-              display: "block",
+              display: { xs: "-webkit-box", sm: "block" },
               overflow: "hidden",
               textOverflow: "ellipsis",
-              whiteSpace: "nowrap",
+              whiteSpace: { xs: "normal", sm: "nowrap" },
+              WebkitBoxOrient: "vertical",
+              WebkitLineClamp: 2,
             }}
           >
             {title}

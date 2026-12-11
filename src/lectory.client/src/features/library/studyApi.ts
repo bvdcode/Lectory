@@ -28,6 +28,13 @@ export const notesKey = (user: string, id: string) =>
   libraryQueryKey(user, "notes", id);
 const progressKey = (user: string) => libraryQueryKey(user, "progress");
 
+export async function resetStudyQueries(client: QueryClient, user: string) {
+  await Promise.all([
+    client.resetQueries({ queryKey: progressKey(user), exact: true }),
+    client.resetQueries({ queryKey: libraryQueryKey(user, "playback") }),
+  ]);
+}
+
 async function read<T>(url: string, signal: AbortSignal): Promise<T> {
   return (await fetchApi(url, { signal })).json();
 }

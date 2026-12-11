@@ -95,6 +95,19 @@
     "saveError": "Pengaturan tidak dapat disimpan. Periksa penerbit HTTPS, URL panggilan balik, dan rahasia klien."
   },
   "profile": {
+    "learning": {
+      "heading": "Pembelajaran",
+      "completed": "Kursus yang selesai",
+      "completedMenu": "Selesai",
+      "empty": "Belum ada kursus yang selesai.",
+      "resetProgress": "Reset semua progres",
+      "resetContent": "Reset konfirmasi konten",
+      "confirmProgress": "Progres pelajaran, posisi video, dan hasil kuis yang lulus di semua kursus akan dihapus. Catatan dan penanda tetap tersimpan.",
+      "confirmContent": "Pemberitahuan konten akan muncul lagi di semua kursus dan pelajaran yang ditandai.",
+      "reset": "Reset",
+      "progressReset": "Progres belajar telah direset.",
+      "contentReset": "Konfirmasi konten telah direset."
+    },
     "appearance": "Tampilan",
     "security": "Keamanan",
     "deviceNotifications": "Notifikasi di perangkat ini",

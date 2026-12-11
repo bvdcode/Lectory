@@ -1,6 +1,7 @@
 import { Chip, Stack, Typography } from "@mui/material";
 import type { Ref } from "react";
 import { useTranslation } from "react-i18next";
+import type { CatalogScope } from "./catalogLocation";
 import { catalogFilterNames, type CatalogFilters } from "./courseCatalog";
 
 const chipStyle = {
@@ -15,22 +16,18 @@ export default function CatalogHeading({
   heading,
   query,
   filters,
-  favorites,
+  scope,
   onChange,
 }: {
   heading: Ref<HTMLHeadingElement>;
   query: string;
   filters: CatalogFilters;
-  favorites: boolean;
+  scope: CatalogScope;
   onChange: (query: string, filters: CatalogFilters) => void;
 }) {
   const { t } = useTranslation();
   const active = catalogFilterNames.filter((name) => filters[name]);
-  const title = favorites
-    ? "library.catalog.favorites"
-    : query || active.length
-      ? "library.catalog.results"
-      : "library.catalog.all";
+  const title = catalogHeading(scope, Boolean(query || active.length));
 
   return (
     <Stack
@@ -64,4 +61,15 @@ export default function CatalogHeading({
       ))}
     </Stack>
   );
+}
+
+function catalogHeading(scope: CatalogScope, filtered: boolean) {
+  switch (scope) {
+    case "favorites":
+      return "library.catalog.favorites";
+    case "completed":
+      return "profile.learning.completed";
+    case "all":
+      return filtered ? "library.catalog.results" : "library.catalog.all";
+  }
 }

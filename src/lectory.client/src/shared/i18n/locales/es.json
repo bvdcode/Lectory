@@ -95,6 +95,19 @@
     "saveError": "No se pudo guardar la configuración. Comprueba el emisor HTTPS, la URL de devolución y el secreto del cliente."
   },
   "profile": {
+    "learning": {
+      "heading": "Aprendizaje",
+      "completed": "Cursos completados",
+      "completedMenu": "Completados",
+      "empty": "Aún no hay cursos completados.",
+      "resetProgress": "Restablecer todo el progreso",
+      "resetContent": "Restablecer confirmaciones de contenido",
+      "confirmProgress": "Se borrarán el progreso de las lecciones, las posiciones guardadas y los cuestionarios superados en todos los cursos de tu cuenta. Se conservarán tus notas y marcadores.",
+      "confirmContent": "Los avisos volverán a aparecer en todos los cursos y lecciones marcados.",
+      "reset": "Restablecer",
+      "progressReset": "Se restableció el progreso.",
+      "contentReset": "Se restablecieron las confirmaciones de contenido."
+    },
     "appearance": "Apariencia",
     "security": "Seguridad",
     "deviceNotifications": "Notificaciones en este dispositivo",

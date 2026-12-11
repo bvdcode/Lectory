@@ -1,8 +1,14 @@
 import { HubConnectionBuilder, LogLevel } from "@microsoft/signalr";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
+import { sessionKey } from "../accounts/accountsApi";
 import { libraryQueryKey } from "./libraryApi";
-import { notesKey, updateProgress, type LessonProgress } from "./studyApi";
+import {
+  notesKey,
+  resetStudyQueries,
+  updateProgress,
+  type LessonProgress,
+} from "./studyApi";
 
 export function useStudyLive(userId: string) {
   const client = useQueryClient();
@@ -43,6 +49,16 @@ export function useStudyLive(userId: string) {
     hub.on("NotesChanged", (lessonId: string) => {
       if (!closed) {
         void client.invalidateQueries({ queryKey: notesKey(userId, lessonId) });
+      }
+    });
+    hub.on("ProgressReset", () => {
+      if (!closed) {
+        void resetStudyQueries(client, userId);
+      }
+    });
+    hub.on("ContentConfirmationsReset", () => {
+      if (!closed) {
+        void client.invalidateQueries({ queryKey: sessionKey, exact: true });
       }
     });
     hub.onreconnected(refresh);

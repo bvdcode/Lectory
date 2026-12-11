@@ -11,6 +11,7 @@ import {
   type ImportCard,
 } from "./courseTransferApi";
 import CatalogShelf from "./CatalogShelf";
+import { readCatalogLocation } from "./catalogLocation";
 import CourseImportDialog from "./CourseImportDialog";
 import CourseEditor from "./CourseEditor";
 import LibrarySurface from "./LibrarySurface";
@@ -23,11 +24,14 @@ export default function CoursesPage({ user, session }: AccountPage) {
   const { editSession } = useLibraryEditMode();
   const editable = editSession !== null;
   const cache = useQueryClient();
-  usePageTitle(t("library.heading"));
   const navigate = useNavigate();
   const [adding, setAdding] = useState(false);
   const [importing, setImporting] = useState(false);
   const [params, setParams] = useSearchParams();
+  const { scope } = readCatalogLocation(params);
+  usePageTitle(
+    t(scope === "completed" ? "profile.learning.completed" : "library.heading"),
+  );
   const transferId = params.get("import") ?? "";
   function updateTransferId(id?: string) {
     const next = new URLSearchParams(params);

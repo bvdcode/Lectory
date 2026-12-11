@@ -5,6 +5,7 @@ import { settingsPageSurface } from "../../shared/pageLayout";
 import usePageTitle from "../../shared/usePageTitle";
 import LanguageSettings from "./LanguageSettings";
 import NotificationSettings from "./NotificationSettings";
+import ProfileLearningSettings from "./ProfileLearningSettings";
 import SecuritySettings from "./SecuritySettings";
 import TimeZoneSettings from "./TimeZoneSettings";
 import ThemeSettings from "./ThemeSettings";
@@ -42,20 +43,27 @@ export default function ProfilePage({ session, user, pushPermission }: Props) {
             >
               {Array.from(user.username)[0]?.toLocaleUpperCase()}
             </Avatar>
-            <Typography
-              component="h1"
-              variant="h6"
-              sx={{ overflowWrap: "anywhere" }}
-            >
-              {user.username}
-            </Typography>
+            <Stack sx={{ minWidth: 0 }}>
+              <Typography
+                component="h1"
+                variant="h6"
+                sx={{ overflowWrap: "anywhere" }}
+              >
+                {user.username}
+              </Typography>
+              {user.isAdmin && (
+                <Typography variant="caption" color="text.secondary">
+                  {t("auth.adminRole")}
+                </Typography>
+              )}
+            </Stack>
           </Stack>
-          {user.isAdmin && (
-            <Typography variant="body2" color="text.secondary">
-              {t("auth.adminRole")}
-            </Typography>
-          )}
         </Stack>
+        <Divider />
+        <ProfileLearningSettings
+          userId={user.id}
+          token={session.requestToken}
+        />
         <Divider />
         <Stack component="section" aria-labelledby={appearanceId} spacing={1.5}>
           <Typography component="h2" variant="h6" id={appearanceId}>

@@ -17,10 +17,11 @@ namespace Lectory.Server.Handlers.Study
             var entry = await db.Lessons.Where(l => l.Id == request.LessonId).Select(l => new
             {
                 l.VideoPath,
+                Preferences = db.Users.Where(user => user.Id == request.UserId).Select(user => user.Preferences).SingleOrDefault(),
                 Saved = db.LessonPlaybacks.Where(p => p.LessonId == l.Id && p.UserId == request.UserId && p.VideoPath == l.VideoPath)
                     .Select(p => new { p.PositionMs, p.Watched, p.Percent }).SingleOrDefault(),
             }).SingleOrDefaultAsync(ct);
-            return entry?.VideoPath is null ? null : new PlaybackDto(WatchedTimeline.VideoKey(entry.VideoPath), entry.Saved?.PositionMs ?? 0,
+            return entry?.VideoPath is null ? null : new PlaybackDto(WatchedTimeline.PlaybackKey(entry.VideoPath, entry.Preferences), entry.Saved?.PositionMs ?? 0,
                 entry.Saved?.Watched ?? [], entry.Saved?.Percent ?? 0);
         }
     }

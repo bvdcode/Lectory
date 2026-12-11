@@ -95,6 +95,19 @@
     "saveError": "Impossible d’enregistrer les paramètres. Vérifiez l’émetteur HTTPS, l’URL de rappel et le secret client."
   },
   "profile": {
+    "learning": {
+      "heading": "Apprentissage",
+      "completed": "Cours terminés",
+      "completedMenu": "Terminés",
+      "empty": "Aucun cours terminé pour le moment.",
+      "resetProgress": "Réinitialiser toute la progression",
+      "resetContent": "Réinitialiser les confirmations de contenu",
+      "confirmProgress": "La progression, les positions de lecture et les quiz réussis seront effacés pour tous les cours du compte. Vos notes et favoris seront conservés.",
+      "confirmContent": "Les avertissements réapparaîtront dans tous les cours et leçons concernés.",
+      "reset": "Réinitialiser",
+      "progressReset": "Progression réinitialisée.",
+      "contentReset": "Confirmations de contenu réinitialisées."
+    },
     "appearance": "Apparence",
     "security": "Sécurité",
     "deviceNotifications": "Notifications sur cet appareil",

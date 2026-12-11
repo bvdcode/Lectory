@@ -3,6 +3,7 @@ import { ApiError } from "../../shared/apiRequest";
 import { mergeWatched, watchedPercent } from "./watchedTimeline";
 import {
   playbackKey,
+  resetStudyQueries,
   updateProgress,
   writePlayback,
   type Playback,
@@ -13,6 +14,7 @@ export class PlaybackRecorder {
   private current: Playback;
   private pending: PlaybackUpdate | null = null;
   private sending = false;
+  private outdated = false;
   private lastSent = 0;
   private readonly client: QueryClient;
   private readonly user: string;
@@ -48,6 +50,15 @@ export class PlaybackRecorder {
     }
   }
   sample(video: HTMLVideoElement, immediate = false) {
+    const active = this.client.getQueryData<Playback>(
+      playbackKey(this.user, this.lesson),
+    );
+    if (
+      this.outdated ||
+      (active && active.videoKey !== this.current.videoKey)
+    ) {
+      return;
+    }
     const duration = Math.round(video.duration * 1000);
     if (
       !Number.isSafeInteger(duration) ||
@@ -101,7 +112,7 @@ export class PlaybackRecorder {
     }
   }
   async flush() {
-    if (this.sending || !this.pending) {
+    if (this.outdated || this.sending || !this.pending) {
       return;
     }
     this.sending = true;
@@ -115,13 +126,20 @@ export class PlaybackRecorder {
       this.onError(null);
       success = true;
     } catch (error) {
-      if (error instanceof Error) {
+      if (error instanceof ApiError && error.status === 409) {
+        this.outdated = true;
+        this.pending = null;
+        void resetStudyQueries(this.client, this.user);
+      } else if (error instanceof Error) {
         this.onError(error);
       }
-      if (!(
-        error instanceof ApiError &&
-        (error.status === 404 || error.status === 403 || error.status === 401)
-      )) {
+      if (
+        !this.outdated &&
+        !(
+          error instanceof ApiError &&
+          (error.status === 404 || error.status === 403 || error.status === 401)
+        )
+      ) {
         this.pending ??= update;
       }
     } finally {

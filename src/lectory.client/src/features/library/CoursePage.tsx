@@ -126,43 +126,63 @@ function CourseShelf({ id, user, session }: AccountPage & { id: string }) {
             <LibraryBreadcrumbs current={category.title} />
           </Box>
           <Stack spacing={1.5}>
-            <Stack
-              direction="row"
-              spacing={{ xs: 1.5, sm: 2.5 }}
-              sx={{ alignItems: "flex-start" }}
-            >
-              {cover && <CourseCover url={cover} concealed={locked} />}
-              <Stack spacing={0.75} sx={{ minWidth: 0, flex: 1 }}>
-                <Stack
-                  direction="row"
-                  spacing={0.5}
-                  sx={{ alignItems: "flex-start" }}
-                >
-                  <CourseFavoriteButton
-                    userId={user.id}
-                    courseId={category.id}
-                    token={session.requestToken}
-                  />
-                  <LibraryTitle
-                    title={category.title}
-                    variant="h3"
-                    edit={
-                      editable
-                        ? {
-                            label: t("library.editCourse"),
-                            onClick: () => setDialog("edit"),
-                          }
-                        : undefined
+            <Box
+              sx={{
+                display: "grid",
+                gridTemplateColumns: cover
+                  ? "auto minmax(0, 1fr)"
+                  : "minmax(0, 1fr)",
+                gridTemplateAreas: cover
+                  ? {
+                      xs: '"cover heading" "metadata metadata"',
+                      sm: '"cover heading" "cover metadata"',
                     }
-                  />
-                </Stack>
+                  : '"heading" "metadata"',
+                alignItems: "start",
+                columnGap: { xs: 1.5, sm: 2.5 },
+                rowGap: 0.75,
+              }}
+            >
+              {cover && (
+                <Box sx={{ gridArea: "cover" }}>
+                  <CourseCover url={cover} concealed={locked} />
+                </Box>
+              )}
+              <Stack
+                direction="row"
+                spacing={0.5}
+                sx={{
+                  gridArea: "heading",
+                  minWidth: 0,
+                  alignItems: "flex-start",
+                }}
+              >
+                <CourseFavoriteButton
+                  userId={user.id}
+                  courseId={category.id}
+                  token={session.requestToken}
+                />
+                <LibraryTitle
+                  title={category.title}
+                  variant="h3"
+                  edit={
+                    editable
+                      ? {
+                          label: t("library.editCourse"),
+                          onClick: () => setDialog("edit"),
+                        }
+                      : undefined
+                  }
+                />
+              </Stack>
+              <Box sx={{ gridArea: "metadata" }}>
                 <CourseMetadata
                   author={category.authorName}
                   percent={progress.data ? percent : undefined}
                   lessonCount={lessons.length}
                 />
-              </Stack>
-            </Stack>
+              </Box>
+            </Box>
             <CourseTags category={category.category} tags={category.tags} />
             {description}
           </Stack>

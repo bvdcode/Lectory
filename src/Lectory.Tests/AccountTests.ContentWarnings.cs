@@ -61,6 +61,15 @@ namespace Lectory.Tests
                 CourseShelfDto shelf = (await member.GetFromJsonAsync<CourseShelfDto>($"{courses}/{course}"))!;
                 Assert.That(shelf.Course.HasSensitiveContent, Is.True);
                 Assert.That(shelf.Lessons.Single().CourseHasSensitiveContent, Is.True);
+
+                using HttpResponseMessage ownerConfirmed = await SendAsync(admin, owner, HttpMethod.Put, preferences + key, new { value = "true" });
+                ownerConfirmed.EnsureSuccessStatusCode();
+                using HttpResponseMessage reset = await SendAsync(member, viewer, HttpMethod.Delete, preferences + "sensitive-courses");
+                Assert.That(reset.StatusCode, Is.EqualTo(HttpStatusCode.NoContent));
+                JsonElement cleared = (await SessionAsync(member)).GetProperty("user").GetProperty("preferences");
+                Assert.That(cleared.TryGetProperty(key, out _), Is.False);
+                Assert.That(cleared.EnumerateObject().Select(entry => entry.Name), Is.EquivalentTo(previous.EnumerateObject().Select(entry => entry.Name)));
+                Assert.That((await SessionAsync(admin)).GetProperty("user").GetProperty("preferences").GetProperty(key).GetString(), Is.EqualTo("true"));
             }
             finally
             {

@@ -3,6 +3,8 @@ import { libraryPath } from "./libraryRoutes";
 
 export const catalogQueryLength = 120;
 export const favoritesPath = `${libraryPath}?favorites=1`;
+export const completedPath = `${libraryPath}?completed=1`;
+export type CatalogScope = "all" | "favorites" | "completed";
 
 export function readCatalogLocation(params: URLSearchParams) {
   const filters: CatalogFilters = {
@@ -13,18 +15,18 @@ export function readCatalogLocation(params: URLSearchParams) {
   return {
     filters,
     query: params.get("q")?.slice(0, catalogQueryLength).trim() ?? "",
-    favorites: params.get("favorites") === "1",
+    scope: catalogScope(params),
   };
 }
 
 export function catalogDestination(
   query: string,
   filters: CatalogFilters,
-  favorites = false,
+  scope: CatalogScope = "all",
 ) {
   const params = new URLSearchParams();
-  if (favorites) {
-    params.set("favorites", "1");
+  if (scope !== "all") {
+    params.set(scope, "1");
   }
   if (query.trim()) {
     params.set("q", query.trim());
@@ -36,4 +38,11 @@ export function catalogDestination(
   }
   const search = params.toString();
   return search ? `${libraryPath}?${search}` : libraryPath;
+}
+
+function catalogScope(params: URLSearchParams): CatalogScope {
+  if (params.get("favorites") === "1") {
+    return "favorites";
+  }
+  return params.get("completed") === "1" ? "completed" : "all";
 }

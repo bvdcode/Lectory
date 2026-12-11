@@ -95,6 +95,19 @@
     "saveError": "Não foi possível salvar as configurações. Verifique o emissor HTTPS, a URL de retorno e o segredo do cliente."
   },
   "profile": {
+    "learning": {
+      "heading": "Aprendizagem",
+      "completed": "Cursos concluídos",
+      "completedMenu": "Concluídos",
+      "empty": "Ainda não há cursos concluídos.",
+      "resetProgress": "Repor todo o progresso",
+      "resetContent": "Repor confirmações de conteúdo",
+      "confirmProgress": "O progresso das aulas, as posições guardadas e os testes aprovados serão apagados em todos os cursos da conta. As notas e os favoritos serão mantidos.",
+      "confirmContent": "Os avisos voltarão a aparecer em todos os cursos e aulas assinalados.",
+      "reset": "Repor",
+      "progressReset": "Progresso de aprendizagem reposto.",
+      "contentReset": "Confirmações de conteúdo repostas."
+    },
     "appearance": "Aparência",
     "security": "Segurança",
     "deviceNotifications": "Notificações neste dispositivo",

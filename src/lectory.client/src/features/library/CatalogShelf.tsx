@@ -47,7 +47,9 @@ export default function CatalogShelf({
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
-  const { query, filters, favorites } = readCatalogLocation(params);
+  const { query, filters, scope } = readCatalogLocation(params);
+  const favorites = scope === "favorites";
+  const completed = scope === "completed";
   const heading = useRef<HTMLHeadingElement>(null);
   const columns = useCatalogColumns();
   const addedAt = useCourseAddedAt();
@@ -67,16 +69,22 @@ export default function CatalogShelf({
   const favoriteIds = useMemo(() => new Set(bookmarks.data), [bookmarks.data]);
   const hasFilters = Object.values(filters).some(Boolean);
   const searching = Boolean(query) || hasFilters;
-  const showingResults = searching || favorites;
+  const showingResults = searching || scope !== "all";
   const noResults =
     favorites && !query && !hasFilters
       ? "library.catalog.emptyFavorites"
-      : query
-        ? "library.noResults"
-        : "library.catalog.noMatches";
+      : completed && !searching
+        ? "profile.learning.empty"
+        : query
+          ? "library.noResults"
+          : "library.catalog.noMatches";
   const requestedPage = Number(params.get("page"));
   const page = browseCatalog(
-    entries ?? [],
+    (entries ?? []).filter(
+      (entry) =>
+        !completed ||
+        coursePercent(progress.data, entry.id, entry.lessonCount) === 100,
+    ),
     filters,
     requestedPage,
     i18n.language,
@@ -108,7 +116,10 @@ export default function CatalogShelf({
     queryFn: ({ signal }) => readCourseCards(ids, signal),
   });
   const details = new Map(cards.data?.map((course) => [course.id, course]));
-  const listQuery = favorites && bookmarks.isError ? bookmarks : cards;
+  const listQuery =
+    (completed && progress.isError && progress) ||
+    (favorites && bookmarks.isError && bookmarks) ||
+    cards;
   const names = new Map<string, number>();
   for (const entry of entries ?? []) {
     names.set(entry.title, (names.get(entry.title) ?? 0) + 1);
@@ -129,7 +140,7 @@ export default function CatalogShelf({
     return () => cancelAnimationFrame(frame);
   }, [
     catalogReady,
-    favorites,
+    scope,
     query,
     filters.category,
     filters.school,
@@ -228,9 +239,9 @@ export default function CatalogShelf({
             heading={heading}
             query={query}
             filters={filters}
-            favorites={favorites}
+            scope={scope}
             onChange={(value, selection) =>
-              void navigate(catalogDestination(value, selection, favorites))
+              void navigate(catalogDestination(value, selection, scope))
             }
           />
           {matches.isError && (
@@ -257,6 +268,7 @@ export default function CatalogShelf({
               {apiErrorMessage(listQuery.error, t)}
             </Alert>
           ) : (favorites && bookmarks.isPending) ||
+            (completed && progress.isPending) ||
             (query && matches.isPending && !page.entries.length) ? (
             <PageProgress />
           ) : !page.entries.length ? (

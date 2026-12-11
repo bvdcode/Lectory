@@ -95,6 +95,19 @@
     "saveError": "Could not save settings. Check the HTTPS issuer, callback URL and client secret."
   },
   "profile": {
+    "learning": {
+      "heading": "Learning",
+      "completed": "Completed courses",
+      "completedMenu": "Completed",
+      "empty": "No completed courses yet.",
+      "resetProgress": "Reset all progress",
+      "resetContent": "Reset content confirmations",
+      "confirmProgress": "This clears lesson progress, saved positions and passed quizzes across all courses in your account. Your notes and bookmarks will stay.",
+      "confirmContent": "Content notices will appear again in every marked course and lesson.",
+      "reset": "Reset",
+      "progressReset": "Learning progress reset.",
+      "contentReset": "Content confirmations reset."
+    },
     "appearance": "Appearance",
     "security": "Security",
     "deviceNotifications": "Notifications on this device",

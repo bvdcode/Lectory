@@ -92,6 +92,34 @@ namespace Lectory.Tests
                 using HttpResponseMessage stale = await SendAsync(member, viewer, HttpMethod.Delete, note + "?revision=" + first.Revision);
                 Assert.That(stale.StatusCode, Is.EqualTo(HttpStatusCode.Conflict));
 
+                byte[] image = await File.ReadAllBytesAsync(Path.Combine(TestContext.CurrentContext.TestDirectory, "Media", "answer.avif"));
+                Guid quiz = await AddTransferQuizAsync(admin, owner, $"/api/library/categories/{categoryId}", image);
+                LessonDto quizEntry = (await member.GetFromJsonAsync<LessonDto>($"/api/library/lessons/{quiz}"))!;
+                using HttpResponseMessage passed = await SendAsync(member, viewer, HttpMethod.Post,
+                    $"/api/library/lessons/{quiz}/quiz/{quizEntry.QuizVersion}/grade", new[] { new[] { 0 } });
+                passed.EnsureSuccessStatusCode();
+                Assert.That(await member.GetFromJsonAsync<LessonProgressDto[]>("/api/library/progress"), Has.Length.EqualTo(2));
+
+                using HttpResponseMessage retained = await SendAsync(admin, owner, HttpMethod.Put, url + "/playback",
+                    new { initial.VideoKey, positionMs = 2000, durationMs = 10000, watched = new[] { 0, 2000 } });
+                retained.EnsureSuccessStatusCode();
+                using HttpResponseMessage bookmark = await SendAsync(member, viewer, HttpMethod.Put, $"/api/library/favorites/{categoryId}");
+                bookmark.EnsureSuccessStatusCode();
+                using HttpResponseMessage reset = await SendAsync(member, viewer, HttpMethod.Delete, "/api/library/progress");
+                Assert.That(reset.StatusCode, Is.EqualTo(HttpStatusCode.NoContent));
+                Assert.That(await member.GetFromJsonAsync<LessonProgressDto[]>("/api/library/progress"), Is.Empty);
+                Assert.That(await admin.GetFromJsonAsync<LessonProgressDto[]>("/api/library/progress"), Has.Length.EqualTo(1));
+                Assert.That(await member.GetFromJsonAsync<Guid[]>("/api/library/favorites"), Is.EqualTo(new[] { categoryId }));
+                PlaybackDto resetPlayback = (await member.GetFromJsonAsync<PlaybackDto>(url + "/playback"))!;
+                Assert.That(resetPlayback.PositionMs, Is.Zero);
+                Assert.That(resetPlayback.Watched, Is.Empty);
+                Assert.That(resetPlayback.VideoKey, Is.Not.EqualTo(initial.VideoKey));
+                using HttpResponseMessage stalePlayback = await Watch(10000, 0, 10000);
+                Assert.That(stalePlayback.StatusCode, Is.EqualTo(HttpStatusCode.Conflict));
+                using HttpResponseMessage freshPlayback = await SendAsync(member, viewer, HttpMethod.Put, url + "/playback",
+                    new { resetPlayback.VideoKey, positionMs = 2000, durationMs = 10000, watched = new[] { 0, 2000 } });
+                freshPlayback.EnsureSuccessStatusCode();
+
                 using HttpResponseMessage replace = await SendAsync(admin, owner, HttpMethod.Put, url, new { categoryId, title = "Lesson", videoPath = "new.mp4" });
                 Assert.That(replace.StatusCode, Is.EqualTo(HttpStatusCode.OK));
                 using HttpResponseMessage oldVideo = await Watch(10000, 0, 10000);

@@ -45,7 +45,7 @@ export default function LibraryToolbarSearch({ userId }: { userId: string }) {
       location.pathname === libraryPath ? location.search : "",
     ),
   );
-  const { filters, query: applied, favorites } = selection;
+  const { filters, query: applied, scope } = selection;
   const reducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
   const [expanded, setExpanded] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -83,14 +83,13 @@ export default function LibraryToolbarSearch({ userId }: { userId: string }) {
   function showResults(search: string, selection: CatalogFilters) {
     setFiltersOpen(false);
     close(true);
-    void navigate(catalogDestination(search, selection, favorites));
+    void navigate(catalogDestination(search, selection, scope));
   }
 
   const filterLabel = t("library.catalog.filters");
   const filterButton = (
     <IconButton
       size={expanded ? "small" : "medium"}
-      data-standalone-catalog-filter={!expanded || undefined}
       aria-label={filterLabel}
       aria-haspopup="dialog"
       aria-expanded={filtersOpen}

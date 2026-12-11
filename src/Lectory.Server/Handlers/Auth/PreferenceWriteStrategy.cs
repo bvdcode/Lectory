@@ -3,6 +3,7 @@
 
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
+using Npgsql;
 
 namespace Lectory.Server.Handlers.Auth
 {
@@ -11,7 +12,8 @@ namespace Lectory.Server.Handlers.Auth
     {
         protected override bool ShouldRetryOn(Exception exception)
         {
-            return exception is DbUpdateConcurrencyException;
+            return exception is DbUpdateConcurrencyException or PostgresException { SqlState: PostgresErrorCodes.SerializationFailure }
+                || exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.SerializationFailure };
         }
     }
 }

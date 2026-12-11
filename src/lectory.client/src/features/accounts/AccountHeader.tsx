@@ -1,6 +1,7 @@
 import AdminPanelSettingsOutlined from "@mui/icons-material/AdminPanelSettingsOutlined";
 import CheckRounded from "@mui/icons-material/CheckRounded";
 import EditOutlined from "@mui/icons-material/EditOutlined";
+import EmojiEventsOutlined from "@mui/icons-material/EmojiEventsOutlined";
 import LogoutOutlined from "@mui/icons-material/LogoutOutlined";
 import PersonOutlined from "@mui/icons-material/PersonOutlined";
 import {
@@ -26,6 +27,7 @@ import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router-dom";
 import Brand from "../../shared/Brand";
 import { pageMaxWidth, pagePadding } from "../../shared/pageLayout";
+import { completedPath } from "../library/catalogLocation";
 import { libraryApiKey } from "../library/libraryApi";
 import { useLibraryEditMode } from "../library/libraryEditMode";
 import LibraryToolbarSearch from "../library/LibraryToolbarSearch";
@@ -115,11 +117,13 @@ export default function AccountHeader({
               {
                 display: { xs: "none", sm: "block" },
               },
-            "@media (max-width: 23rem)": {
-              "&:has([data-lesson-toolbar-title]) [data-standalone-catalog-filter]":
-                {
-                  display: "none",
-                },
+            "&:has([data-lesson-toolbar-title])": {
+              flexWrap: { xs: "wrap", sm: "nowrap" },
+            },
+            "&:has([data-lesson-toolbar-title]) [data-account-toolbar-page]": {
+              order: { xs: 1, sm: 0 },
+              flexBasis: { xs: "100%", sm: "auto" },
+              pb: { xs: 0.75, sm: 0 },
             },
 
             minHeight: {
@@ -157,7 +161,11 @@ export default function AccountHeader({
           <Stack
             direction="row"
             spacing={{ xs: 0.25, sm: 0.75 }}
-            sx={{ alignItems: "center", flexShrink: 0 }}
+            sx={{
+              alignItems: "center",
+              flexShrink: 0,
+              py: { xs: 0.75, sm: 0 },
+            }}
           >
             {expanded && <LibraryToolbarSearch userId={user.id} />}
             <IconButton
@@ -209,6 +217,17 @@ export default function AccountHeader({
                 <PersonOutlined fontSize="small" />
               </ListItemIcon>
               <ListItemText>{t("auth.profileSettings")}</ListItemText>
+            </MenuItem>
+            <MenuItem
+              component={Link}
+              to={completedPath}
+              onClick={close}
+              disabled={logout.isPending}
+            >
+              <ListItemIcon>
+                <EmojiEventsOutlined fontSize="small" />
+              </ListItemIcon>
+              <ListItemText>{t("profile.learning.completedMenu")}</ListItemText>
             </MenuItem>
             {user.isAdmin && (
               <MenuItem

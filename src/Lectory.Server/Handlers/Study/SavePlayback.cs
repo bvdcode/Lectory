@@ -9,7 +9,9 @@ using Lectory.Server.Hubs;
 using Lectory.Server.Models;
 using Lectory.Server.Models.Requests;
 using Microsoft.AspNetCore.SignalR;
+using Microsoft.EntityFrameworkCore.Storage;
 using Npgsql;
+using System.Data;
 
 namespace Lectory.Server.Handlers.Study
 {
@@ -27,13 +29,16 @@ namespace Lectory.Server.Handlers.Study
             }
             for (int attempt = 0; attempt < 3; attempt++)
             {
+                await using IDbContextTransaction transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
+                Dictionary<string, string>? preferences = await db.Users.Where(user => user.Id == request.UserId)
+                    .Select(user => user.Preferences).SingleOrDefaultAsync(ct);
                 var lesson = await db.Lessons.Where(l => l.Id == request.LessonId)
                     .Select(l => new { l.VideoPath, l.CourseId }).SingleOrDefaultAsync(ct);
                 if (lesson?.VideoPath is null)
                 {
                     return LibraryWriteStatus.Missing;
                 }
-                if (WatchedTimeline.VideoKey(lesson.VideoPath) != input.VideoKey)
+                if (WatchedTimeline.PlaybackKey(lesson.VideoPath, preferences) != input.VideoKey)
                 {
                     return LibraryWriteStatus.Changed;
                 }
@@ -55,9 +60,11 @@ namespace Lectory.Server.Handlers.Study
                 try
                 {
                     await db.SaveChangesAsync(ct);
+                    await transaction.CommitAsync(ct);
                 }
-                catch (DbUpdateException exception) when (exception is DbUpdateConcurrencyException
-                    || exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+                catch (Exception exception) when (exception is DbUpdateConcurrencyException
+                    or PostgresException { SqlState: PostgresErrorCodes.SerializationFailure }
+                    || exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation or PostgresErrorCodes.SerializationFailure })
                 {
                     logger.LogDebug(exception, "Concurrent playback update for lesson {LessonId}", request.LessonId);
                     db.ChangeTracker.Clear();

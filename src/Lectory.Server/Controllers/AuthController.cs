@@ -107,6 +107,12 @@ namespace Lectory.Server.Controllers
             };
         }
 
+        [Authorize]
+        [HttpDelete("preferences/sensitive-courses")]
+        public async Task<IActionResult> ClearSensitiveCourseConfirmationsAsync(CancellationToken ct)
+            => Session.GetUserId(User) is Guid userId && await mediator.Send(new ClearSensitiveCourseConfirmations(userId), ct)
+                ? NoContent() : Unauthorized();
+
         [HttpPost("openid/login")]
         [EnableRateLimiting(AccountsRegistration.AnonymousAuthRateLimit)]
         public Task<IActionResult> LoginWithOpenIdAsync([FromForm] string? timeZone, [FromForm] string? returnUrl)
