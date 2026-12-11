@@ -71,7 +71,10 @@ export default function ContentWarning({
         minHeight: "min-content",
         overflow: "hidden",
         borderRadius: player ? 1.5 : 2,
-        bgcolor: player ? "brand.video" : "action.hover",
+        bgcolor: {
+          xs: "background.paper",
+          sm: player ? "brand.video" : "action.hover",
+        },
         p: { xs: 1.5, sm: 3 },
       }}
     >
@@ -83,7 +86,7 @@ export default function ContentWarning({
           inset: 0,
           zIndex: -1,
           filter: "blur(0.75rem)",
-          opacity: 0.45,
+          opacity: { xs: 0.25, sm: 0.45 },
         }}
       >
         {children}
@@ -95,6 +98,8 @@ export default function ContentWarning({
         sx={{
           width: "100%",
           maxWidth: 420,
+          bgcolor: { xs: "transparent", sm: "background.paper" },
+          borderWidth: { xs: 0, sm: 1 },
           p: { xs: 2, sm: 3 },
           textAlign: "center",
         }}
@@ -109,7 +114,10 @@ export default function ContentWarning({
           >
             {t("library.contentWarning.title")}
           </Typography>
-          <Typography variant="body2" color="text.secondary">
+          <Typography
+            variant="body2"
+            sx={{ color: { xs: "text.primary", sm: "text.secondary" } }}
+          >
             {t("library.contentWarning.description")}
           </Typography>
           {confirmation.isError && (
@@ -140,11 +148,15 @@ export default function ContentWarning({
               size="small"
               onClick={() => confirmation.mutate()}
               loading={confirmation.isPending}
+              sx={{ color: { xs: "text.primary", sm: "primary.main" } }}
             >
               {t("library.contentWarning.remember")}
             </Button>
           ) : (
-            <Typography variant="caption" color="text.secondary">
+            <Typography
+              variant="caption"
+              sx={{ color: { xs: "text.primary", sm: "text.secondary" } }}
+            >
               {t("library.contentWarning.remembered")}
             </Typography>
           )}
