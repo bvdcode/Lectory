@@ -80,6 +80,7 @@ export default function LessonPlayer({
             playsInline
             preload="metadata"
             aria-label={lesson.title}
+            onContextMenu={(event) => event.preventDefault()}
             onError={() => setMediaError(true)}
           >
             <track

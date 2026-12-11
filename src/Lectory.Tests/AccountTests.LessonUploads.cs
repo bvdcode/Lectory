@@ -112,7 +112,13 @@ namespace Lectory.Tests
                 CourseShelfDto? shelf = await member.GetFromJsonAsync<CourseShelfDto>(courseUrl);
                 Assert.That(shelf!.Lessons.Single().Title, Is.EqualTo("Ink"));
                 Assert.That(shelf.Lessons.Single().Description, Is.EqualTo(description));
-                using HttpRequestMessage request = new(HttpMethod.Get, $"/api/library/lessons/{id}/video");
+                string videoUrl = $"/api/library/lessons/{id}/video";
+                using HttpRequestMessage navigation = new(HttpMethod.Get, videoUrl);
+                navigation.Headers.Add("Sec-Fetch-Mode", "navigate");
+                using HttpResponseMessage forbiddenNavigation = await member.SendAsync(navigation);
+                Assert.That(forbiddenNavigation.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
+                using HttpRequestMessage request = new(HttpMethod.Get, videoUrl);
+                request.Headers.Add("Sec-Fetch-Mode", "no-cors");
                 request.Headers.Range = new RangeHeaderValue(2, 4);
                 using HttpResponseMessage range = await member.SendAsync(request);
                 Assert.That(range.StatusCode, Is.EqualTo(HttpStatusCode.PartialContent));

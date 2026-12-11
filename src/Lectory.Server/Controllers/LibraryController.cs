@@ -71,9 +71,18 @@ namespace Lectory.Server.Controllers
         [HttpGet("lessons/{id:guid}/video")]
         [HttpHead("lessons/{id:guid}/video")]
         public async Task<IActionResult> ReadVideoAsync(Guid id, CancellationToken ct)
-            => await mediator.Send(new ReadVideoFile(id), ct) is { } file
-                ? PhysicalFile(file.PhysicalPath, file.ContentType, enableRangeProcessing: true)
-                : NotFound();
+        {
+            if (await mediator.Send(new ReadVideoFile(id), ct) is not MediaFile file)
+            {
+                return NotFound();
+            }
+            if (file.ContentType.StartsWith("video/", StringComparison.Ordinal)
+                && Request.Headers["Sec-Fetch-Mode"] == "navigate")
+            {
+                return Forbid();
+            }
+            return PhysicalFile(file.PhysicalPath, file.ContentType, enableRangeProcessing: true);
+        }
 
         [HttpGet("lessons/{id:guid}/video-info")]
         public async Task<ActionResult<LessonVideoInfoDto>> ReadVideoInfoAsync(Guid id, CancellationToken ct)
