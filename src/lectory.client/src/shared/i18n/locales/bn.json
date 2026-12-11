@@ -247,6 +247,7 @@
     "selectCover": "কভার বেছে নিন",
     "replaceCover": "কভার বদলান",
     "removeCover": "কভার সরান",
+    "restoreAutoCover": "স্বয়ংক্রিয় প্রচ্ছদ ফেরান",
     "invalidCover": "৪ MiB পর্যন্ত JPEG, PNG বা WebP / AVIF ছবি বেছে নিন।",
     "courseActions": "কোর্সের বিকল্প",
     "uploadVideo": "ভিডিও আপলোড করুন",

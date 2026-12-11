@@ -23,6 +23,7 @@ namespace Lectory.Server
             builder.Services.AddSingleton<MediaLibrary>();
             builder.Services.AddSingleton<RemovedMediaFiles>();
             builder.Services.AddSingleton<CourseCoverStorage>();
+            builder.Services.AddSingleton<LessonCoverStorage>();
             builder.Services.AddSingleton<QuizPackages>();
             builder.Services.AddSingleton<LessonAttachmentStorage>();
             builder.Services.AddSingleton<LessonPreviews>();

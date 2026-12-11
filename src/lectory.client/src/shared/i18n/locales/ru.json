@@ -251,6 +251,7 @@
     "selectCover": "Выбрать обложку",
     "replaceCover": "Заменить обложку",
     "removeCover": "Удалить обложку",
+    "restoreAutoCover": "Вернуть кадр из видео",
     "invalidCover": "Выберите изображение JPEG, PNG или WebP / AVIF размером до 4 МиБ.",
     "courseActions": "Действия с курсом",
     "uploadVideo": "Загрузить видео",

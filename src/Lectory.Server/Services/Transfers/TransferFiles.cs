@@ -6,7 +6,8 @@ using Lectory.Server.Models.Transfers;
 
 namespace Lectory.Server.Services.Transfers
 {
-    internal class TransferFiles(MediaLibrary media, CourseCoverStorage covers, QuizPackages quizzes, LessonAttachmentStorage attachments)
+    internal class TransferFiles(MediaLibrary media, CourseCoverStorage covers, QuizPackages quizzes, LessonAttachmentStorage attachments,
+        LessonCoverStorage lessonCovers)
     {
         public TransferAssetFile? Cover(Guid courseId, string? version) =>
             Describe(TransferFileKind.Cover, courseId, "cover" + Path.GetExtension(version), covers.Read(courseId, version)?.PhysicalPath);
@@ -21,6 +22,9 @@ namespace Lectory.Server.Services.Transfers
 
         public TransferAssetFile? Attachment(LessonAttachment record) =>
             Describe(TransferFileKind.Attachment, record.Id, record.Name, attachments.Resolve(record.LessonId, record.StorageId));
+
+        public TransferAssetFile? LessonCover(Guid lessonId) =>
+            Describe(TransferFileKind.LessonCover, lessonId, "lesson-cover", lessonCovers.Resolve(lessonId));
 
         private static TransferAssetFile? Describe(TransferFileKind kind, Guid id, string name, string? path)
         {

@@ -55,6 +55,10 @@ namespace Lectory.Server.Handlers.Transfers
                 };
                 course.Lessons.Add(lesson);
                 await SaveContentAsync(course.Id, lesson, entry, ct);
+                if (entry.Cover is TransferAsset lessonCover)
+                {
+                    await storage.SaveLessonCoverAsync(course.Id, lesson.Id, lessonCover, ct);
+                }
                 foreach (TransferAsset asset in entry.Attachments)
                 {
                     await storage.SaveAttachmentAsync(course.Id, lesson.Id, asset, ct);

@@ -12,6 +12,7 @@ import { useTranslation } from "react-i18next";
 import { apiErrorMessage } from "../../shared/apiErrorMessage";
 import { libraryQueryKey, saveItem, type Lesson } from "./libraryApi";
 import LessonAttachmentEditor from "./LessonAttachmentEditor";
+import LessonCoverEditor from "./LessonCoverEditor";
 import LessonSubtitleEditor from "./LessonSubtitleEditor";
 import LessonVideoActions from "./LessonVideoActions";
 import ContentWarningSwitch from "./ContentWarningSwitch";
@@ -264,6 +265,14 @@ export default function LessonEditor({
           onChange={setHasSensitiveContent}
           disabled={busy}
         />
+        {lesson && (
+          <LessonCoverEditor
+            lesson={lesson}
+            user={userId}
+            token={token}
+            disabled={busy}
+          />
+        )}
         {lesson && (
           <LessonAttachmentEditor
             user={userId}

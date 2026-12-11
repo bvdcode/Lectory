@@ -247,6 +247,7 @@
     "selectCover": "سرورق منتخب کریں",
     "replaceCover": "سرورق بدلیں",
     "removeCover": "سرورق ہٹائیں",
+    "restoreAutoCover": "خودکار سرورق بحال کریں",
     "invalidCover": "4 MiB تک کی JPEG، PNG یا WebP / AVIF تصویر منتخب کریں۔",
     "courseActions": "کورس کے اختیارات",
     "uploadVideo": "ویڈیو اپ لوڈ کریں",

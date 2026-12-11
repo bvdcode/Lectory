@@ -249,6 +249,7 @@
     "selectCover": "Escolher capa",
     "replaceCover": "Trocar capa",
     "removeCover": "Remover capa",
+    "restoreAutoCover": "Restaurar capa automática",
     "invalidCover": "Escolha uma imagem JPEG, PNG ou WebP / AVIF de até 4 MiB.",
     "courseActions": "Ações do curso",
     "uploadVideo": "Enviar vídeo",

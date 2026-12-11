@@ -23,6 +23,10 @@ namespace Lectory.Server.Models.Transfers
             foreach (TransferLesson lesson in Lessons)
             {
                 yield return (lesson.Content, lesson.Title);
+                if (lesson.Cover is not null)
+                {
+                    yield return (lesson.Cover, lesson.Cover.Name);
+                }
                 foreach (TransferAsset attachment in lesson.Attachments)
                 {
                     yield return (attachment, attachment.Name);

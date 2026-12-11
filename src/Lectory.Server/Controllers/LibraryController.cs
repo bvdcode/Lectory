@@ -118,7 +118,25 @@ namespace Lectory.Server.Controllers
 
         [HttpGet("lessons/{id:guid}/preview")]
         public async Task<IActionResult> PreviewAsync(Guid id, [FromQuery] bool poster, CancellationToken ct)
-            => await mediator.Send(new ReadLessonPreview(id, poster), ct) is string file ? PhysicalFile(file, "image/png") : NotFound();
+        {
+            if (await mediator.Send(new ReadLessonPreview(id, poster), ct) is not LessonPreviewFile file)
+            {
+                return NotFound();
+            }
+            Response.Headers.XContentTypeOptions = "nosniff";
+            return File(file.Image, file.ContentType);
+        }
+
+        [Authorize(Roles = Session.AdminRole)]
+        [RequestSizeLimit(CourseInput.MaximumCoverBytes + 16 * 1024)]
+        [HttpPut("lessons/{id:guid}/cover")]
+        public async Task<IActionResult> SetLessonCoverAsync(Guid id, IFormFile file, CancellationToken ct)
+            => WriteResult(new(await mediator.Send(new WriteLessonCover(id, file), ct)));
+
+        [Authorize(Roles = Session.AdminRole)]
+        [HttpDelete("lessons/{id:guid}/cover")]
+        public async Task<IActionResult> RemoveLessonCoverAsync(Guid id, CancellationToken ct)
+            => WriteResult(new(await mediator.Send(new WriteLessonCover(id, null), ct)));
 
         [HttpGet("lessons/{id:guid}/timeline.vtt")]
         public async Task<IActionResult> ReadTimelineAsync(Guid id, CancellationToken ct)

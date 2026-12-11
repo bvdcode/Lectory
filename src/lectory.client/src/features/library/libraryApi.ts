@@ -26,6 +26,7 @@ export type Lesson = {
   quizVersion: string | null;
   blockId: string | null;
   updatedAtVersion: string | null;
+  coverVersion: string | null;
   attachmentCount: number;
 };
 
@@ -44,7 +45,7 @@ export type VideoInfo = {
 export type Block = { id: string; title: string; position: number };
 type CourseShelf = { category: Course; lessons: Lesson[]; blocks: Block[] };
 export const previewUrl = (lesson: Lesson) =>
-  `/api/library/lessons/${lesson.id}/preview?v=${encodeURIComponent(lesson.updatedAtVersion ?? "")}`;
+  `/api/library/lessons/${lesson.id}/preview?v=${encodeURIComponent(lesson.coverVersion ? `cover-${lesson.coverVersion}` : (lesson.updatedAtVersion ?? ""))}`;
 export const posterUrl = (lesson: Lesson) =>
   previewUrl(lesson) + "&poster=true";
 
@@ -117,6 +118,25 @@ export const readCourse = (id: string, signal: AbortSignal) =>
 
 export const readLesson = (id: string, signal: AbortSignal) =>
   read<Lesson>(`lessons/${id}`, signal);
+
+export async function writeLessonCover(
+  id: string,
+  token: string,
+  file: File | null,
+) {
+  const url = `${api}/lessons/${id}/cover`;
+  if (!file) {
+    await changeAccount(url, token, "DELETE");
+    return;
+  }
+  const body = new FormData();
+  body.append("file", file);
+  await fetchApi(url, {
+    method: "PUT",
+    headers: { "X-CSRF-Token": token },
+    body,
+  });
+}
 
 export const readVideoInfo = (id: string, signal: AbortSignal) =>
   read<VideoInfo>(`lessons/${id}/video-info`, signal);

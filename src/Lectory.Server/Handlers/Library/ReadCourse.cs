@@ -4,17 +4,18 @@
 using EasyExtensions.Mediator;
 using EasyExtensions.Mediator.Contracts;
 using Lectory.Server.Models.Dto;
+using Lectory.Server.Services;
 using Microsoft.EntityFrameworkCore;
 
 namespace Lectory.Server.Handlers.Library
 {
     internal record ReadCourse(Guid Id) : IRequest<CourseShelfDto?>;
 
-    internal class ReadCourseHandler(LectoryDbContext db) : IRequestHandler<ReadCourse, CourseShelfDto?>
+    internal class ReadCourseHandler(LectoryDbContext db, LessonCoverStorage covers) : IRequestHandler<ReadCourse, CourseShelfDto?>
     {
-        public Task<CourseShelfDto?> Handle(ReadCourse request, CancellationToken ct)
+        public async Task<CourseShelfDto?> Handle(ReadCourse request, CancellationToken ct)
         {
-            return db.Courses.AsNoTracking().AsSplitQuery().Where(course => course.Id == request.Id)
+            CourseShelfDto? result = await db.Courses.AsNoTracking().AsSplitQuery().Where(course => course.Id == request.Id)
                 .Select(course => new CourseShelfDto(
                     new CourseDto
                     {
@@ -45,6 +46,14 @@ namespace Lectory.Server.Handlers.Library
                             AttachmentCount = db.LessonAttachments.Count(file => file.LessonId == lesson.Id),
                         }).ToArray(),
                     course.Blocks.OrderBy(b => b.Position).ThenBy(b => b.Id).Select(b => new CourseBlockDto { Id=b.Id, Title=b.Title, Position=b.Position }).ToArray())).SingleOrDefaultAsync(ct);
+            if (result is not null)
+            {
+                foreach (LessonDto lesson in result.Lessons.Where(lesson => lesson.QuizVersion is null))
+                {
+                    lesson.CoverVersion = covers.Revision(lesson.Id);
+                }
+            }
+            return result;
         }
     }
 }

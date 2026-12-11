@@ -247,6 +247,7 @@
     "selectCover": "कवर चुनें",
     "replaceCover": "कवर बदलें",
     "removeCover": "कवर हटाएँ",
+    "restoreAutoCover": "अपने आप बनी कवर छवि वापस लाएँ",
     "invalidCover": "4 MiB तक की JPEG, PNG या WebP / AVIF छवि चुनें।",
     "courseActions": "कोर्स के विकल्प",
     "uploadVideo": "वीडियो अपलोड करें",

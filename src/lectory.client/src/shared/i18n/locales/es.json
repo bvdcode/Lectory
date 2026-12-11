@@ -249,6 +249,7 @@
     "selectCover": "Elegir portada",
     "replaceCover": "Cambiar portada",
     "removeCover": "Quitar portada",
+    "restoreAutoCover": "Restaurar portada automática",
     "invalidCover": "Elige una imagen JPEG, PNG o WebP / AVIF de hasta 4 MiB.",
     "courseActions": "Acciones del curso",
     "uploadVideo": "Subir vídeo",

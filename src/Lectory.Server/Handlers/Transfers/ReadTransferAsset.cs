@@ -28,6 +28,7 @@ namespace Lectory.Server.Handlers.Transfers
                     return attachment is null ? null : files.Attachment(attachment);
                 case TransferFileKind.Video:
                 case TransferFileKind.Quiz:
+                case TransferFileKind.LessonCover:
                     var lesson = await db.Lessons.Where(item => item.Id == request.Id && item.CourseId == request.CourseId)
                         .Select(item => new { item.VideoPath, item.QuizVersion }).SingleOrDefaultAsync(ct);
                     if (lesson is null)
@@ -39,6 +40,7 @@ namespace Lectory.Server.Handlers.Transfers
                     {
                         TransferFileKind.Video => files.Video(request.Id, lesson.VideoPath),
                         TransferFileKind.Quiz when lesson.QuizVersion is Guid quiz => files.Quiz(request.CourseId, request.Id, quiz),
+                        TransferFileKind.LessonCover when lesson.QuizVersion is null && lesson.VideoPath is not null => files.LessonCover(request.Id),
                         _ => null,
                     };
                 default:

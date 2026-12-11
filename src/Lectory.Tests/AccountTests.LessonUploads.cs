@@ -58,6 +58,7 @@ namespace Lectory.Tests
                 Assert.That(BinaryPrimitives.ReadInt32BigEndian(frame.AsSpan(16, 4)), Is.EqualTo(48));
                 Assert.That(BinaryPrimitives.ReadInt32BigEndian(frame.AsSpan(20, 4)), Is.EqualTo(32));
                 Assert.That(Directory.GetFiles(Path.Combine(media.FullName, "previews"), "*.png"), Has.Length.EqualTo(2));
+                await VerifyLessonCoverAsync(admin, member, session, courseUrl, id, frame);
                 string timelineUrl = $"/api/library/lessons/{id}/timeline.vtt";
                 string timeline = await member.GetStringAsync(timelineUrl);
                 Assert.That(timeline, Does.Contain("00:00:00.000 --> 00:00:03.000"));
@@ -120,11 +121,47 @@ namespace Lectory.Tests
                 Assert.That(removed.StatusCode, Is.EqualTo(HttpStatusCode.NoContent));
                 Assert.That(Directory.GetFiles(Path.Combine(media.FullName, "previews"), "*.png", SearchOption.AllDirectories),
                     Is.Empty);
+                Assert.That(Directory.Exists(Path.Combine(media.FullName, "previews", id.ToString("N"))), Is.False);
             }
             finally
             {
                 media.Delete(recursive: true);
             }
+        }
+
+        private static async Task VerifyLessonCoverAsync(HttpClient admin, HttpClient member, JsonElement session,
+            string courseUrl, Guid id, byte[] frame)
+        {
+            string lesson = $"/api/library/lessons/{id}";
+            string cover = lesson + "/cover";
+            string poster = lesson + "/preview?poster=true";
+            byte[] image = await File.ReadAllBytesAsync(Path.Combine(TestContext.CurrentContext.TestDirectory, "Media", "answer.avif"));
+            using HttpResponseMessage denied = await UploadMaterialAsync(member, await SessionAsync(member), cover, "cover.avif", image);
+            Assert.That(denied.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
+            using HttpResponseMessage uploaded = await UploadMaterialAsync(admin, session, cover, "cover.avif", image);
+            Assert.That(uploaded.StatusCode, Is.EqualTo(HttpStatusCode.NoContent));
+            using HttpResponseMessage custom = await member.GetAsync(poster);
+            Assert.That(custom.Content.Headers.ContentType?.MediaType, Is.EqualTo("image/avif"));
+            Assert.That(await custom.Content.ReadAsByteArrayAsync(), Is.EqualTo(image));
+            Assert.That(await member.GetByteArrayAsync(lesson + "/preview"), Is.EqualTo(image));
+            LessonDto original = (await member.GetFromJsonAsync<LessonDto>(lesson))!;
+            Assert.That(original.CoverVersion, Is.Not.Null);
+            Assert.That((await member.GetFromJsonAsync<CourseShelfDto>(courseUrl))!.Lessons.Single().CoverVersion,
+                Is.EqualTo(original.CoverVersion));
+
+            using HttpResponseMessage invalid = await UploadMaterialAsync(admin, session, cover, "cover.png", [1, 2, 3]);
+            Assert.That(invalid.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+            Assert.That(await member.GetByteArrayAsync(poster), Is.EqualTo(image));
+            using HttpResponseMessage replaced = await UploadMaterialAsync(admin, session, cover, "cover.png", frame);
+            replaced.EnsureSuccessStatusCode();
+            Assert.That(await member.GetByteArrayAsync(poster), Is.EqualTo(frame));
+            Assert.That((await member.GetFromJsonAsync<LessonDto>(lesson))!.CoverVersion, Is.Not.EqualTo(original.CoverVersion));
+            using HttpResponseMessage reset = await SendAsync(admin, session, HttpMethod.Delete, cover);
+            reset.EnsureSuccessStatusCode();
+            Assert.That((await member.GetFromJsonAsync<LessonDto>(lesson))!.CoverVersion, Is.Null);
+            Assert.That(await member.GetByteArrayAsync(poster), Is.EqualTo(frame));
+            using HttpResponseMessage restored = await UploadMaterialAsync(admin, session, cover, "cover.avif", image);
+            restored.EnsureSuccessStatusCode();
         }
 
         private static async Task<HttpResponseMessage> UploadBytesAsync(HttpClient client, JsonElement session, string url, long offset, byte[] bytes)

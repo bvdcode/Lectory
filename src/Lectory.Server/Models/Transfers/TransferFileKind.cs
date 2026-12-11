@@ -9,5 +9,6 @@ namespace Lectory.Server.Models.Transfers
         Video,
         Quiz,
         Attachment,
+        LessonCover,
     }
 }

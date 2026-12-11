@@ -80,6 +80,7 @@ test("lesson list descriptions keep the text of Markdown without interactive mar
             quizVersion: null,
             blockId: null,
             updatedAtVersion: null,
+            coverVersion: null,
             attachmentCount: 0,
           },
         ]}

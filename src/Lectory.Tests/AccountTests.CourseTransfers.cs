@@ -49,6 +49,8 @@ namespace Lectory.Tests
                     new { categoryId, title = "01. Video", description, videoPath = "lesson.mp4", hasSensitiveContent = true });
                 Guid lesson = await ResultIdAsync(videoLesson);
                 string sourceLesson = $"/api/library/lessons/{lesson}";
+                using HttpResponseMessage lessonCover = await UploadMaterialAsync(admin, session, sourceLesson + "/cover", "lesson.avif", image);
+                lessonCover.EnsureSuccessStatusCode();
                 Guid quiz = await AddTransferQuizAsync(admin, session, sourceCourse, image);
                 using HttpResponseMessage block = await SendAsync(admin, session, HttpMethod.Post, sourceCourse + "/blocks",
                     new { title = "Introduction", position = 3, lessonIds = new[] { lesson, quiz } });
@@ -185,6 +187,8 @@ namespace Lectory.Tests
                 Assert.That(copiedVideo.Id, Is.Not.EqualTo(lesson));
                 string copiedPath = $"/api/library/lessons/{copiedVideo.Id}";
                 Assert.That(await importer.GetByteArrayAsync(copiedPath + "/video"), Is.EqualTo(video));
+                Assert.That(copiedVideo.CoverVersion, Is.Not.Null);
+                Assert.That(await importer.GetByteArrayAsync(copiedPath + "/preview"), Is.EqualTo(image));
                 LessonAttachmentDto attachmentCopy = (await importer.GetFromJsonAsync<LessonAttachmentDto[]>(copiedPath + "/attachments"))!.Single();
                 Assert.That(attachmentCopy.Name, Is.EqualTo("Examples.txt"));
                 Assert.That(await importer.GetByteArrayAsync($"{copiedPath}/attachments/{attachmentCopy.Id}"), Is.EqualTo(new byte[] { 20, 21, 22 }));

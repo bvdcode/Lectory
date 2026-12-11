@@ -36,6 +36,8 @@ namespace Lectory.Server.Services.Transfers
                     || !OptionalText(lesson.Description, int.MaxValue) || (lesson.BlockId is Guid block && !blocks.Contains(block))
                     || lesson.Content is null || lesson.Content.Id != lesson.Id
                     || lesson.Content.Kind is not (TransferFileKind.Video or TransferFileKind.Quiz)
+                    || (lesson.Cover is { } cover && (cover.Id != lesson.Id || cover.Kind != TransferFileKind.LessonCover
+                        || lesson.Content.Kind != TransferFileKind.Video))
                     || lesson.Attachments is null || lesson.Attachments.Any(file => file?.Kind != TransferFileKind.Attachment)
                     || lesson.Subtitles is null || (lesson.Content.Kind == TransferFileKind.Quiz && lesson.Subtitles.Length != 0))
                 {
@@ -88,6 +90,7 @@ namespace Lectory.Server.Services.Transfers
             return asset.Kind switch
             {
                 TransferFileKind.Cover => asset.Size <= CourseInput.MaximumCoverBytes && extension is ".jpg" or ".png" or ".webp" or ".avif",
+                TransferFileKind.LessonCover => asset.Size <= CourseInput.MaximumCoverBytes && asset.Name == "lesson-cover",
                 TransferFileKind.Video => extension is ".mp4" or ".m4v" or ".webm" or ".ogv",
                 TransferFileKind.Quiz => asset.Size <= QuizPackages.MaxPackageBytes && extension == ".zip",
                 TransferFileKind.Attachment => true,

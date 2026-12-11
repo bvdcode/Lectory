@@ -4,17 +4,18 @@
 using EasyExtensions.Mediator;
 using EasyExtensions.Mediator.Contracts;
 using Lectory.Server.Models.Dto;
+using Lectory.Server.Services;
 using Microsoft.EntityFrameworkCore;
 
 namespace Lectory.Server.Handlers.Library
 {
     internal record ReadLesson(Guid Id, bool IncludeVideoPath) : IRequest<LessonDto?>;
 
-    internal class ReadLessonHandler(LectoryDbContext db) : IRequestHandler<ReadLesson, LessonDto?>
+    internal class ReadLessonHandler(LectoryDbContext db, LessonCoverStorage covers) : IRequestHandler<ReadLesson, LessonDto?>
     {
-        public Task<LessonDto?> Handle(ReadLesson request, CancellationToken ct)
+        public async Task<LessonDto?> Handle(ReadLesson request, CancellationToken ct)
         {
-            return db.Lessons.AsNoTracking().Where(lesson => lesson.Id == request.Id)
+            LessonDto? result = await db.Lessons.AsNoTracking().Where(lesson => lesson.Id == request.Id)
                 .Select(lesson => new LessonDto
                 {
                     Id = lesson.Id,
@@ -30,6 +31,11 @@ namespace Lectory.Server.Handlers.Library
                     VideoPath = request.IncludeVideoPath ? lesson.VideoPath : null,
                     AttachmentCount = db.LessonAttachments.Count(file => file.LessonId == lesson.Id),
                 }).SingleOrDefaultAsync(ct);
+            if (result is { QuizVersion: null })
+            {
+                result.CoverVersion = covers.Revision(result.Id);
+            }
+            return result;
         }
     }
 }

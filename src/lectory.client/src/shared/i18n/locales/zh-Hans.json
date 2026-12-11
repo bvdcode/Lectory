@@ -247,6 +247,7 @@
     "selectCover": "选择封面",
     "replaceCover": "更换封面",
     "removeCover": "移除封面",
+    "restoreAutoCover": "恢复自动封面",
     "invalidCover": "请选择不超过 4 MiB 的 JPEG、PNG 或 WebP / AVIF 图片。",
     "courseActions": "课程操作",
     "uploadVideo": "上传视频",

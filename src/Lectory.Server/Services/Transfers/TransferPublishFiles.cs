@@ -7,7 +7,8 @@ using Lectory.Server.Models.Transfers;
 namespace Lectory.Server.Services.Transfers
 {
     internal class TransferPublishFiles(MediaLibrary media, TransferJobStore store, CourseCoverStorage covers,
-        QuizPackages quizzes, LessonAttachmentStorage attachments, LessonPreviews previews, RemovedMediaFiles removed)
+        QuizPackages quizzes, LessonAttachmentStorage attachments, LessonPreviews previews, RemovedMediaFiles removed,
+        LessonCoverStorage lessonCovers)
     {
         public async Task<string> SaveCoverAsync(Guid course, TransferAsset asset, CancellationToken ct)
         {
@@ -48,6 +49,15 @@ namespace Lectory.Server.Services.Transfers
             await attachments.WriteAsync(lesson, asset.Id, file, ct);
         }
 
+        public async Task SaveLessonCoverAsync(Guid course, Guid lesson, TransferAsset asset, CancellationToken ct)
+        {
+            await using FileStream image = Open(course, asset);
+            if (!await lessonCovers.StoreAsync(lesson, image, image.Length, ct))
+            {
+                throw new InvalidDataException("Invalid downloaded lesson cover.");
+            }
+        }
+
         public void RecoverUnpublishedVideo(Guid course, TransferManifest manifest)
         {
             for (int index = 0; index < manifest.Lessons.Length; index++)
@@ -72,7 +82,7 @@ namespace Lectory.Server.Services.Transfers
             directory.Delete(recursive: true);
             for (int index = 0; index < manifest.Lessons.Length; index++)
             {
-                if (manifest.Lessons[index].Attachments.Length > 0)
+                if (manifest.Lessons[index].Attachments.Length > 0 || manifest.Lessons[index].Cover is not null)
                 {
                     removed.RemoveLessonFiles(course, TransferIds.Ordered(course, index));
                 }

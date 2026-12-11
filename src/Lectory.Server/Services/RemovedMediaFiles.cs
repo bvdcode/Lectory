@@ -68,6 +68,9 @@ namespace Lectory.Server.Services
         {
             CleanFolder($"attachments/{lessonId:N}", [".bin"]);
             CleanFolder($"courses/{courseId:N}/quizzes/{lessonId:N}", [".zip"]);
+            string cover = LessonCoverStorage.Folder(lessonId);
+            Delete(cover + "/cover");
+            CleanFolder(cover, [".partial"]);
         }
 
         internal void PruneCourse(string course)

@@ -249,6 +249,7 @@
     "selectCover": "Choisir une couverture",
     "replaceCover": "Remplacer la couverture",
     "removeCover": "Retirer la couverture",
+    "restoreAutoCover": "Rétablir la couverture automatique",
     "invalidCover": "Choisissez une image JPEG, PNG ou WebP / AVIF de 4 Mio maximum.",
     "courseActions": "Actions du cours",
     "uploadVideo": "Importer la vidéo",

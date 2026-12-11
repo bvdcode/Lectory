@@ -55,19 +55,21 @@ namespace Lectory.Server.Services
                 return null;
             }
 
-            string? contentType = version[32..] switch
-            {
-                ".jpg" => "image/jpeg",
-                ".png" => "image/png",
-                ".webp" => "image/webp",
-                ".avif" => "image/avif",
-                _ => null,
-            };
+            string? contentType = ContentType(version[32..]);
             return contentType is not null
                 && media.ResolveFile($"courses/{courseId:N}/covers/{version}") is string file
                 ? new MediaFile(file, contentType)
                 : null;
         }
+
+        internal static string? ContentType(string? extension) => extension switch
+        {
+            ".jpg" => "image/jpeg",
+            ".png" => "image/png",
+            ".webp" => "image/webp",
+            ".avif" => "image/avif",
+            _ => null,
+        };
 
         public void Delete(Guid courseId, string? version)
         {

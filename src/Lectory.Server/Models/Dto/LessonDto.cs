@@ -19,6 +19,7 @@ namespace Lectory.Server.Models.Dto
         public string? Description { get; init; }
         public Guid? BlockId { get; init; }
         public DateTime? UpdatedAtVersion { get; init; }
+        public string? CoverVersion { get; set; }
         public Guid? QuizVersion { get; init; }
         public string? VideoPath { get; init; }
         public int AttachmentCount { get; init; }

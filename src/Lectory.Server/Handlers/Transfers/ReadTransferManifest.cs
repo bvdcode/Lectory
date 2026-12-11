@@ -47,7 +47,9 @@ namespace Lectory.Server.Handlers.Transfers
                 TransferAsset[] assets = attachments[lesson.Id].Select(attachment =>
                     files.Attachment(attachment)?.Asset ?? throw new InvalidDataException("An attachment is unavailable.")).ToArray();
                 TransferSubtitle[] tracks = ReadSubtitles(lesson, subtitles[lesson.Id]);
-                lessons.Add(new(lesson.Id, lesson.BlockId, lesson.Title, lesson.Description, content.Asset, assets, tracks, lesson.HasSensitiveContent));
+                TransferAsset? lessonCover = lesson.QuizVersion is null ? files.LessonCover(lesson.Id)?.Asset : null;
+                lessons.Add(new(lesson.Id, lesson.BlockId, lesson.Title, lesson.Description, content.Asset, assets, tracks,
+                    lesson.HasSensitiveContent, lessonCover));
             }
 
             TransferAsset? cover = course.CoverVersion is not null
