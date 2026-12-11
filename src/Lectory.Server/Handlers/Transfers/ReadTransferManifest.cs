@@ -39,7 +39,8 @@ namespace Lectory.Server.Handlers.Transfers
                 TransferAssetFile? content = lesson.QuizVersion is Guid quiz
                     ? files.Quiz(course.Id, lesson.Id, quiz)
                     : files.Video(lesson.Id, lesson.VideoPath);
-                if (content is null)
+                if (content is null && (lesson.QuizVersion is not null || lesson.VideoPath is not null
+                    || string.IsNullOrWhiteSpace(lesson.Description)))
                 {
                     throw new InvalidDataException("A lesson file is unavailable.");
                 }
@@ -47,8 +48,8 @@ namespace Lectory.Server.Handlers.Transfers
                 TransferAsset[] assets = attachments[lesson.Id].Select(attachment =>
                     files.Attachment(attachment)?.Asset ?? throw new InvalidDataException("An attachment is unavailable.")).ToArray();
                 TransferSubtitle[] tracks = ReadSubtitles(lesson, subtitles[lesson.Id]);
-                TransferAsset? lessonCover = lesson.QuizVersion is null ? files.LessonCover(lesson.Id)?.Asset : null;
-                lessons.Add(new(lesson.Id, lesson.BlockId, lesson.Title, lesson.Description, content.Asset, assets, tracks,
+                TransferAsset? lessonCover = lesson.VideoPath is not null ? files.LessonCover(lesson.Id)?.Asset : null;
+                lessons.Add(new(lesson.Id, lesson.BlockId, lesson.Title, lesson.Description, content?.Asset, assets, tracks,
                     lesson.HasSensitiveContent, lessonCover));
             }
 

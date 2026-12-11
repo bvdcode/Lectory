@@ -11,9 +11,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { apiErrorMessage } from "../../shared/apiErrorMessage";
 import { libraryQueryKey, saveItem, type Lesson } from "./libraryApi";
-import LessonAttachmentEditor from "./LessonAttachmentEditor";
-import LessonCoverEditor from "./LessonCoverEditor";
-import LessonSubtitleEditor from "./LessonSubtitleEditor";
+import LessonEditorResources from "./LessonEditorResources";
 import LessonVideoActions from "./LessonVideoActions";
 import ContentWarningSwitch from "./ContentWarningSwitch";
 import VideoUploadProgress from "./VideoUploadProgress";
@@ -66,13 +64,15 @@ export default function LessonEditor({
   const controller = useRef<AbortController | null>(null);
   const input = useRef<HTMLInputElement>(null);
   useEffect(() => () => controller.current?.abort(), []);
+  const hasMedia = Boolean(file || lesson?.videoPath);
+  const ready = Boolean(title.trim() && (hasMedia || description.trim()));
 
   function select(next?: File) {
     if (!next) {
       return;
     }
     if (!validVideo(next)) {
-      setError(t("library.invalidVideo"));
+      setError(t("library.invalidLessonMedia"));
       return;
     }
     if (!lesson && (!title.trim() || title === fileTitle(file))) {
@@ -87,7 +87,7 @@ export default function LessonEditor({
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (controller.current || videoRejected || !title.trim()) {
+    if (controller.current || videoRejected || !ready) {
       return;
     }
     const active = new AbortController();
@@ -111,7 +111,7 @@ export default function LessonEditor({
           signal: active.signal,
           onProgress: setOffset,
         });
-      } else if (lesson?.videoPath) {
+      } else {
         const result = await saveItem(
           "lessons",
           token,
@@ -120,13 +120,11 @@ export default function LessonEditor({
             description: description.trim(),
             hasSensitiveContent,
             categoryId: courseId,
-            videoPath: lesson.videoPath,
+            videoPath: lesson?.videoPath ?? null,
           },
-          lesson.id,
+          lesson?.id,
         );
         id = result.id;
-      } else {
-        return;
       }
       await queryClient.invalidateQueries({
         queryKey: libraryQueryKey(userId),
@@ -151,21 +149,24 @@ export default function LessonEditor({
 
   const percent = file && offset !== null ? offset / file.size : 0;
   const videoAction = t(
-    file || lesson ? "library.replaceVideo" : "library.chooseVideo",
+    hasMedia ? "library.replaceLessonMedia" : "library.chooseLessonMedia",
   );
+  const uploadLabel = file?.name.toLowerCase().endsWith(".m4a")
+    ? "library.uploadLessonMedia"
+    : "library.uploadVideo";
   const save = !videoRejected && (
     <Button
       type="submit"
       size={lesson ? "small" : "medium"}
       variant="contained"
-      disabled={busy || !title.trim() || (!file && !lesson)}
+      disabled={busy || !ready}
     >
       {t(
         paused || (error && offset !== null)
           ? "library.resumeUpload"
-          : lesson
+          : lesson || !file
             ? "common.save"
-            : "library.uploadVideo",
+            : uploadLabel,
       )}
     </Button>
   );
@@ -213,7 +214,7 @@ export default function LessonEditor({
           <input
             hidden
             ref={input}
-            aria-label={t("library.videoFile")}
+            aria-label={videoAction}
             type="file"
             accept={videoAccept}
             onChange={(event) => {
@@ -222,12 +223,7 @@ export default function LessonEditor({
             }}
           />
           {lesson && (
-            <Stack
-              direction="row"
-              useFlexGap
-              spacing={0.5}
-              sx={{ flexShrink: 0 }}
-            >
+            <Stack direction="row" spacing={0.5} sx={{ flexShrink: 0 }}>
               {cancel}
               {save}
             </Stack>
@@ -253,10 +249,11 @@ export default function LessonEditor({
           slotProps={{ htmlInput: { maxLength: 120 } }}
         />
         <TextField
-          label={t("library.description")}
+          label={t(hasMedia ? "library.description" : "library.textLessonBody")}
           value={description}
           multiline
           minRows={2}
+          required={!hasMedia}
           disabled={busy}
           onChange={(event) => setDescription(event.target.value)}
         />
@@ -266,25 +263,12 @@ export default function LessonEditor({
           disabled={busy}
         />
         {lesson && (
-          <LessonCoverEditor
+          <LessonEditorResources
+            user={userId}
             lesson={lesson}
-            user={userId}
             token={token}
-            disabled={busy}
-          />
-        )}
-        {lesson && (
-          <LessonAttachmentEditor
-            user={userId}
-            lesson={lesson.id}
-            token={token}
-          />
-        )}
-        {lesson?.videoPath && !file && (
-          <LessonSubtitleEditor
-            user={userId}
-            lesson={lesson.id}
-            token={token}
+            busy={busy}
+            replacingMedia={Boolean(file)}
           />
         )}
         {error && <Alert severity="error">{error}</Alert>}

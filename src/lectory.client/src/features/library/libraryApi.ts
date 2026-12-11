@@ -24,6 +24,8 @@ export type Lesson = {
   description: string | null;
   videoPath: string | null;
   quizVersion: string | null;
+  isText: boolean;
+  isAudio: boolean;
   blockId: string | null;
   updatedAtVersion: string | null;
   coverVersion: string | null;
@@ -68,7 +70,7 @@ export type CourseInput = LibraryTextInput & {
 
 export type LessonInput = LibraryTextInput & {
   categoryId: string;
-  videoPath: string;
+  videoPath: string | null;
   hasSensitiveContent: boolean;
 };
 

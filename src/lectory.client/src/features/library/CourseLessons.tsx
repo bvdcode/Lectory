@@ -48,7 +48,7 @@ export default function CourseLessons({
   const [editBlock, setEditBlock] = useState<Block | "new" | null>(null);
   const [addQuiz, setAddQuiz] = useState(false);
   const input = useRef<HTMLInputElement>(null);
-  const [file, setFile] = useState<File>();
+  const [draft, setDraft] = useState<{ file?: File } | null>(null);
   const [invalid, setInvalid] = useState(false);
   const [over, setOver] = useState(false);
   const { unassigned, sections } = groups;
@@ -61,7 +61,7 @@ export default function CourseLessons({
     const valid = validVideo(next);
     setInvalid(!valid);
     if (valid) {
-      setFile(next);
+      setDraft({ file: next });
     }
   }
   return (
@@ -71,7 +71,7 @@ export default function CourseLessons({
       onDragOver={(event) => {
         if (editable && event.dataTransfer.types.includes("Files")) {
           event.preventDefault();
-          setOver(!file);
+          setOver(!draft);
         }
       }}
       onDragLeave={(event) => {
@@ -87,7 +87,7 @@ export default function CourseLessons({
         if (editable && event.dataTransfer.types.includes("Files")) {
           event.preventDefault();
           setOver(false);
-          if (!file) {
+          if (!draft) {
             choose(event.dataTransfer.files[0]);
           }
         }
@@ -107,7 +107,7 @@ export default function CourseLessons({
           type="file"
           hidden
           ref={input}
-          aria-label={t("library.chooseVideo")}
+          aria-label={t("library.chooseLessonMedia")}
           accept={videoAccept}
           onChange={(event) => {
             choose(event.target.files?.[0]);
@@ -116,25 +116,25 @@ export default function CourseLessons({
         />
       )}
       {editable && invalid && (
-        <Alert severity="error">{t("library.invalidVideo")}</Alert>
+        <Alert severity="error">{t("library.invalidLessonMedia")}</Alert>
       )}
-      {editable && file && (
+      {editable && draft && (
         <LessonEditor
           courseId={courseId}
           userId={user.id}
           token={session.requestToken}
-          initialFile={file}
-          onClose={() => setFile(undefined)}
+          initialFile={draft.file}
+          onClose={() => setDraft(null)}
           onSaved={(id) => {
-            setFile(undefined);
+            setDraft(null);
             void navigate(lessonPath(id));
           }}
         />
       )}
-      {lessons.length === 0 && (!editable || !file) && (
+      {lessons.length === 0 && (!editable || !draft) && (
         <Paper variant="outlined" sx={{ p: 2, borderStyle: "dashed" }}>
           <Typography color="text.secondary">
-            {t(editable ? "library.dropVideo" : "library.emptyLessons")}
+            {t(editable ? "library.dropLessonMedia" : "library.emptyLessons")}
           </Typography>
         </Paper>
       )}
@@ -196,7 +196,7 @@ export default function CourseLessons({
             {t("library.lessonCount", { count: lessons.length })}
           </Typography>
         )}
-        {editable && !file && (
+        {editable && !draft && (
           <Tooltip title={t("library.addLesson")}>
             <IconButton
               aria-label={t("library.addLesson")}
@@ -221,7 +221,15 @@ export default function CourseLessons({
             input.current?.click();
           }}
         >
-          {t("quiz.video")}
+          {t("library.chooseLessonMedia")}
+        </MenuItem>
+        <MenuItem
+          onClick={() => {
+            setAnchor(null);
+            setDraft({});
+          }}
+        >
+          {t("library.textLesson")}
         </MenuItem>
         <MenuItem
           onClick={() => {

@@ -8,7 +8,7 @@ export default function VideoUploadProgress({ percent }: { percent: number }) {
       <Box sx={{ flex: 1 }}>
         <LinearProgress
           variant="determinate"
-          aria-label={t("library.videoFile")}
+          aria-label={t("library.uploadLessonMedia")}
           value={percent * 100}
         />
       </Box>

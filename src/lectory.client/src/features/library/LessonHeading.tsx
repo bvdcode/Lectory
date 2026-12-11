@@ -37,7 +37,11 @@ export default function LessonHeading({
     ? { label: t("library.editLesson"), onClick: onEdit }
     : undefined;
   const completion = percent > 0 && (
-    <StudyStatus percent={percent} compact showWatched={!lesson.quizVersion} />
+    <StudyStatus
+      percent={percent}
+      compact
+      showWatched={!lesson.quizVersion && !lesson.isText && !lesson.isAudio}
+    />
   );
   const action = next && (
     <Tooltip title={next.title}>

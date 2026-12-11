@@ -1,7 +1,7 @@
 import { ApiError, fetchApi } from "../../shared/apiRequest";
 import { uploadDraft } from "./uploadDraft";
 
-export const videoAccept = ".mp4,.m4v,.webm,.ogv";
+export const videoAccept = ".mp4,.m4v,.webm,.ogv,.m4a";
 const chunkBytes = 8 * 1024 * 1024;
 
 export function validVideo(file: File) {
@@ -22,6 +22,8 @@ export async function videoUploadRejection(error: Error) {
       return "library.videoContainerMismatch";
     case "MissingVideoTrack":
       return "library.videoMissingTrack";
+    case "InvalidAudioTracks":
+      return "library.invalidAudioTracks";
     default:
       return "library.videoUnreadable";
   }

@@ -26,6 +26,10 @@ namespace Lectory.Server.Controllers
         public async Task<IActionResult> ResetProgressAsync(CancellationToken ct)
             => Result(await mediator.Send(new ResetStudyProgress(UserId), ct));
 
+        [HttpPut("lessons/{id:guid}/read")]
+        public async Task<IActionResult> MarkReadAsync(Guid id, CancellationToken ct)
+            => Result(await mediator.Send(new CompleteTextLesson(UserId, id), ct));
+
         [HttpGet("lessons/{id:guid}/playback")]
         public async Task<IActionResult> PlaybackAsync(Guid id, CancellationToken ct)
             => await mediator.Send(new ReadPlayback(UserId, id), ct) is { } state ? Ok(state) : NotFound();

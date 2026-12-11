@@ -79,6 +79,7 @@ namespace Lectory.Server.Services
         private static string? ContentType(string path) => Path.GetExtension(path).ToLowerInvariant() switch
         {
             ".mp4" or ".m4v" => "video/mp4",
+            ".m4a" => "audio/mp4",
             ".webm" => "video/webm",
             ".ogv" => "video/ogg",
             _ => null,

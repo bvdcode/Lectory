@@ -11,6 +11,6 @@ namespace Lectory.Server.Models.Requests
         [property: JsonPropertyName("categoryId")] Guid CourseId,
         [Required, StringLength(120)] string Title,
         string? Description,
-        [Required, StringLength(1024)] string VideoPath,
+        [StringLength(1024)] string? VideoPath = null,
         bool? HasSensitiveContent = null);
 }

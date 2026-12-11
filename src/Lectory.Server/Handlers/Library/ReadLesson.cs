@@ -25,13 +25,15 @@ namespace Lectory.Server.Handlers.Library
                     HasSensitiveContent = lesson.HasSensitiveContent,
                     Title = lesson.Title,
                     QuizVersion = lesson.QuizVersion,
+                    IsText = lesson.QuizVersion == null && lesson.VideoPath == null,
+                    IsAudio = lesson.VideoPath != null && lesson.VideoPath.ToLower().EndsWith(".m4a"),
                     BlockId = lesson.BlockId,
                     UpdatedAtVersion = lesson.UpdatedAt,
                     Description = lesson.Description,
                     VideoPath = request.IncludeVideoPath ? lesson.VideoPath : null,
                     AttachmentCount = db.LessonAttachments.Count(file => file.LessonId == lesson.Id),
                 }).SingleOrDefaultAsync(ct);
-            if (result is { QuizVersion: null })
+            if (result is { QuizVersion: null, IsText: false })
             {
                 result.CoverVersion = covers.Revision(result.Id);
             }

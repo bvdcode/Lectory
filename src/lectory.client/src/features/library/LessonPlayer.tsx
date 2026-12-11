@@ -1,6 +1,6 @@
 import { Alert, Box, Button, Stack } from "@mui/material";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useState, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import { apiErrorMessage } from "../../shared/apiErrorMessage";
 import {
@@ -11,7 +11,7 @@ import {
   videoUrl,
   type Lesson,
 } from "./libraryApi";
-import { PlaybackRecorder } from "./PlaybackRecorder";
+import { useLessonPlayback } from "./useLessonPlayback";
 import LessonVideoChrome from "./LessonVideoChrome";
 import LessonVideoInfo from "./LessonVideoInfo";
 import type { Playback } from "./studyApi";
@@ -45,7 +45,6 @@ export default function LessonPlayer({
   videoRef: RefObject<HTMLVideoElement | null>;
 }) {
   const { t, i18n } = useTranslation();
-  const client = useQueryClient();
   const videoInfo = useQuery({
     queryKey: libraryQueryKey(
       user,
@@ -73,61 +72,14 @@ export default function LessonPlayer({
     };
   });
   const [mediaError, setMediaError] = useState(false);
-  const [saveError, setSaveError] = useState<Error | null>(null);
-  const initialState = useRef(initial);
-  const recorder = useRef<PlaybackRecorder | null>(null);
-  useEffect(() => {
-    const video = videoRef.current;
-    if (!video) {
-      return;
-    }
-    let attached = true;
-    const capture = new PlaybackRecorder(
-      client,
-      user,
-      lesson.id,
-      lesson.categoryId,
-      token,
-      initialState.current,
-      (e) => {
-        if (attached) {
-          setSaveError(e);
-        }
-      },
-    );
-    recorder.current = capture;
-    const restore = () => capture.restore(video);
-    const sample = () => capture.sample(video);
-    const flush = () => capture.sample(video, true);
-    const hidden = () => {
-      if (document.visibilityState === "hidden") {
-        flush();
-      }
-    };
-    video.addEventListener("loadedmetadata", restore);
-    if (video.readyState >= 1) {
-      restore();
-    }
-    video.addEventListener("timeupdate", sample);
-    for (const event of ["pause", "ended", "seeked"]) {
-      video.addEventListener(event, flush);
-    }
-    window.addEventListener("pagehide", flush);
-    window.addEventListener("online", flush);
-    document.addEventListener("visibilitychange", hidden);
-    return () => {
-      attached = false;
-      flush();
-      video.removeEventListener("loadedmetadata", restore);
-      video.removeEventListener("timeupdate", sample);
-      for (const event of ["pause", "ended", "seeked"]) {
-        video.removeEventListener(event, flush);
-      }
-      window.removeEventListener("pagehide", flush);
-      window.removeEventListener("online", flush);
-      document.removeEventListener("visibilitychange", hidden);
-    };
-  }, [client, user, token, lesson.id, lesson.categoryId, videoRef]);
+  const { saveError, retry } = useLessonPlayback(
+    user,
+    lesson.id,
+    lesson.categoryId,
+    token,
+    initial,
+    videoRef,
+  );
   return (
     <Stack spacing={1}>
       <Box
@@ -196,11 +148,7 @@ export default function LessonPlayer({
       {saveError && (
         <Alert
           severity="error"
-          action={
-            <Button onClick={() => void recorder.current?.flush()}>
-              {t("common.retry")}
-            </Button>
-          }
+          action={<Button onClick={retry}>{t("common.retry")}</Button>}
         >
           {t("study.progress")} · {apiErrorMessage(saveError, t)}
         </Alert>

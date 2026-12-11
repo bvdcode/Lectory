@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Lectory.Server.Database
 {
     [Table("quiz_passes"), Index(nameof(UserId), nameof(LessonId), nameof(Version), IsUnique = true)]
-    public class QuizPass : BaseEntity<Guid>
+    public class LessonCompletion : BaseEntity<Guid>
     {
         public Guid UserId { get; set; }
         [ForeignKey(nameof(UserId)), DeleteBehavior(DeleteBehavior.Restrict)]

@@ -15,7 +15,7 @@ namespace Lectory.Server.Handlers.Library
             {
                 db.LessonPlaybacks.RemoveRange(await db.LessonPlaybacks.Where(p => ids.Contains(p.LessonId)).ToArrayAsync(ct));
                 db.LessonNotes.RemoveRange(await db.LessonNotes.Where(n => ids.Contains(n.LessonId)).ToArrayAsync(ct));
-                db.QuizPasses.RemoveRange(await db.QuizPasses.Where(p => ids.Contains(p.LessonId)).ToArrayAsync(ct));
+                db.LessonCompletions.RemoveRange(await db.LessonCompletions.Where(p => ids.Contains(p.LessonId)).ToArrayAsync(ct));
                 db.LessonAttachments.RemoveRange(await db.LessonAttachments.Where(a => ids.Contains(a.LessonId)).ToArrayAsync(ct));
                 db.LessonSubtitleSegments.RemoveRange(await db.LessonSubtitleSegments.Where(s => ids.Contains(s.LessonId)).ToArrayAsync(ct));
                 db.Lessons.RemoveRange(lessons);

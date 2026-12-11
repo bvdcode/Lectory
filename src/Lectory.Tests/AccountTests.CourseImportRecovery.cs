@@ -143,5 +143,20 @@ namespace Lectory.Tests
                 media.Delete(recursive: true);
             }
         }
+
+        private static async Task<TransferProgress> WaitForCourseTransferAsync(HttpClient browser, string url)
+        {
+            using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(35));
+            while (true)
+            {
+                TransferProgress progress = (await browser.GetFromJsonAsync<TransferProgress>(url, timeout.Token))!;
+                if (progress.Phase != TransferPhase.Copying)
+                {
+                    return progress;
+                }
+
+                await Task.Delay(200, timeout.Token);
+            }
+        }
     }
 }

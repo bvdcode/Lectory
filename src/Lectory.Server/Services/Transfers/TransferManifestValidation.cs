@@ -34,12 +34,11 @@ namespace Lectory.Server.Services.Transfers
             {
                 if (lesson is null || lesson.Id == Guid.Empty || !lessons.Add(lesson.Id) || !Text(lesson.Title, 120)
                     || !OptionalText(lesson.Description, int.MaxValue) || (lesson.BlockId is Guid block && !blocks.Contains(block))
-                    || lesson.Content is null || lesson.Content.Id != lesson.Id
-                    || lesson.Content.Kind is not (TransferFileKind.Video or TransferFileKind.Quiz)
+                    || !ValidLessonContent(lesson)
                     || (lesson.Cover is { } cover && (cover.Id != lesson.Id || cover.Kind != TransferFileKind.LessonCover
-                        || lesson.Content.Kind != TransferFileKind.Video))
+                        || lesson.Content?.Kind != TransferFileKind.Video))
                     || lesson.Attachments is null || lesson.Attachments.Any(file => file?.Kind != TransferFileKind.Attachment)
-                    || lesson.Subtitles is null || (lesson.Content.Kind == TransferFileKind.Quiz && lesson.Subtitles.Length != 0))
+                    || lesson.Subtitles is null || (lesson.Content?.Kind != TransferFileKind.Video && lesson.Subtitles.Length != 0))
                 {
                     throw new InvalidDataException("Invalid imported lesson.");
                 }
@@ -77,6 +76,11 @@ namespace Lectory.Server.Services.Transfers
             return total;
         }
 
+        private static bool ValidLessonContent(TransferLesson lesson)
+            => lesson.Content is { } content
+                ? content.Id == lesson.Id && content.Kind is TransferFileKind.Video or TransferFileKind.Quiz
+                : !string.IsNullOrWhiteSpace(lesson.Description);
+
         private static bool ValidAsset(TransferAsset asset)
         {
             if (asset.Id == Guid.Empty || !Text(asset.Name, LessonAttachment.MaxNameLength) || asset.Name is "." or ".."
@@ -91,7 +95,7 @@ namespace Lectory.Server.Services.Transfers
             {
                 TransferFileKind.Cover => asset.Size <= CourseInput.MaximumCoverBytes && extension is ".jpg" or ".png" or ".webp" or ".avif",
                 TransferFileKind.LessonCover => asset.Size <= CourseInput.MaximumCoverBytes && asset.Name == "lesson-cover",
-                TransferFileKind.Video => extension is ".mp4" or ".m4v" or ".webm" or ".ogv",
+                TransferFileKind.Video => extension is ".mp4" or ".m4v" or ".webm" or ".ogv" or ".m4a",
                 TransferFileKind.Quiz => asset.Size <= QuizPackages.MaxPackageBytes && extension == ".zip",
                 TransferFileKind.Attachment => true,
                 _ => false,

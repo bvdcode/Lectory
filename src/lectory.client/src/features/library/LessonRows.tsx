@@ -1,5 +1,7 @@
 import PlayCircleOutlined from "@mui/icons-material/PlayCircleOutlined";
 import QuizOutlined from "@mui/icons-material/QuizOutlined";
+import ArticleOutlined from "@mui/icons-material/ArticleOutlined";
+import GraphicEqRounded from "@mui/icons-material/GraphicEqRounded";
 import VisibilityOffOutlined from "@mui/icons-material/VisibilityOffOutlined";
 import {
   Box,
@@ -44,12 +46,18 @@ function Thumbnail({
         flexShrink: 0,
       }}
     >
-      {concealed && (lesson.quizVersion || failed) ? (
+      {concealed && (lesson.quizVersion || lesson.isText || failed) ? (
         <VisibilityOffOutlined fontSize="small" />
       ) : lesson.quizVersion ? (
         <QuizOutlined />
+      ) : lesson.isText ? (
+        <ArticleOutlined />
       ) : failed ? (
-        <PlayCircleOutlined />
+        lesson.isAudio ? (
+          <GraphicEqRounded />
+        ) : (
+          <PlayCircleOutlined />
+        )
       ) : (
         <Box
           component="img"
@@ -60,7 +68,8 @@ function Thumbnail({
           sx={{
             width: "100%",
             height: "100%",
-            objectFit: "cover",
+            objectFit:
+              lesson.isAudio && !lesson.coverVersion ? "contain" : "cover",
             ...(concealed && concealedImageStyle),
           }}
         />
@@ -130,7 +139,10 @@ export default function LessonRows({
                 <ListItemText
                   primary={<bdi>{lesson.title}</bdi>}
                   secondary={
-                    lesson.description && (
+                    lesson.description &&
+                    (!lesson.isText ||
+                      !lesson.hasSensitiveContent ||
+                      contentConfirmed) && (
                       <LibraryDescriptionExcerpt text={lesson.description} />
                     )
                   }

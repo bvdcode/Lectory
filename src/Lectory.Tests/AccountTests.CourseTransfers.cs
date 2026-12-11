@@ -28,8 +28,10 @@ namespace Lectory.Tests
                 using TestOpenIdProvider provider = new();
                 DirectoryInfo sourceMedia = root.CreateSubdirectory("source");
                 byte[] video = await File.ReadAllBytesAsync(Path.Combine(TestContext.CurrentContext.TestDirectory, "Media", "lesson.mp4"));
+                byte[] audio = await File.ReadAllBytesAsync(Path.Combine(TestContext.CurrentContext.TestDirectory, "Media", "audio.m4a"));
                 byte[] image = await File.ReadAllBytesAsync(Path.Combine(TestContext.CurrentContext.TestDirectory, "Media", "answer.avif"));
                 await File.WriteAllBytesAsync(Path.Join(sourceMedia.FullName, "lesson.mp4"), video);
+                await File.WriteAllBytesAsync(Path.Join(sourceMedia.FullName, "audio.m4a"), audio);
                 await using LectoryFactory source = new(provider, sourceMedia.FullName);
                 using HttpClient admin = source.CreateBrowser();
                 await ConfigureOpenIdAsync(admin, allowRegistration: true);
@@ -52,8 +54,14 @@ namespace Lectory.Tests
                 using HttpResponseMessage lessonCover = await UploadMaterialAsync(admin, session, sourceLesson + "/cover", "lesson.avif", image);
                 lessonCover.EnsureSuccessStatusCode();
                 Guid quiz = await AddTransferQuizAsync(admin, session, sourceCourse, image);
+                using HttpResponseMessage reading = await SendAsync(admin, session, HttpMethod.Post, "/api/library/lessons",
+                    new { categoryId, title = "03. Reading", description = "# Assignment" });
+                Guid textId = await ResultIdAsync(reading);
+                using HttpResponseMessage listening = await SendAsync(admin, session, HttpMethod.Post, "/api/library/lessons",
+                    new { categoryId, title = "04. Listening", videoPath = "audio.m4a" });
+                Guid audioId = await ResultIdAsync(listening);
                 using HttpResponseMessage block = await SendAsync(admin, session, HttpMethod.Post, sourceCourse + "/blocks",
-                    new { title = "Introduction", position = 3, lessonIds = new[] { lesson, quiz } });
+                    new { title = "Introduction", position = 3, lessonIds = new[] { lesson, quiz, textId, audioId } });
                 block.EnsureSuccessStatusCode();
                 Guid attachment = Guid.NewGuid();
                 using HttpResponseMessage uploaded = await UploadMaterialAsync(admin, session, $"{sourceLesson}/attachments/{attachment}",
@@ -148,7 +156,7 @@ namespace Lectory.Tests
                 TransferPreview summary = (await preview.Content.ReadFromJsonAsync<TransferPreview>())!;
                 Assert.That(summary.Title, Is.EqualTo("Drawing"));
                 Assert.That(summary.Author, Is.EqualTo("School"));
-                Assert.That(summary.LessonCount, Is.EqualTo(2));
+                Assert.That(summary.LessonCount, Is.EqualTo(4));
                 Assert.That(summary.BlockCount, Is.EqualTo(1));
                 Assert.That(await importer.GetFromJsonAsync<CourseDto[]>(library), Is.Empty);
                 using HttpResponseMessage queued = await SendAsync(importer, receiver, HttpMethod.Post, transfers + "/imports", summary.Confirmation);
@@ -181,7 +189,10 @@ namespace Lectory.Tests
                 Assert.That(copied.Course.HasSensitiveContent, Is.True);
                 Assert.That(await importer.GetByteArrayAsync($"{library}/{import}/cover"), Is.EqualTo(image));
                 Assert.That(copied.Lessons.Select(item => item.BlockId), Is.All.EqualTo(copied.Blocks.Single().Id));
-                LessonDto copiedVideo = copied.Lessons.Single(item => item.QuizVersion is null);
+                LessonDto copiedVideo = copied.Lessons.Single(item => item.QuizVersion is null && !item.IsText && !item.IsAudio);
+                Assert.That(copied.Lessons.Single(item => item.IsText).Description, Is.EqualTo("# Assignment"));
+                LessonDto copiedAudio = copied.Lessons.Single(item => item.IsAudio);
+                Assert.That(await importer.GetByteArrayAsync($"/api/library/lessons/{copiedAudio.Id}/video"), Is.EqualTo(audio));
                 Assert.That(copiedVideo.Description, Is.EqualTo(description));
                 Assert.That(copiedVideo.HasSensitiveContent, Is.True);
                 Assert.That(copiedVideo.Id, Is.Not.EqualTo(lesson));
@@ -319,8 +330,8 @@ namespace Lectory.Tests
                 Guid localId = await ResultIdAsync(localQueue);
                 Assert.That((await WaitForCourseTransferAsync(admin, $"{transfers}/imports/{localId}")).Phase, Is.EqualTo(TransferPhase.Complete));
                 CourseShelfDto localCopy = (await admin.GetFromJsonAsync<CourseShelfDto>($"{library}/{localId}"))!;
-                Assert.That(localCopy.Lessons.Length, Is.EqualTo(2));
-                Guid localVideo = localCopy.Lessons.Single(item => item.QuizVersion is null).Id;
+                Assert.That(localCopy.Lessons.Length, Is.EqualTo(4));
+                Guid localVideo = localCopy.Lessons.Single(item => item.QuizVersion is null && !item.IsText && !item.IsAudio).Id;
                 Assert.That(await admin.GetByteArrayAsync($"/api/library/lessons/{localVideo}/video"), Is.EqualTo(video));
                 using CancellationTokenSource acknowledgementTimeout = new(TimeSpan.FromSeconds(10));
                 while (true)
@@ -405,21 +416,6 @@ namespace Lectory.Tests
         {
             response.EnsureSuccessStatusCode();
             return (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid();
-        }
-
-        private static async Task<TransferProgress> WaitForCourseTransferAsync(HttpClient browser, string url)
-        {
-            using CancellationTokenSource timeout = new(TimeSpan.FromSeconds(35));
-            while (true)
-            {
-                TransferProgress progress = (await browser.GetFromJsonAsync<TransferProgress>(url, timeout.Token))!;
-                if (progress.Phase != TransferPhase.Copying)
-                {
-                    return progress;
-                }
-
-                await Task.Delay(200, timeout.Token);
-            }
         }
     }
 }

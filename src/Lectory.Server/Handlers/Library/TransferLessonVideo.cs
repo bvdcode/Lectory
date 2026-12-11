@@ -24,7 +24,7 @@ namespace Lectory.Server.Handlers.Library
     {
         public async Task<UploadPosition> Handle(TransferLessonVideo request, CancellationToken ct)
         {
-            if (request.Id == Guid.Empty || request.Size <= 0 || request.Extension is not ("mp4" or "webm" or "m4v" or "ogv"))
+            if (request.Id == Guid.Empty || request.Size <= 0 || request.Extension is not ("mp4" or "webm" or "m4v" or "ogv" or "m4a"))
             {
                 return new(StatusCodes.Status400BadRequest);
             }
@@ -122,7 +122,10 @@ namespace Lectory.Server.Handlers.Library
             {
                 await db.SaveChangesAsync(ct);
                 await transaction.CommitAsync(ct);
-                await previews.PrepareAsync(files.RelativePath, poster: false, ct);
+                if (request.Extension != "m4a")
+                {
+                    await previews.PrepareAsync(files.RelativePath, poster: false, ct);
+                }
                 return new(StatusCodes.Status200OK, offset);
             }
             catch (DbUpdateException exception) when (exception.InnerException is PostgresException

@@ -13,7 +13,7 @@ namespace Lectory.Server.Services
             string[] parts = path.Split('/');
             return parts.Length == 5 && parts[0] == "courses" && Guid.TryParseExact(parts[1], "N", out owner)
                 && parts[2] == "lessons" && Guid.TryParseExact(parts[3], "N", out _)
-                && parts[4] is "video.mp4" or "video.m4v" or "video.ogv" or "video.webm";
+                && parts[4] is "video.mp4" or "video.m4v" or "video.ogv" or "video.webm" or "video.m4a";
         }
 
         internal IEnumerable<string> UploadFolders(string course)
@@ -29,6 +29,7 @@ namespace Lectory.Server.Services
             Delete("previews/" + key + ".unsupported");
             Delete("previews/" + key + LessonPreviews.PosterSuffix + ".png");
             Delete("previews/" + key + LessonPreviews.PosterSuffix + ".unsupported");
+            Delete("previews/" + key + AudioLessonWaveform.Suffix);
             string timeline = "previews/" + key + LessonTimeline.FolderSuffix;
             foreach (string frame in Files(timeline))
             {

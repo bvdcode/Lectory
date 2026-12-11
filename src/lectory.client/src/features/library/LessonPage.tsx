@@ -1,9 +1,9 @@
 import QuizEditor from "./QuizEditor";
 import QuizRunner from "./QuizRunner";
 import { quizPath } from "./quizApi";
-import { Box, Skeleton, Stack } from "@mui/material";
+import { Box, Stack } from "@mui/material";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { lazy, Suspense, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router-dom";
 import type { AccountPage } from "../accounts/AccountPageLayout";
@@ -29,14 +29,14 @@ import {
   useStudyProgress,
 } from "./studyApi";
 import LessonNotes from "./LessonNotes";
+import LessonMedia from "./LessonMedia";
+import MarkLessonRead from "./MarkLessonRead";
 import LessonHeading from "./LessonHeading";
 import LessonAttachmentEditor from "./LessonAttachmentEditor";
 import LessonAttachments from "./LessonAttachments";
 import { useLessonAttachments } from "./attachmentApi";
 import ContentWarning from "./ContentWarning";
 import { hasCourseConfirmation } from "./courseContentWarning";
-
-const LessonPlayer = lazy(() => import("./LessonPlayer"));
 
 export default function LessonPage(account: AccountPage) {
   const { id = "" } = useParams();
@@ -47,6 +47,7 @@ function LessonViewer({ id, user, session }: AccountPage & { id: string }) {
   const client = useQueryClient();
   const navigate = useNavigate();
   const videoRef = useRef<HTMLVideoElement>(null);
+  const audioRef = useRef<HTMLAudioElement>(null);
   const { editSession } = useLibraryEditMode();
   const [editorSession, setEditorSession] = useState<symbol | null>(null);
   const editing = editSession !== null && editSession === editorSession;
@@ -70,7 +71,7 @@ function LessonViewer({ id, user, session }: AccountPage & { id: string }) {
   const snapshot = useQuery({
     queryKey: playbackKey(user.id, lesson?.id ?? id),
     queryFn: ({ signal }) => readPlayback(id, signal),
-    enabled: !!lesson && !locked && !lesson.quizVersion,
+    enabled: !!lesson && !locked && !lesson.quizVersion && !lesson.isText,
   });
   const progress = useStudyProgress(user.id);
   const percent = countedProgress(
@@ -94,34 +95,40 @@ function LessonViewer({ id, user, session }: AccountPage & { id: string }) {
           token={session.requestToken}
           action={t("library.contentWarning.openLesson")}
           onContinue={() => setOpened(true)}
-          player={!lesson.quizVersion}
+          player={!lesson.quizVersion && !lesson.isText && !lesson.isAudio}
           backTo={
             lesson.courseHasSensitiveContent
               ? libraryPath
               : coursePath(courseId)
           }
         >
-          <Box
-            sx={{
-              height: "100%",
-              bgcolor: "brand.main",
-              backgroundImage: lesson.quizVersion
-                ? undefined
-                : `url("${posterUrl(lesson)}")`,
-              backgroundSize: "contain",
-              backgroundPosition: "center",
-              backgroundRepeat: "no-repeat",
-              filter: "blur(1rem)",
-            }}
-          />
+          {lesson.isText && lesson.description ? (
+            <Box sx={{ p: 2 }}>
+              <LibraryDescription text={lesson.description} hideImages />
+            </Box>
+          ) : (
+            <Box
+              sx={{
+                height: "100%",
+                bgcolor: "brand.main",
+                backgroundImage: lesson.quizVersion
+                  ? undefined
+                  : `url("${posterUrl(lesson)}")`,
+                backgroundSize: "contain",
+                backgroundPosition: "center",
+                backgroundRepeat: "no-repeat",
+                filter: "blur(1rem)",
+              }}
+            />
+          )}
         </ContentWarning>
-        {lesson.description && (
+        {!lesson.isText && lesson.description && (
           <LibraryDescription text={lesson.description} hideImages />
         )}
       </LibrarySurface>
     );
   }
-  if (!lesson || (!lesson.quizVersion && !snapshot.data)) {
+  if (!lesson || (!lesson.quizVersion && !lesson.isText && !snapshot.data)) {
     return (
       <LibraryLoading
         error={entry.error ?? snapshot.error ?? undefined}
@@ -206,51 +213,44 @@ function LessonViewer({ id, user, session }: AccountPage & { id: string }) {
           onDelete={() => setDeleting(true)}
         />
       ) : (
-        state && (
-          <Stack spacing={{ xs: 2, md: 3 }} sx={{ minWidth: 0 }}>
-            <Box data-lesson-player sx={{ minWidth: 0 }}>
-              <Suspense
-                fallback={
-                  <Skeleton
-                    variant="rounded"
-                    aria-label={t("common.loading")}
-                    sx={{
-                      width: "100%",
-                      height: "auto",
-                      aspectRatio: "16 / 9",
-                    }}
-                  />
-                }
-              >
-                <LessonPlayer
-                  key={state.videoKey}
-                  lesson={lesson}
-                  user={user.id}
-                  isAdmin={user.isAdmin}
-                  token={session.requestToken}
-                  initial={state}
-                  videoRef={videoRef}
-                />
-              </Suspense>
-            </Box>
-            {hasDetails && (
-              <Stack spacing={1.5} sx={{ minWidth: 0 }}>
-                {attachments}
-                {lesson.description && (
-                  <LibraryDescription text={lesson.description} />
-                )}
-              </Stack>
-            )}
-            <Box data-lesson-notes sx={{ minWidth: 0 }}>
-              <LessonNotes
-                user={user.id}
-                lesson={lesson.id}
-                token={session.requestToken}
-                videoRef={videoRef}
-              />
-            </Box>
-          </Stack>
-        )
+        <Stack spacing={{ xs: 2, md: 3 }} sx={{ minWidth: 0 }}>
+          {state && !lesson.isText && (
+            <LessonMedia
+              lesson={lesson}
+              state={state}
+              user={user.id}
+              isAdmin={user.isAdmin}
+              token={session.requestToken}
+              videoRef={videoRef}
+              audioRef={audioRef}
+            />
+          )}
+          {hasDetails && (
+            <Stack spacing={1.5} sx={{ minWidth: 0 }}>
+              {!lesson.isText && attachments}
+              {lesson.description && (
+                <LibraryDescription text={lesson.description} />
+              )}
+              {lesson.isText && attachments}
+            </Stack>
+          )}
+          {lesson.isText && percent < 100 && (
+            <MarkLessonRead
+              lesson={id}
+              course={courseId}
+              user={user.id}
+              token={session.requestToken}
+            />
+          )}
+          <Box data-lesson-notes sx={{ minWidth: 0 }}>
+            <LessonNotes
+              user={user.id}
+              lesson={lesson.id}
+              token={session.requestToken}
+              videoRef={lesson.isAudio ? audioRef : videoRef}
+            />
+          </Box>
+        </Stack>
       )}
       {editing && deleting && (
         <DeleteLibraryItemDialog

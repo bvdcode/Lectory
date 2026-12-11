@@ -42,7 +42,7 @@ export default function LessonNotes({
   user: string;
   lesson: string;
   token: string;
-  videoRef: RefObject<HTMLVideoElement | null>;
+  videoRef: RefObject<HTMLMediaElement | null>;
 }) {
   const { t } = useTranslation();
   const client = useQueryClient();

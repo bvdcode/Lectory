@@ -75,14 +75,16 @@ namespace Lectory.Server.Handlers.Transfers
 
         private async Task SaveContentAsync(Guid course, Lesson lesson, TransferLesson entry, CancellationToken ct)
         {
-            switch (entry.Content.Kind)
+            switch (entry.Content)
             {
-                case TransferFileKind.Quiz:
-                    await storage.SaveQuizAsync(course, lesson.Id, entry.Content, ct);
+                case null:
+                    break;
+                case { Kind: TransferFileKind.Quiz } quiz:
+                    await storage.SaveQuizAsync(course, lesson.Id, quiz, ct);
                     lesson.QuizVersion = course;
                     break;
-                case TransferFileKind.Video:
-                    lesson.VideoPath = await storage.SaveVideoAsync(course, lesson.Id, entry.Content, ct);
+                case { Kind: TransferFileKind.Video } mediaFile:
+                    lesson.VideoPath = await storage.SaveVideoAsync(course, lesson.Id, mediaFile, ct);
                     if (entry.Subtitles.Length > 0)
                     {
                         SaveSubtitles(lesson, entry.Subtitles);

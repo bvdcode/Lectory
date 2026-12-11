@@ -9,5 +9,6 @@ namespace Lectory.Server.Models
         UnreadableContainer,
         ContainerMismatch,
         MissingVideoTrack,
+        InvalidAudioTracks,
     }
 }

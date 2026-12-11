@@ -14,7 +14,8 @@ namespace Lectory.Server.Handlers.Study
         public Task<LessonProgressDto[]> Handle(ReadStudyProgress request, CancellationToken ct)
             => db.LessonPlaybacks.Where(p => p.UserId == request.UserId && p.VideoPath == p.Lesson.VideoPath && p.Percent > 0)
                 .Select(p => new { p.LessonId, p.Lesson.CourseId, p.Percent, p.UpdatedAt })
-                .Concat(db.QuizPasses.Where(p => p.UserId == request.UserId && p.Version == p.Lesson.QuizVersion)
+                .Concat(db.LessonCompletions.Where(p => p.UserId == request.UserId &&
+                    (p.Version == p.Lesson.QuizVersion || (p.Lesson.QuizVersion == null && p.Lesson.VideoPath == null && p.Version == p.LessonId)))
                     .Select(p => new { p.LessonId, p.Lesson.CourseId, Percent=100, p.UpdatedAt }))
                 .Select(p=>new LessonProgressDto(p.LessonId,p.CourseId,p.Percent,p.UpdatedAt)).ToArrayAsync(ct);
     }

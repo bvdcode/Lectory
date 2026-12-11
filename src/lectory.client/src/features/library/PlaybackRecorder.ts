@@ -40,7 +40,7 @@ export class PlaybackRecorder {
     this.current = initial;
     this.onError = onError;
   }
-  restore(video: HTMLVideoElement) {
+  restore(video: HTMLMediaElement) {
     if (
       Number.isFinite(video.duration) &&
       this.current.positionMs > 0 &&
@@ -49,7 +49,7 @@ export class PlaybackRecorder {
       video.currentTime = this.current.positionMs / 1000;
     }
   }
-  sample(video: HTMLVideoElement, immediate = false) {
+  sample(video: HTMLMediaElement, immediate = false) {
     const active = this.client.getQueryData<Playback>(
       playbackKey(this.user, this.lesson),
     );

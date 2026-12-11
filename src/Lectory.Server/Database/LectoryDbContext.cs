@@ -20,7 +20,7 @@ namespace Lectory.Server.Database
         public DbSet<LessonAttachment> LessonAttachments => Set<LessonAttachment>();
         public DbSet<LessonSubtitleSegment> LessonSubtitleSegments => Set<LessonSubtitleSegment>();
         public DbSet<LessonNote> LessonNotes => Set<LessonNote>();
-        public DbSet<QuizPass> QuizPasses => Set<QuizPass>();
+        public DbSet<LessonCompletion> LessonCompletions => Set<LessonCompletion>();
         public DbSet<Lesson> Lessons => Set<Lesson>();
         public DbSet<User> Users => Set<User>();
         public DbSet<AccountSession> AccountSessions => Set<AccountSession>();

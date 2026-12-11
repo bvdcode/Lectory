@@ -13,15 +13,28 @@ namespace Lectory.Server.Handlers.Library
 {
     internal record SaveLesson(Guid? Id, LessonInput Input) : IRequest<LibraryWriteResult>;
 
-    internal class SaveLessonHandler(LectoryDbContext db, MediaLibrary media, ILogger<SaveLessonHandler> logger)
+    internal class SaveLessonHandler(LectoryDbContext db, MediaLibrary media, LessonPreviews previews, ILogger<SaveLessonHandler> logger)
         : IRequestHandler<SaveLesson, LibraryWriteResult>
     {
         public async Task<LibraryWriteResult> Handle(SaveLesson request, CancellationToken ct)
         {
             LessonInput input = request.Input;
             string title = input.Title.Trim();
-            if (title.Contains('\0') || input.Description?.Contains('\0') == true
-                || media.FindFile(input.VideoPath) is not MediaFile video)
+            if (title.Length == 0 || title.Contains('\0') || input.Description?.Contains('\0') == true)
+            {
+                return new(LibraryWriteStatus.InvalidInput);
+            }
+            if (input.VideoPath is null)
+            {
+                return string.IsNullOrWhiteSpace(input.Description)
+                    ? new(LibraryWriteStatus.InvalidInput)
+                    : await SaveAsync(request, input, title, ct);
+            }
+            if (media.FindFile(input.VideoPath) is not MediaFile video)
+            {
+                return new(LibraryWriteStatus.InvalidInput);
+            }
+            if (video.ContentType == "audio/mp4" && await previews.ValidateVideoAsync(video.PhysicalPath, "m4a", ct) is not VideoFileStatus.Valid)
             {
                 return new(LibraryWriteStatus.InvalidInput);
             }
@@ -58,7 +71,7 @@ namespace Lectory.Server.Handlers.Library
                 return new(LibraryWriteStatus.Missing);
             }
 
-            if (lesson.QuizVersion is not null)
+            if (lesson.QuizVersion is not null || (lesson.VideoPath is not null && input.VideoPath is null))
             {
                 return new(LibraryWriteStatus.InvalidInput);
             }

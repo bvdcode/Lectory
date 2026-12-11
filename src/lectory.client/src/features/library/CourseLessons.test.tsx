@@ -44,10 +44,12 @@ test("adding a local video stays in its course with a populated catalog cache", 
       </QueryClientProvider>
     </MemoryRouter>,
   );
-  const picker = screen.getByLabelText("Choose video");
+  const picker = screen.getByLabelText("Choose video or audio");
   const open = vi.spyOn(picker, "click");
   fireEvent.click(screen.getByRole("button", { name: "Add lesson" }));
-  fireEvent.click(screen.getByRole("menuitem", { name: "Video lesson" }));
+  fireEvent.click(
+    screen.getByRole("menuitem", { name: "Choose video or audio" }),
+  );
   expect(open).toHaveBeenCalledOnce();
   fireEvent.change(picker, {
     target: {
@@ -78,6 +80,8 @@ test("lesson list descriptions keep the text of Markdown without interactive mar
               "## Topic\n\n**Important** `file_name` [guide](https://example.test).\n\n- First\n- Second\n\n![Diagram](image.png)",
             videoPath: "intro.mp4",
             quizVersion: null,
+            isText: false,
+            isAudio: false,
             blockId: null,
             updatedAtVersion: null,
             coverVersion: null,

@@ -40,6 +40,8 @@ namespace Lectory.Server.Handlers.Library
                             HasSensitiveContent = lesson.HasSensitiveContent,
                             Title = lesson.Title,
                             QuizVersion = lesson.QuizVersion,
+                            IsText = lesson.QuizVersion == null && lesson.VideoPath == null,
+                            IsAudio = lesson.VideoPath != null && lesson.VideoPath.ToLower().EndsWith(".m4a"),
                             BlockId = lesson.BlockId,
                             UpdatedAtVersion = lesson.UpdatedAt,
                             Description = lesson.Description,
@@ -48,7 +50,7 @@ namespace Lectory.Server.Handlers.Library
                     course.Blocks.OrderBy(b => b.Position).ThenBy(b => b.Id).Select(b => new CourseBlockDto { Id=b.Id, Title=b.Title, Position=b.Position }).ToArray())).SingleOrDefaultAsync(ct);
             if (result is not null)
             {
-                foreach (LessonDto lesson in result.Lessons.Where(lesson => lesson.QuizVersion is null))
+                foreach (LessonDto lesson in result.Lessons.Where(lesson => lesson.QuizVersion is null && !lesson.IsText))
                 {
                     lesson.CoverVersion = covers.Revision(lesson.Id);
                 }

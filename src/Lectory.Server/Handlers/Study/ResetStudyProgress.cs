@@ -35,9 +35,9 @@ namespace Lectory.Server.Handlers.Study
                     [WatchedTimeline.ResetPreference] = Guid.NewGuid().ToString("N"),
                 };
                 LessonPlayback[] playback = await db.LessonPlaybacks.Where(entry => entry.UserId == request.UserId).ToArrayAsync(token);
-                QuizPass[] quizzes = await db.QuizPasses.Where(entry => entry.UserId == request.UserId).ToArrayAsync(token);
+                LessonCompletion[] completed = await db.LessonCompletions.Where(entry => entry.UserId == request.UserId).ToArrayAsync(token);
                 db.LessonPlaybacks.RemoveRange(playback);
-                db.QuizPasses.RemoveRange(quizzes);
+                db.LessonCompletions.RemoveRange(completed);
                 await db.SaveChangesAsync(token);
                 await transaction.CommitAsync(token);
                 return LibraryWriteStatus.Saved;

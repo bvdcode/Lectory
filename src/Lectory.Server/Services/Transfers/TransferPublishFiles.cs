@@ -62,8 +62,7 @@ namespace Lectory.Server.Services.Transfers
         {
             for (int index = 0; index < manifest.Lessons.Length; index++)
             {
-                TransferAsset asset = manifest.Lessons[index].Content;
-                if (asset.Kind != TransferFileKind.Video)
+                if (manifest.Lessons[index].Content is not { Kind: TransferFileKind.Video } asset)
                 {
                     continue;
                 }

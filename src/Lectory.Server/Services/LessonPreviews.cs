@@ -184,7 +184,7 @@ namespace Lectory.Server.Services
 
         public async Task<VideoFileStatus> ValidateVideoAsync(string file, string extension, CancellationToken ct)
         {
-            string expected = extension switch { "mp4" or "m4v" => "mp4", "ogv" => "ogg", "webm" => "webm",
+            string expected = extension switch { "mp4" or "m4v" or "m4a" => "mp4", "ogv" => "ogg", "webm" => "webm",
                 _ => throw new ArgumentOutOfRangeException(nameof(extension)) };
             try
             {
@@ -193,6 +193,11 @@ namespace Lectory.Server.Services
                 if (container.Info.FormatId != expected)
                 {
                     return VideoFileStatus.ContainerMismatch;
+                }
+                if (extension == "m4a")
+                {
+                    return container.Streams.Count == 1 && container.Streams[0] is { Kind: MediaKind.Audio, CodecId: "aac" }
+                        ? VideoFileStatus.Valid : VideoFileStatus.InvalidAudioTracks;
                 }
                 return container.Streams.Any(stream => stream.Kind == MediaKind.Video)
                     ? VideoFileStatus.Valid

@@ -27,6 +27,7 @@ namespace Lectory.Server
             builder.Services.AddSingleton<QuizPackages>();
             builder.Services.AddSingleton<LessonAttachmentStorage>();
             builder.Services.AddSingleton<LessonPreviews>();
+            builder.Services.AddSingleton<AudioLessonWaveform>();
 
             WebApplication app = builder.Build();
             app.UseClientAddressForwarding();
