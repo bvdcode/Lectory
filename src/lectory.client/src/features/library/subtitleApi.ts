@@ -6,6 +6,7 @@ export type SubtitleTrack = {
   language: string;
   fingerprint: string;
   name: string;
+  videoKey: string;
 };
 
 const subtitlesPath = (lesson: string) =>
@@ -38,11 +39,47 @@ export async function importSubtitles(
   language: string,
   file: File,
 ) {
+  await uploadSubtitles(subtitlesPath(lesson), token, "POST", file, language);
+}
+
+export async function replaceSubtitleTrack(
+  lesson: string,
+  token: string,
+  track: SubtitleTrack,
+  file: File,
+) {
+  await uploadSubtitles(subtitleTrackPath(lesson, track), token, "PUT", file);
+}
+
+export async function deleteSubtitleTrack(
+  lesson: string,
+  token: string,
+  track: SubtitleTrack,
+) {
+  await fetchApi(subtitleTrackPath(lesson, track), {
+    method: "DELETE",
+    headers: { "X-CSRF-Token": token },
+  });
+}
+
+function subtitleTrackPath(lesson: string, track: SubtitleTrack) {
+  return `${subtitlesPath(lesson)}/${encodeURIComponent(track.language)}/${encodeURIComponent(track.fingerprint)}?videoKey=${encodeURIComponent(track.videoKey)}`;
+}
+
+async function uploadSubtitles(
+  url: string,
+  token: string,
+  method: "POST" | "PUT",
+  file: File,
+  language?: string,
+) {
   const body = new FormData();
   body.set("file", file, file.name.trim());
-  body.set("language", language.trim());
-  await fetchApi(subtitlesPath(lesson), {
-    method: "POST",
+  if (language !== undefined) {
+    body.set("language", language.trim());
+  }
+  await fetchApi(url, {
+    method,
     headers: { "X-CSRF-Token": token },
     body,
   });

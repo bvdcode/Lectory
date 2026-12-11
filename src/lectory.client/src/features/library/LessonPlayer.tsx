@@ -16,18 +16,7 @@ import LessonVideoChrome from "./LessonVideoChrome";
 import LessonVideoInfo from "./LessonVideoInfo";
 import type { Playback } from "./studyApi";
 import { subtitleUrl, useLessonSubtitles } from "./subtitleApi";
-
-function subtitleLanguageName(names: Intl.DisplayNames, language: string) {
-  try {
-    return names.of(language) ?? language;
-  } catch (error) {
-    if (error instanceof RangeError) {
-      return language;
-    }
-
-    throw error;
-  }
-}
+import { labelSubtitleTracks } from "./subtitleLabels";
 
 export default function LessonPlayer({
   lesson,
@@ -58,19 +47,7 @@ export default function LessonPlayer({
   });
   const { data: subtitles = [] } = useLessonSubtitles(user, lesson.id);
   const locale = i18n.resolvedLanguage ?? i18n.language;
-  const names = new Intl.DisplayNames(locale, { type: "language" });
-  const numbers = new Intl.NumberFormat(locale);
-  const labels = new Map<string, number>();
-  const tracks = subtitles.map((track) => {
-    const name = subtitleLanguageName(names, track.language);
-    const occurrence = (labels.get(name) ?? 0) + 1;
-    labels.set(name, occurrence);
-    return {
-      ...track,
-      label:
-        occurrence === 1 ? name : `${name} (${numbers.format(occurrence)})`,
-    };
-  });
+  const tracks = labelSubtitleTracks(subtitles, locale);
   const [mediaError, setMediaError] = useState(false);
   const { saveError, retry } = useLessonPlayback(
     user,

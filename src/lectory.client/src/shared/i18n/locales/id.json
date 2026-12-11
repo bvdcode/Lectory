@@ -199,6 +199,8 @@
       "import": "Impor subtitel",
       "invalid": "Gunakan file SRT atau VTT berformat UTF-8 hingga 2 MB dan kode bahasa yang valid.",
       "replaceWarning": "Subtitel video saat ini tidak akan dibawa ke berkas baru.",
+      "replaceTrack": "Ganti trek",
+      "deleteTrack": "Hapus trek subtitel",
       "off": "Nonaktif"
     },
     "lessonTotal_one": "{{count}} pelajaran",

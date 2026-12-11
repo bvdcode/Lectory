@@ -43,7 +43,8 @@ namespace Lectory.Tests
                 Assert.That(privateList.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized));
                 using HttpClient member = factory.CreateBrowser();
                 await CompleteOpenIdAsync(member, provider, "subtitle-reader", "reader");
-                using HttpResponseMessage forbidden = await UploadSubtitlesAsync(member, await SessionAsync(member),
+                JsonElement memberSession = await SessionAsync(member);
+                using HttpResponseMessage forbidden = await UploadSubtitlesAsync(member, memberSession,
                     url, "original.srt", "ru", srt);
                 Assert.That(forbidden.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
                 using HttpResponseMessage invalid = await UploadSubtitlesAsync(admin, session, url,
@@ -71,16 +72,55 @@ namespace Lectory.Tests
                     + "00:00:02.000 --> 00:00:03.000\nДо встречи\n\n"));
 
                 using HttpResponseMessage languageChange = await UploadSubtitlesAsync(admin, session, url, "translation.vtt", "en", vtt);
-                using HttpResponseMessage anotherTrack = await UploadSubtitlesAsync(admin, session, url, "other.vtt", "ru",
-                    vtt.Replace("До встречи", "Пока", StringComparison.Ordinal));
+                string otherCues = vtt.Replace("До встречи", "Пока", StringComparison.Ordinal);
+                using HttpResponseMessage anotherTrack = await UploadSubtitlesAsync(admin, session, url, "other.vtt", "ru", otherCues);
                 Assert.That(languageChange.StatusCode, Is.EqualTo(HttpStatusCode.NoContent));
                 Assert.That(anotherTrack.StatusCode, Is.EqualTo(HttpStatusCode.NoContent));
-                Assert.That(await member.GetFromJsonAsync<LessonSubtitleTrackDto[]>(url), Has.Length.EqualTo(3));
+                LessonSubtitleTrackDto[] variants = (await member.GetFromJsonAsync<LessonSubtitleTrackDto[]>(url))!;
+                Assert.That(variants, Has.Length.EqualTo(3));
+                LessonSubtitleTrackDto english = variants.Single(item => item.Language == "en");
+                LessonSubtitleTrackDto other = variants.Single(item => item.Name == "other");
+                string replacementUrl = SubtitleMutationUrl(url, saved);
+                using HttpResponseMessage memberReplace = await UploadSubtitlesAsync(member, memberSession,
+                    replacementUrl, "updated.vtt", "ru", vtt, HttpMethod.Put);
+                Assert.That(memberReplace.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
+                using HttpResponseMessage memberDelete = await SendAsync(member, memberSession, HttpMethod.Delete, replacementUrl);
+                Assert.That(memberDelete.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
+                using HttpResponseMessage invalidReplacement = await UploadSubtitlesAsync(admin, session, replacementUrl,
+                    "broken.vtt", "ru", "WEBVTT\n\n00:02.000 --> 00:01.000\nReversed\n", HttpMethod.Put);
+                Assert.That(invalidReplacement.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+                using HttpResponseMessage retained = await member.GetAsync(trackUrl);
+                retained.EnsureSuccessStatusCode();
+
+                string correctedCues = vtt.Replace("До встречи", "Увидимся", StringComparison.Ordinal);
+                using HttpResponseMessage replaced = await UploadSubtitlesAsync(admin, session, replacementUrl,
+                    "corrected.vtt", "ru", correctedCues, HttpMethod.Put);
+                Assert.That(replaced.StatusCode, Is.EqualTo(HttpStatusCode.NoContent));
+                using HttpResponseMessage oldTrack = await member.GetAsync(trackUrl);
+                Assert.That(oldTrack.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+                LessonSubtitleTrackDto[] corrected = (await member.GetFromJsonAsync<LessonSubtitleTrackDto[]>(url))!;
+                Assert.That(corrected, Has.Length.EqualTo(3));
+                Assert.That(corrected, Does.Contain(english));
+                Assert.That(corrected, Does.Contain(other));
+                LessonSubtitleTrackDto fixedTrack = corrected.Single(item => item.Name == "corrected");
+                Assert.That(await member.GetStringAsync($"{url}/ru/{fixedTrack.Fingerprint}.vtt"), Does.Contain("Увидимся"));
+                using HttpResponseMessage merged = await UploadSubtitlesAsync(admin, session, SubtitleMutationUrl(url, fixedTrack),
+                    "same-as-other.vtt", "ru", otherCues, HttpMethod.Put);
+                Assert.That(merged.StatusCode, Is.EqualTo(HttpStatusCode.NoContent));
+                Assert.That(await member.GetFromJsonAsync<LessonSubtitleTrackDto[]>(url), Is.EquivalentTo(new[] { english, other }));
+                using HttpResponseMessage removedTrack = await SendAsync(admin, session, HttpMethod.Delete, SubtitleMutationUrl(url, other));
+                Assert.That(removedTrack.StatusCode, Is.EqualTo(HttpStatusCode.NoContent));
+                Assert.That(await member.GetFromJsonAsync<LessonSubtitleTrackDto[]>(url), Is.EqualTo(new[] { english }));
 
                 await File.WriteAllBytesAsync(video, [1, 2]);
                 Assert.That(await member.GetFromJsonAsync<LessonSubtitleTrackDto[]>(url), Is.Empty);
                 using HttpResponseMessage superseded = await member.GetAsync(trackUrl);
                 Assert.That(superseded.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+                using HttpResponseMessage fresh = await UploadSubtitlesAsync(admin, session, url, "translation.vtt", "en", vtt);
+                fresh.EnsureSuccessStatusCode();
+                using HttpResponseMessage staleDelete = await SendAsync(admin, session, HttpMethod.Delete, SubtitleMutationUrl(url, english));
+                Assert.That(staleDelete.StatusCode, Is.EqualTo(HttpStatusCode.Conflict));
+                Assert.That(await member.GetFromJsonAsync<LessonSubtitleTrackDto[]>(url), Has.Length.EqualTo(1));
                 using HttpResponseMessage deleted = await SendAsync(admin, session, HttpMethod.Delete, lessonUrl);
                 Assert.That(deleted.StatusCode, Is.EqualTo(HttpStatusCode.NoContent));
             }
@@ -90,10 +130,13 @@ namespace Lectory.Tests
             }
         }
 
+        private static string SubtitleMutationUrl(string root, LessonSubtitleTrackDto track)
+            => $"{root}/{track.Language}/{track.Fingerprint}?videoKey={track.VideoKey}";
+
         private static async Task<HttpResponseMessage> UploadSubtitlesAsync(HttpClient browser, JsonElement session,
-            string url, string name, string language, string text)
+            string url, string name, string language, string text, HttpMethod? method = null)
         {
-            using HttpRequestMessage request = new(HttpMethod.Post, url);
+            using HttpRequestMessage request = new(method ?? HttpMethod.Post, url);
             request.Headers.Add("X-CSRF-Token", session.GetProperty("requestToken").GetString());
             MultipartFormDataContent form = new();
             form.Add(new ByteArrayContent(Encoding.UTF8.GetBytes(text)), "file", name);

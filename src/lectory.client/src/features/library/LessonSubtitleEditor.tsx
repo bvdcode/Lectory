@@ -1,22 +1,19 @@
 import SubtitlesOutlinedIcon from "@mui/icons-material/SubtitlesOutlined";
-import {
-  Alert,
-  Autocomplete,
-  Button,
-  Chip,
-  Stack,
-  TextField,
-} from "@mui/material";
+import { Alert, Autocomplete, Button, Stack, TextField } from "@mui/material";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { apiErrorMessage } from "../../shared/apiErrorMessage";
 import { ApiError } from "../../shared/apiRequest";
 import { languages } from "../../shared/i18n/languagePreference";
+import DeleteLibraryItemDialog from "./DeleteLibraryItemDialog";
+import SubtitleTrackList from "./SubtitleTrackList";
 import {
   importSubtitles,
+  replaceSubtitleTrack,
   subtitleKey,
   useLessonSubtitles,
+  type SubtitleTrack,
 } from "./subtitleApi";
 
 export default function LessonSubtitleEditor({
@@ -30,6 +27,8 @@ export default function LessonSubtitleEditor({
 }) {
   const { t, i18n } = useTranslation();
   const input = useRef<HTMLInputElement>(null);
+  const replacement = useRef<SubtitleTrack | null>(null);
+  const [removing, setRemoving] = useState<SubtitleTrack | null>(null);
   const [language, setLanguage] = useState(
     i18n.resolvedLanguage ?? i18n.language,
   );
@@ -37,16 +36,31 @@ export default function LessonSubtitleEditor({
   const client = useQueryClient();
   const tracks = useLessonSubtitles(user, lesson);
   const upload = useMutation({
-    mutationFn: (file: File) => importSubtitles(lesson, token, language, file),
+    mutationFn: ({
+      file,
+      track,
+    }: {
+      file: File;
+      track: SubtitleTrack | null;
+    }) =>
+      track
+        ? replaceSubtitleTrack(lesson, token, track, file)
+        : importSubtitles(lesson, token, language, file),
     onSuccess: () =>
       client.invalidateQueries({ queryKey: subtitleKey(user, lesson) }),
   });
-  const canUpload = !upload.isPending && language.trim().length > 0;
+  const busy = upload.isPending || Boolean(removing);
+  const canUpload = !busy && language.trim().length > 0;
 
-  function select(file?: File) {
-    if (file && canUpload) {
-      upload.mutate(file);
+  function select(file?: File, track: SubtitleTrack | null = null) {
+    if (file && (track ? !busy : canUpload)) {
+      upload.mutate({ file, track });
     }
+  }
+
+  function pick(track: SubtitleTrack | null) {
+    replacement.current = track;
+    input.current?.click();
   }
 
   return (
@@ -96,7 +110,7 @@ export default function LessonSubtitleEditor({
           options={languages}
           inputValue={language}
           onInputChange={(_, value) => setLanguage(value)}
-          disabled={upload.isPending}
+          disabled={busy}
           sx={{ minWidth: { sm: 185 } }}
           renderInput={(params) => (
             <TextField {...params} label={t("library.subtitles.language")} />
@@ -106,30 +120,20 @@ export default function LessonSubtitleEditor({
           type="button"
           size="small"
           startIcon={<SubtitlesOutlinedIcon />}
-          loading={upload.isPending}
+          loading={upload.isPending && upload.variables?.track === null}
           disabled={!canUpload}
-          onClick={() => input.current?.click()}
+          onClick={() => pick(null)}
         >
           {t("library.subtitles.import")}
         </Button>
       </Stack>
       {tracks.data && tracks.data.length > 0 && (
-        <Stack
-          direction="row"
-          useFlexGap
-          spacing={0.5}
-          sx={{ flexWrap: "wrap" }}
-        >
-          {tracks.data.map((track) => (
-            <Chip
-              key={`${track.language}/${track.fingerprint}`}
-              label={`${track.language} · ${track.name}`}
-              title={track.name}
-              size="small"
-              sx={{ maxWidth: "100%" }}
-            />
-          ))}
-        </Stack>
+        <SubtitleTrackList
+          tracks={tracks.data}
+          disabled={busy}
+          onReplace={pick}
+          onDelete={setRemoving}
+        />
       )}
       <input
         hidden
@@ -138,7 +142,8 @@ export default function LessonSubtitleEditor({
         accept=".srt,.vtt"
         aria-label={t("library.subtitles.import")}
         onChange={(event) => {
-          select(event.target.files?.[0]);
+          select(event.target.files?.[0], replacement.current);
+          replacement.current = null;
           event.target.value = "";
         }}
       />
@@ -148,6 +153,18 @@ export default function LessonSubtitleEditor({
             ? t("library.subtitles.invalid")
             : apiErrorMessage(upload.error, t)}
         </Alert>
+      )}
+      {removing && (
+        <DeleteLibraryItemDialog
+          collection="subtitles"
+          lessonId={lesson}
+          track={removing}
+          item={{ id: removing.fingerprint, title: removing.name }}
+          userId={user}
+          requestToken={token}
+          onClose={() => setRemoving(null)}
+          onDeleted={() => setRemoving(null)}
+        />
       )}
     </Stack>
   );

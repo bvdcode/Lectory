@@ -9,6 +9,7 @@ using Lectory.Server.Models.Dto;
 using Lectory.Server.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.ComponentModel.DataAnnotations;
 
 namespace Lectory.Server.Controllers
 {
@@ -36,15 +37,30 @@ namespace Lectory.Server.Controllers
         [RequestSizeLimit(SubtitleFiles.MaxRequestBytes)]
         [RequestFormLimits(MultipartBodyLengthLimit = SubtitleFiles.MaxFileBytes)]
         public async Task<IActionResult> ImportAsync(Guid lessonId, [FromForm] string language, IFormFile file, CancellationToken ct)
+            => Result(await mediator.Send(new ImportLessonSubtitles(lessonId, language, file), ct));
+
+        [Authorize(Roles = Session.AdminRole)]
+        [HttpPut("{language}/{fingerprint}")]
+        [Consumes("multipart/form-data")]
+        [RequestSizeLimit(SubtitleFiles.MaxRequestBytes)]
+        [RequestFormLimits(MultipartBodyLengthLimit = SubtitleFiles.MaxFileBytes)]
+        public async Task<IActionResult> ReplaceAsync(Guid lessonId, string language, string fingerprint,
+            [FromQuery, Required, StringLength(64, MinimumLength = 64)] string videoKey, IFormFile file, CancellationToken ct)
+            => Result(await mediator.Send(new ImportLessonSubtitles(lessonId, language, file, fingerprint, videoKey), ct));
+
+        [Authorize(Roles = Session.AdminRole)]
+        [HttpDelete("{language}/{fingerprint}")]
+        public async Task<IActionResult> DeleteAsync(Guid lessonId, string language, string fingerprint,
+            [FromQuery, Required, StringLength(64, MinimumLength = 64)] string videoKey, CancellationToken ct)
+            => Result(await mediator.Send(new DeleteLessonSubtitleTrack(lessonId, language, fingerprint, videoKey), ct));
+
+        private IActionResult Result(LibraryWriteStatus status) => status switch
         {
-            LibraryWriteStatus status = await mediator.Send(new ImportLessonSubtitles(lessonId, language, file), ct);
-            return status switch
-            {
-                LibraryWriteStatus.Saved => NoContent(),
-                LibraryWriteStatus.Missing => NotFound(),
-                LibraryWriteStatus.InvalidInput => BadRequest(),
-                _ => throw new InvalidOperationException($"Unexpected subtitle import status: {status}"),
-            };
-        }
+            LibraryWriteStatus.Saved => NoContent(),
+            LibraryWriteStatus.Missing => NotFound(),
+            LibraryWriteStatus.InvalidInput => BadRequest(),
+            LibraryWriteStatus.Changed => Conflict(),
+            _ => throw new InvalidOperationException($"Unexpected subtitle write status: {status}"),
+        };
     }
 }

@@ -199,6 +199,8 @@
       "import": "导入字幕",
       "invalid": "请选择不超过 2 MB 的 UTF-8 SRT 或 VTT 文件，并使用有效的语言代码。",
       "replaceWarning": "当前视频的字幕不会转移到新文件。",
+      "replaceTrack": "替换轨道",
+      "deleteTrack": "删除字幕轨道",
       "off": "关闭"
     },
     "lessonTotal_one": "{{count}} 节课",

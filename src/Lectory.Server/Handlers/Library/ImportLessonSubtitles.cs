@@ -13,7 +13,8 @@ using System.Text;
 
 namespace Lectory.Server.Handlers.Library
 {
-    internal record ImportLessonSubtitles(Guid LessonId, string Language, IFormFile File) : IRequest<LibraryWriteStatus>;
+    internal record ImportLessonSubtitles(Guid LessonId, string Language, IFormFile File,
+        string? PreviousFingerprint = null, string? ExpectedVideoKey = null) : IRequest<LibraryWriteStatus>;
 
     internal class ImportLessonSubtitlesHandler(
         LectoryDbContext db, MediaLibrary media, ILogger<ImportLessonSubtitlesHandler> logger)
@@ -43,12 +44,6 @@ namespace Lectory.Server.Handlers.Library
                 return LibraryWriteStatus.InvalidInput;
             }
 
-            string? videoKey = await SubtitleTrackQuery.CurrentVideoKeyAsync(db, media, request.LessonId, ct);
-            if (videoKey is null)
-            {
-                return LibraryWriteStatus.Missing;
-            }
-
             SubtitleCue[]? cues;
             try
             {
@@ -66,13 +61,80 @@ namespace Lectory.Server.Handlers.Library
             }
 
             string fingerprint = SubtitleFiles.Fingerprint(cues);
-            if (await db.ForVideo(request.LessonId, videoKey).AnyAsync(segment => segment.Language == language
-                && segment.Fingerprint == fingerprint && segment.Position == 0, ct))
+            for (int attempt = 0; attempt < 2; attempt++)
+            {
+                try
+                {
+                    await using IDbContextTransaction transaction = await db.Database.BeginTransactionAsync(ct);
+                    string? videoKey = await SubtitleTrackQuery.CurrentVideoKeyAsync(db, media, request.LessonId, ct);
+                    if (videoKey is null)
+                    {
+                        return LibraryWriteStatus.Missing;
+                    }
+                    if (request.ExpectedVideoKey is string expected && videoKey != expected)
+                    {
+                        return LibraryWriteStatus.Changed;
+                    }
+
+                    LibraryWriteStatus status = await StoreAsync(request, language, name, videoKey, fingerprint, cues, ct);
+                    if (status == LibraryWriteStatus.Saved)
+                    {
+                        await db.SaveChangesAsync(ct);
+                        await transaction.CommitAsync(ct);
+                    }
+                    return status;
+                }
+                catch (DbUpdateException exception) when (exception.InnerException is PostgresException
+                    { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: LessonSubtitleSegment.TrackPositionIndex })
+                {
+                    logger.LogInformation(exception, "Subtitle track already imported for lesson {LessonId}", request.LessonId);
+                    if (request.PreviousFingerprint is null)
+                    {
+                        return LibraryWriteStatus.Saved;
+                    }
+                    db.ChangeTracker.Clear();
+                }
+                catch (DbUpdateException exception) when (exception.InnerException is PostgresException
+                    { SqlState: PostgresErrorCodes.ForeignKeyViolation })
+                {
+                    logger.LogInformation(exception, "Lesson {LessonId} was removed during subtitle import", request.LessonId);
+                    return LibraryWriteStatus.Missing;
+                }
+                catch (DbUpdateConcurrencyException exception)
+                {
+                    logger.LogInformation(exception, "Subtitle track changed for lesson {LessonId}", request.LessonId);
+                    return LibraryWriteStatus.Changed;
+                }
+            }
+            return LibraryWriteStatus.Changed;
+        }
+
+        private async Task<LibraryWriteStatus> StoreAsync(ImportLessonSubtitles request, string language,
+            string name, string videoKey, string fingerprint, SubtitleCue[] cues, CancellationToken ct)
+        {
+            IQueryable<LessonSubtitleSegment> tracks = db.ForVideo(request.LessonId, videoKey)
+                .Where(segment => segment.Language == language);
+            if (request.PreviousFingerprint is string previous)
+            {
+                LessonSubtitleSegment[] selected = await tracks.AsTracking()
+                    .Where(segment => segment.Fingerprint == previous).OrderBy(segment => segment.Position).ToArrayAsync(ct);
+                if (selected.Length == 0)
+                {
+                    return LibraryWriteStatus.Missing;
+                }
+                if (previous == fingerprint)
+                {
+                    selected[0].Name = name;
+                    return LibraryWriteStatus.Saved;
+                }
+                db.LessonSubtitleSegments.RemoveRange(selected);
+            }
+
+            if (await tracks.AnyAsync(segment => segment.Fingerprint == fingerprint && segment.Position == 0, ct))
             {
                 return LibraryWriteStatus.Saved;
             }
-
-            LessonSubtitleSegment[] segments = cues.Select((cue, index) => new LessonSubtitleSegment(Guid.CreateVersion7())
+            db.LessonSubtitleSegments.AddRange(cues.Select((cue, index) => new LessonSubtitleSegment(Guid.CreateVersion7())
             {
                 LessonId = request.LessonId,
                 VideoKey = videoKey,
@@ -83,32 +145,8 @@ namespace Lectory.Server.Handlers.Library
                 StartMs = cue.StartMs,
                 EndMs = cue.EndMs,
                 Text = cue.Text,
-            }).ToArray();
-
-            try
-            {
-                await using IDbContextTransaction transaction =
-                    await db.Database.BeginTransactionAsync(ct);
-                db.LessonSubtitleSegments.Add(segments[0]);
-                await db.SaveChangesAsync(ct);
-
-                db.LessonSubtitleSegments.AddRange(segments.Skip(1));
-                await db.SaveChangesAsync(ct);
-                await transaction.CommitAsync(ct);
-                return LibraryWriteStatus.Saved;
-            }
-            catch (DbUpdateException exception) when (exception.InnerException is PostgresException
-                { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: LessonSubtitleSegment.TrackPositionIndex })
-            {
-                logger.LogInformation(exception, "Subtitle track already imported for lesson {LessonId}", request.LessonId);
-                return LibraryWriteStatus.Saved;
-            }
-            catch (DbUpdateException exception) when (exception.InnerException is PostgresException
-                { SqlState: PostgresErrorCodes.ForeignKeyViolation })
-            {
-                logger.LogInformation(exception, "Lesson {LessonId} was removed during subtitle import", request.LessonId);
-                return LibraryWriteStatus.Missing;
-            }
+            }));
+            return LibraryWriteStatus.Saved;
         }
     }
 }

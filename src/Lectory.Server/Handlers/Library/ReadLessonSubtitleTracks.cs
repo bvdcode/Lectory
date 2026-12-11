@@ -25,7 +25,7 @@ namespace Lectory.Server.Handlers.Library
             return await db.ForVideo(request.LessonId, videoKey)
                 .Where(segment => segment.Position == 0)
                 .OrderBy(segment => segment.Language).ThenBy(segment => segment.Name).ThenBy(segment => segment.Fingerprint)
-                .Select(segment => new LessonSubtitleTrackDto(segment.Language, segment.Fingerprint, segment.Name!))
+                .Select(segment => new LessonSubtitleTrackDto(segment.Language, segment.Fingerprint, segment.Name!, segment.VideoKey))
                 .ToArrayAsync(ct);
         }
     }

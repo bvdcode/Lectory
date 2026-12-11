@@ -3,5 +3,5 @@
 
 namespace Lectory.Server.Models.Dto
 {
-    public record LessonSubtitleTrackDto(string Language, string Fingerprint, string Name);
+    public record LessonSubtitleTrackDto(string Language, string Fingerprint, string Name, string VideoKey);
 }

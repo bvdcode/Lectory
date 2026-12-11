@@ -13,11 +13,17 @@ import { useTranslation } from "react-i18next";
 import { apiErrorMessage } from "../../shared/apiErrorMessage";
 import { deleteAttachment, refreshAttachmentViews } from "./attachmentApi";
 import { deleteItem, libraryQueryKey } from "./libraryApi";
+import {
+  deleteSubtitleTrack,
+  subtitleKey,
+  type SubtitleTrack,
+} from "./subtitleApi";
 
 type Collection =
   | { collection: "categories"; addedAt: string; lessonCount: number }
   | { collection: "lessons" }
-  | { collection: "attachments"; lessonId: string };
+  | { collection: "attachments"; lessonId: string }
+  | { collection: "subtitles"; lessonId: string; track: SubtitleTrack };
 
 function titleKey(collection: Collection["collection"]) {
   switch (collection) {
@@ -27,6 +33,8 @@ function titleKey(collection: Collection["collection"]) {
       return "library.deleteLesson";
     case "attachments":
       return "library.deleteAttachment";
+    case "subtitles":
+      return "library.subtitles.deleteTrack";
   }
 }
 
@@ -48,14 +56,29 @@ export default function DeleteLibraryItemDialog({
   const queryClient = useQueryClient();
   const titleId = useId();
   const deletion = useMutation({
-    mutationFn: () =>
-      target.collection === "attachments"
-        ? deleteAttachment(target.lessonId, item.id, requestToken)
-        : deleteItem(target.collection, item.id, requestToken),
+    mutationFn: () => {
+      switch (target.collection) {
+        case "attachments":
+          return deleteAttachment(target.lessonId, item.id, requestToken);
+        case "subtitles":
+          return deleteSubtitleTrack(
+            target.lessonId,
+            requestToken,
+            target.track,
+          );
+        case "categories":
+        case "lessons":
+          return deleteItem(target.collection, item.id, requestToken);
+      }
+    },
     onSuccess: () => {
       onDeleted();
       if (target.collection === "attachments") {
         void refreshAttachmentViews(queryClient, userId, target.lessonId);
+      } else if (target.collection === "subtitles") {
+        void queryClient.invalidateQueries({
+          queryKey: subtitleKey(userId, target.lessonId),
+        });
       } else {
         void queryClient.invalidateQueries({
           queryKey: libraryQueryKey(userId),

@@ -199,6 +199,8 @@
       "import": "Importer les sous-titres",
       "invalid": "Utilisez un fichier SRT ou VTT en UTF-8 de 2 Mo maximum et un code de langue valide.",
       "replaceWarning": "Les sous-titres de la vidéo actuelle ne seront pas transférés au nouveau fichier.",
+      "replaceTrack": "Remplacer la piste",
+      "deleteTrack": "Supprimer la piste de sous-titres",
       "off": "Désactivés"
     },
     "lessonTotal_one": "{{count}} leçon",
