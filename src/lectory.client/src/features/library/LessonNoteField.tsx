@@ -72,7 +72,7 @@ export default function NoteField({
             onCancel?.();
           }
         }}
-        sx={{
+        sx={(theme) => ({
           flex: 1,
           minWidth: 0,
           "& .MuiInputBase-root": inline
@@ -83,9 +83,11 @@ export default function NoteField({
             padding: inline ? 0 : undefined,
             overflowWrap: "anywhere",
           },
-          "& textarea::placeholder": { color: "text.secondary", opacity: 1 },
-          "& textarea:focus::placeholder": { color: "primary.main" },
-        }}
+          "& textarea::placeholder": { color: "text.secondary", opacity: 0.9 },
+          ...theme.applyStyles("dark", {
+            "& textarea::placeholder": { opacity: 0.68 },
+          }),
+        })}
         slotProps={{
           htmlInput: { maxLength: 4000, "aria-label": label, dir: "auto" },
           input: {
