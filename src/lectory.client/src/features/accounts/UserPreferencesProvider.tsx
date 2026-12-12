@@ -39,6 +39,7 @@ export default function UserPreferencesProvider({
   const preferences: UserPreferences = {
     language: deviceLanguage,
     timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    playbackMuted: "false",
     ...(session?.user?.id === user.id ? session.user.preferences : undefined),
   };
   for (const change of Object.values(pending)) {

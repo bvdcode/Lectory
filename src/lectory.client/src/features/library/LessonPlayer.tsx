@@ -12,6 +12,7 @@ import {
   type Lesson,
 } from "./libraryApi";
 import { useLessonPlayback } from "./useLessonPlayback";
+import { useLessonMute } from "./useLessonMute";
 import LessonVideoChrome from "./LessonVideoChrome";
 import LessonVideoInfo from "./LessonVideoInfo";
 import type { Playback } from "./studyApi";
@@ -34,6 +35,7 @@ export default function LessonPlayer({
   videoRef: RefObject<HTMLVideoElement | null>;
 }) {
   const { t, i18n } = useTranslation();
+  const mute = useLessonMute();
   const videoInfo = useQuery({
     queryKey: libraryQueryKey(
       user,
@@ -73,6 +75,7 @@ export default function LessonPlayer({
           }
         >
           <video
+            {...mute}
             ref={videoRef}
             slot="media"
             src={videoUrl(lesson.id)}

@@ -5,6 +5,7 @@ import { apiErrorMessage } from "../../shared/apiErrorMessage";
 import { posterUrl, videoUrl, type Lesson } from "./libraryApi";
 import type { Playback } from "./studyApi";
 import { useLessonPlayback } from "./useLessonPlayback";
+import { useLessonMute } from "./useLessonMute";
 
 export default function LessonAudioPlayer({
   lesson,
@@ -20,6 +21,7 @@ export default function LessonAudioPlayer({
   audioRef: RefObject<HTMLAudioElement | null>;
 }) {
   const { t } = useTranslation();
+  const mute = useLessonMute();
   const [missingPreview, setMissingPreview] = useState(false);
   const [mediaError, setMediaError] = useState(false);
   const { saveError, retry } = useLessonPlayback(
@@ -51,6 +53,7 @@ export default function LessonAudioPlayer({
       )}
       <Box
         component="audio"
+        {...mute}
         ref={audioRef}
         src={videoUrl(lesson.id)}
         controls

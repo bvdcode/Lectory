@@ -234,6 +234,20 @@ namespace Lectory.Tests
             Assert.That(reset.StatusCode, Is.EqualTo(HttpStatusCode.NoContent));
             JsonElement refreshed = (await SessionAsync(first)).GetProperty("user").GetProperty("preferences");
             Assert.That(refreshed.GetProperty("language").GetString(), Is.EqualTo("auto"));
+
+            using HttpResponseMessage invalidMute = await SendAsync(first, firstSession, HttpMethod.Put,
+                root + "playbackMuted", new { value = "off" });
+            Assert.That(invalidMute.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+            using HttpResponseMessage mute = await SendAsync(first, firstSession, HttpMethod.Put,
+                root + "playbackMuted", new { value = "true" });
+            Assert.That(mute.StatusCode, Is.EqualTo(HttpStatusCode.NoContent));
+            JsonElement muted = (await SessionAsync(second)).GetProperty("user").GetProperty("preferences");
+            Assert.That(muted.GetProperty("playbackMuted").GetString(), Is.EqualTo("true"));
+            using HttpResponseMessage unmute = await SendAsync(second, secondSession, HttpMethod.Put,
+                root + "playbackMuted", new { value = "false" });
+            Assert.That(unmute.StatusCode, Is.EqualTo(HttpStatusCode.NoContent));
+            JsonElement unmuted = (await SessionAsync(first)).GetProperty("user").GetProperty("preferences");
+            Assert.That(unmuted.GetProperty("playbackMuted").GetString(), Is.EqualTo("false"));
             Assert.That((await SessionAsync(guest)).GetProperty("user").ValueKind, Is.EqualTo(JsonValueKind.Null));
         }
 

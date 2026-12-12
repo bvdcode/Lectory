@@ -4,6 +4,7 @@ import type { LanguagePreference } from "../../shared/i18n/languagePreference";
 export type UserPreferences = {
   language: LanguagePreference;
   timeZone: string;
+  playbackMuted: "true" | "false";
 };
 
 type PreferenceKey = keyof UserPreferences;
