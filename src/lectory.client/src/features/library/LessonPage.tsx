@@ -217,6 +217,7 @@ function LessonViewer({ id, user, session }: AccountPage & { id: string }) {
           {state && !lesson.isText && (
             <LessonMedia
               lesson={lesson}
+              course={shelf.data?.category}
               state={state}
               user={user.id}
               isAdmin={user.isAdmin}

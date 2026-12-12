@@ -1,14 +1,16 @@
 import { Box, Skeleton } from "@mui/material";
 import { lazy, Suspense, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
-import type { Lesson } from "./libraryApi";
+import type { Course, Lesson } from "./libraryApi";
 import type { Playback } from "./studyApi";
 import LessonAudioPlayer from "./LessonAudioPlayer";
+import { useLessonMediaSession } from "./useLessonMediaSession";
 
 const LessonPlayer = lazy(() => import("./LessonPlayer"));
 
 export default function LessonMedia({
   lesson,
+  course,
   state,
   user,
   token,
@@ -17,6 +19,7 @@ export default function LessonMedia({
   audioRef,
 }: {
   lesson: Lesson;
+  course?: Course;
   state: Playback;
   user: string;
   token: string;
@@ -25,6 +28,7 @@ export default function LessonMedia({
   audioRef: RefObject<HTMLAudioElement | null>;
 }) {
   const { t } = useTranslation();
+  useLessonMediaSession(lesson, course);
   return lesson.isAudio ? (
     <LessonAudioPlayer
       key={state.videoKey}
