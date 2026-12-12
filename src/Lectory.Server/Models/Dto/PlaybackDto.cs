@@ -3,5 +3,5 @@
 
 namespace Lectory.Server.Models.Dto
 {
-    public record PlaybackDto(string VideoKey, long PositionMs, long[] Watched, int Percent);
+    public record PlaybackDto(string VideoKey, long PositionMs, long[] Watched, int Percent, long? ReadingDurationMs = null);
 }

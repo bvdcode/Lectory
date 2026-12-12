@@ -7,11 +7,13 @@ export default function StudyStatus({
   compact = false,
   textVariant = "caption",
   showWatched = false,
+  showBar = false,
 }: {
   percent: number;
   compact?: boolean;
   textVariant?: "caption" | "inherit";
   showWatched?: boolean;
+  showBar?: boolean;
 }) {
   const { t, i18n } = useTranslation();
   const value = new Intl.NumberFormat(i18n.language, {
@@ -30,7 +32,7 @@ export default function StudyStatus({
       }}
     >
       {percent === 100 && <CheckCircleRounded sx={{ fontSize: "1rem" }} />}
-      {!compact && percent > 0 && percent < 100 && (
+      {(showBar || (!compact && percent > 0)) && percent < 100 && (
         <LinearProgress
           aria-label={t("study.progress")}
           variant="determinate"
@@ -55,7 +57,7 @@ export default function StudyStatus({
           ? compact
             ? value
             : t("study.completed", { percent: value })
-          : percent > 0
+          : percent > 0 || showBar
             ? showWatched
               ? t("study.watched", { percent: value })
               : value

@@ -33,14 +33,37 @@ namespace Lectory.Server.Handlers.Study
                 Dictionary<string, string>? preferences = await db.Users.Where(user => user.Id == request.UserId)
                     .Select(user => user.Preferences).SingleOrDefaultAsync(ct);
                 var lesson = await db.Lessons.Where(l => l.Id == request.LessonId)
-                    .Select(l => new { l.VideoPath, l.CourseId }).SingleOrDefaultAsync(ct);
-                if (lesson?.VideoPath is null)
+                    .Select(l => new
+                    {
+                        l.VideoPath,
+                        l.CourseId,
+                        l.QuizVersion,
+                        Description = l.VideoPath == null && l.QuizVersion == null ? l.Description : null,
+                    }).SingleOrDefaultAsync(ct);
+                if (lesson is null || (lesson.VideoPath is null && lesson.QuizVersion is not null))
                 {
                     return LibraryWriteStatus.Missing;
                 }
-                if (WatchedTimeline.PlaybackKey(lesson.VideoPath, preferences) != input.VideoKey)
+                bool reading = lesson.VideoPath is null;
+                string path = lesson.VideoPath ?? ReadingTimeline.Path;
+                long duration = reading ? ReadingTimeline.Duration(lesson.Description) : input.DurationMs;
+                string key = reading ? ReadingTimeline.Key(request.LessonId, duration, preferences)
+                    : WatchedTimeline.PlaybackKey(path, preferences);
+                if (key != input.VideoKey || duration != input.DurationMs)
                 {
                     return LibraryWriteStatus.Changed;
+                }
+                if (reading)
+                {
+                    if (input.Watched.Length != 0)
+                    {
+                        return LibraryWriteStatus.InvalidInput;
+                    }
+                    if (await db.LessonCompletions.AnyAsync(p => p.LessonId == request.LessonId
+                        && p.UserId == request.UserId && p.Version == request.LessonId, ct))
+                    {
+                        return LibraryWriteStatus.Saved;
+                    }
                 }
 
                 LessonPlayback? entry = await db.LessonPlaybacks.SingleOrDefaultAsync(p =>
@@ -50,12 +73,15 @@ namespace Lectory.Server.Handlers.Study
                     entry = new LessonPlayback { UserId = request.UserId, LessonId = request.LessonId };
                     db.LessonPlaybacks.Add(entry);
                 }
-                bool sameVideo = entry.VideoPath == lesson.VideoPath;
-                int previous = sameVideo ? entry.Percent : 0;
-                entry.Watched = WatchedTimeline.Merge(sameVideo ? entry.Watched : [], input.Watched);
-                entry.VideoPath = lesson.VideoPath;
-                entry.PositionMs = input.PositionMs;
-                entry.Percent = Math.Max(previous, WatchedTimeline.Percent(entry.Watched, input.DurationMs));
+                bool sameSource = entry.VideoPath == path;
+                int previous = sameSource ? entry.Percent : 0;
+                entry.Watched = reading ? [] : WatchedTimeline.Merge(sameSource ? entry.Watched : [], input.Watched);
+                entry.VideoPath = path;
+                entry.PositionMs = reading
+                    ? Math.Max(input.PositionMs, ReadingTimeline.Resume(sameSource ? entry.PositionMs : 0, previous, duration))
+                    : input.PositionMs;
+                int percent = reading ? (int)(entry.PositionMs * 100 / duration) : WatchedTimeline.Percent(entry.Watched, duration);
+                entry.Percent = Math.Max(previous, percent);
                 entry.Revision = Guid.NewGuid();
                 try
                 {

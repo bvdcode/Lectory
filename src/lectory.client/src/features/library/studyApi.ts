@@ -13,8 +13,11 @@ export type Playback = {
   positionMs: number;
   watched: number[];
   percent: number;
+  readingDurationMs?: number | null;
 };
-export type PlaybackUpdate = Omit<Playback, "percent"> & { durationMs: number };
+export type PlaybackUpdate = Omit<Playback, "percent" | "readingDurationMs"> & {
+  durationMs: number;
+};
 export type LessonNote = {
   id: string;
   text: string;
@@ -42,11 +45,6 @@ export const readPlayback = (id: string, signal: AbortSignal) =>
   read<Playback>(endpoint(id) + "/playback", signal);
 export const readNotes = (id: string, signal: AbortSignal) =>
   read<LessonNote[]>(endpoint(id) + "/notes", signal);
-export const markLessonRead = (id: string, token: string) =>
-  fetchApi(endpoint(id) + "/read", {
-    method: "PUT",
-    headers: { "X-CSRF-Token": token },
-  });
 export function useStudyProgress(user: string) {
   return useQuery({
     queryKey: progressKey(user),

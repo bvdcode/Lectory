@@ -22,7 +22,7 @@ export const LibraryDescriptionExcerpt = memo(
   },
 );
 
-export default function LibraryDescription({
+export default memo(function LibraryDescription({
   text,
   hideImages = false,
 }: {
@@ -75,4 +75,4 @@ export default function LibraryDescription({
       </Markdown>
     </Box>
   );
-}
+});

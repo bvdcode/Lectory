@@ -2,6 +2,7 @@
 // Copyright (c) 2026 Vadim Belov <https://belov.us>
 
 using Lectory.Server.Models.Dto;
+using Lectory.Server.Models.Requests;
 using NUnit.Framework;
 using System.Net;
 using System.Net.Http.Headers;
@@ -40,9 +41,47 @@ namespace Lectory.Tests
             Assert.That(lesson.IsText, Is.True);
             Assert.That(lesson.IsAudio, Is.False);
             Assert.That(lesson.Description, Is.EqualTo(description));
-            using HttpResponseMessage playback = await reader.GetAsync(url + "/playback");
-            Assert.That(playback.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+            string playback = url + "/playback";
+            PlaybackDto reading = (await reader.GetFromJsonAsync<PlaybackDto>(playback))!;
+            long duration = reading.ReadingDurationMs!.Value;
+            Assert.That(duration, Is.EqualTo(5000));
+            Assert.That(reading.Percent, Is.Zero);
             Assert.That(await reader.GetFromJsonAsync<LessonProgressDto[]>(root + "/progress"), Is.Empty);
+            PlaybackInput half = new(reading.VideoKey, duration / 2, duration, []);
+            using HttpResponseMessage partial = await SendAsync(reader, readerSession, HttpMethod.Put, playback, half);
+            partial.EnsureSuccessStatusCode();
+            using HttpResponseMessage older = await SendAsync(reader, readerSession, HttpMethod.Put, playback,
+                half with { PositionMs = duration / 4 });
+            older.EnsureSuccessStatusCode();
+            PlaybackDto resumed = (await reader.GetFromJsonAsync<PlaybackDto>(playback))!;
+            Assert.That(resumed.PositionMs, Is.EqualTo(duration / 2));
+            Assert.That(resumed.Percent, Is.EqualTo(50));
+            Assert.That((await reader.GetFromJsonAsync<LessonProgressDto[]>(root + "/progress"))!.Single().Percent, Is.EqualTo(50));
+            using HttpResponseMessage nearlyFinished = await SendAsync(reader, readerSession, HttpMethod.Put, playback,
+                half with { PositionMs = duration * 9 / 10 });
+            nearlyFinished.EnsureSuccessStatusCode();
+            Assert.That((await reader.GetFromJsonAsync<PlaybackDto>(playback))!.Percent, Is.EqualTo(90));
+            using HttpResponseMessage finished = await SendAsync(reader, readerSession, HttpMethod.Put, playback,
+                half with { PositionMs = duration });
+            finished.EnsureSuccessStatusCode();
+            Assert.That((await reader.GetFromJsonAsync<LessonProgressDto[]>(root + "/progress"))!.Single().Percent, Is.EqualTo(100));
+
+            using HttpResponseMessage edited = await SendAsync(admin, session, HttpMethod.Put, url,
+                new { categoryId, title = "Reading assignment", description = new string('я', 1500) });
+            edited.EnsureSuccessStatusCode();
+            PlaybackDto extended = (await reader.GetFromJsonAsync<PlaybackDto>(playback))!;
+            Assert.That(extended.ReadingDurationMs, Is.EqualTo(90000));
+            Assert.That(extended.Percent, Is.EqualTo(100));
+            using HttpResponseMessage reset = await SendAsync(reader, readerSession, HttpMethod.Delete, root + "/progress");
+            reset.EnsureSuccessStatusCode();
+            PlaybackInput extendedHalf = new(extended.VideoKey, 45000, 90000, []);
+            using HttpResponseMessage stale = await SendAsync(reader, readerSession, HttpMethod.Put, playback, extendedHalf);
+            Assert.That(stale.StatusCode, Is.EqualTo(HttpStatusCode.Conflict));
+            Assert.That(await reader.GetFromJsonAsync<LessonProgressDto[]>(root + "/progress"), Is.Empty);
+            PlaybackDto resetReading = (await reader.GetFromJsonAsync<PlaybackDto>(playback))!;
+            using HttpResponseMessage startedAgain = await SendAsync(reader, readerSession, HttpMethod.Put, playback,
+                extendedHalf with { VideoKey = resetReading.VideoKey });
+            startedAgain.EnsureSuccessStatusCode();
             using HttpResponseMessage marked = await SendAsync(reader, readerSession, HttpMethod.Put, url + "/read");
             marked.EnsureSuccessStatusCode();
             using HttpResponseMessage replay = await SendAsync(reader, readerSession, HttpMethod.Put, url + "/read");
@@ -50,10 +89,8 @@ namespace Lectory.Tests
             LessonProgressDto progress = (await reader.GetFromJsonAsync<LessonProgressDto[]>(root + "/progress"))!.Single();
             Assert.That(progress.LessonId, Is.EqualTo(id));
             Assert.That(progress.Percent, Is.EqualTo(100));
+            Assert.That((await reader.GetFromJsonAsync<PlaybackDto>(playback))!.Percent, Is.EqualTo(100));
             Assert.That(await admin.GetFromJsonAsync<LessonProgressDto[]>(root + "/progress"), Is.Empty);
-            using HttpResponseMessage reset = await SendAsync(reader, readerSession, HttpMethod.Delete, root + "/progress");
-            reset.EnsureSuccessStatusCode();
-            Assert.That(await reader.GetFromJsonAsync<LessonProgressDto[]>(root + "/progress"), Is.Empty);
         }
 
         [Test]

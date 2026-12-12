@@ -17,12 +17,32 @@ namespace Lectory.Server.Handlers.Study
             var entry = await db.Lessons.Where(l => l.Id == request.LessonId).Select(l => new
             {
                 l.VideoPath,
+                l.QuizVersion,
+                Description = l.VideoPath == null && l.QuizVersion == null ? l.Description : null,
                 Preferences = db.Users.Where(user => user.Id == request.UserId).Select(user => user.Preferences).SingleOrDefault(),
-                Saved = db.LessonPlaybacks.Where(p => p.LessonId == l.Id && p.UserId == request.UserId && p.VideoPath == l.VideoPath)
+                TextCompleted = l.VideoPath == null && l.QuizVersion == null && db.LessonCompletions.Any(p =>
+                    p.LessonId == l.Id && p.UserId == request.UserId && p.Version == l.Id),
+                Saved = db.LessonPlaybacks.Where(p => p.LessonId == l.Id && p.UserId == request.UserId
+                    && p.VideoPath == (l.VideoPath ?? ReadingTimeline.Path))
                     .Select(p => new { p.PositionMs, p.Watched, p.Percent }).SingleOrDefault(),
             }).SingleOrDefaultAsync(ct);
-            return entry?.VideoPath is null ? null : new PlaybackDto(WatchedTimeline.PlaybackKey(entry.VideoPath, entry.Preferences), entry.Saved?.PositionMs ?? 0,
-                entry.Saved?.Watched ?? [], entry.Saved?.Percent ?? 0);
+            if (entry is null)
+            {
+                return null;
+            }
+            if (entry.VideoPath is string path)
+            {
+                return new PlaybackDto(WatchedTimeline.PlaybackKey(path, entry.Preferences),
+                    entry.Saved?.PositionMs ?? 0, entry.Saved?.Watched ?? [], entry.Saved?.Percent ?? 0);
+            }
+            if (entry.QuizVersion is not null)
+            {
+                return null;
+            }
+            long duration = ReadingTimeline.Duration(entry.Description);
+            int percent = entry.TextCompleted ? 100 : entry.Saved?.Percent ?? 0;
+            long position = ReadingTimeline.Resume(entry.Saved?.PositionMs ?? 0, percent, duration);
+            return new PlaybackDto(ReadingTimeline.Key(request.LessonId, duration, entry.Preferences), position, [], percent, duration);
         }
     }
 }

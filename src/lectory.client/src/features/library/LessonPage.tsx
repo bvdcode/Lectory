@@ -1,13 +1,14 @@
 import QuizEditor from "./QuizEditor";
 import QuizRunner from "./QuizRunner";
 import { quizPath } from "./quizApi";
-import { Box, Stack } from "@mui/material";
+import { Alert, Box, Button, Stack } from "@mui/material";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router-dom";
 import type { AccountPage } from "../accounts/AccountPageLayout";
 import usePageTitle from "../../shared/usePageTitle";
+import { apiErrorMessage } from "../../shared/apiErrorMessage";
 import DeleteLibraryItemDialog from "./DeleteLibraryItemDialog";
 import LibraryDescription from "./LibraryDescription";
 import { nextCourseLesson } from "./courseLessonOrder";
@@ -30,7 +31,7 @@ import {
 } from "./studyApi";
 import LessonNotes from "./LessonNotes";
 import LessonMedia from "./LessonMedia";
-import MarkLessonRead from "./MarkLessonRead";
+import { useReadingProgress } from "./useReadingProgress";
 import LessonHeading from "./LessonHeading";
 import LessonAttachmentEditor from "./LessonAttachmentEditor";
 import LessonAttachments from "./LessonAttachments";
@@ -71,8 +72,15 @@ function LessonViewer({ id, user, session }: AccountPage & { id: string }) {
   const snapshot = useQuery({
     queryKey: playbackKey(user.id, lesson?.id ?? id),
     queryFn: ({ signal }) => readPlayback(id, signal),
-    enabled: !!lesson && !locked && !lesson.quizVersion && !lesson.isText,
+    enabled: !!lesson && !locked && !lesson.quizVersion,
   });
+  const reading = useReadingProgress(
+    user.id,
+    lesson,
+    session.requestToken,
+    snapshot.data,
+    Boolean(lesson?.isText && !locked && !editing),
+  );
   const progress = useStudyProgress(user.id);
   const percent = countedProgress(
     Math.max(
@@ -140,6 +148,7 @@ function LessonViewer({ id, user, session }: AccountPage & { id: string }) {
     );
   }
   const state = snapshot.data;
+  const readingError = snapshot.error ?? reading.error;
   const attachments = (
     <LessonAttachments
       user={user.id}
@@ -161,6 +170,7 @@ function LessonViewer({ id, user, session }: AccountPage & { id: string }) {
         lesson={lesson}
         next={editing ? undefined : next}
         percent={percent}
+        showReadingProgress={lesson.isText && !editing && Boolean(state)}
         onEdit={
           editSession && !editing
             ? () => setEditorSession(editSession)
@@ -235,13 +245,23 @@ function LessonViewer({ id, user, session }: AccountPage & { id: string }) {
               {lesson.isText && attachments}
             </Stack>
           )}
-          {lesson.isText && percent < 100 && (
-            <MarkLessonRead
-              lesson={id}
-              course={courseId}
-              user={user.id}
-              token={session.requestToken}
-            />
+          {lesson.isText && readingError && (
+            <Alert
+              severity="error"
+              action={
+                <Button
+                  onClick={
+                    snapshot.isError
+                      ? () => void snapshot.refetch()
+                      : reading.retry
+                  }
+                >
+                  {t("common.retry")}
+                </Button>
+              }
+            >
+              {t("study.progress")} · {apiErrorMessage(readingError, t)}
+            </Alert>
           )}
           <Box data-lesson-notes sx={{ minWidth: 0 }}>
             <LessonNotes

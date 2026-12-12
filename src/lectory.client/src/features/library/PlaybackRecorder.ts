@@ -50,13 +50,7 @@ export class PlaybackRecorder {
     }
   }
   sample(video: HTMLMediaElement, immediate = false) {
-    const active = this.client.getQueryData<Playback>(
-      playbackKey(this.user, this.lesson),
-    );
-    if (
-      this.outdated ||
-      (active && active.videoKey !== this.current.videoKey)
-    ) {
+    if (!this.isCurrent()) {
       return;
     }
     const duration = Math.round(video.duration * 1000);
@@ -72,20 +66,56 @@ export class PlaybackRecorder {
       Math.max(0, Math.round(video.currentTime * 1000)),
     );
     const watched = mergeWatched(this.current.watched, video.played, duration);
+    this.record(
+      position,
+      watched,
+      watchedPercent(watched, duration),
+      duration,
+      immediate,
+      () => mergeWatched([], video.played, duration),
+    );
+  }
+  read(position: number, duration: number, immediate: boolean) {
+    if (!this.isCurrent()) {
+      return;
+    }
+    const elapsed = Math.max(position, this.current.positionMs);
+    this.record(
+      elapsed,
+      [],
+      Math.floor((elapsed * 100) / duration),
+      duration,
+      immediate,
+      () => [],
+    );
+  }
+  private isCurrent() {
+    const active = this.client.getQueryData<Playback>(
+      playbackKey(this.user, this.lesson),
+    );
+    return (
+      !this.outdated && (!active || active.videoKey === this.current.videoKey)
+    );
+  }
+  private record(
+    position: number,
+    watched: number[],
+    percent: number,
+    duration: number,
+    immediate: boolean,
+    incomingRanges: () => number[],
+  ) {
     if (
       position !== this.current.positionMs ||
+      percent > this.current.percent ||
       watched.length !== this.current.watched.length ||
       watched.some((v, i) => v !== this.current.watched[i])
     ) {
-      const percent = Math.max(
-        this.current.percent,
-        watchedPercent(watched, duration),
-      );
       this.current = {
-        videoKey: this.current.videoKey,
+        ...this.current,
         positionMs: position,
         watched,
-        percent,
+        percent: Math.max(this.current.percent, percent),
       };
       this.client.setQueryData(
         playbackKey(this.user, this.lesson),
@@ -95,13 +125,13 @@ export class PlaybackRecorder {
         lessonId: this.lesson,
         lastStudiedAt: new Date().toISOString(),
         courseId: this.course,
-        percent,
+        percent: this.current.percent,
       });
       this.pending = {
         videoKey: this.current.videoKey,
         positionMs: position,
         durationMs: duration,
-        watched: mergeWatched([], video.played, duration),
+        watched: incomingRanges(),
       };
     }
     if (immediate && this.sending && this.pending) {

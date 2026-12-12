@@ -22,11 +22,13 @@ export default function LessonHeading({
   lesson,
   next,
   percent,
+  showReadingProgress = false,
   onEdit,
 }: {
   lesson: Lesson;
   next?: Lesson;
   percent: number;
+  showReadingProgress?: boolean;
   onEdit?: () => void;
 }) {
   const { t } = useTranslation();
@@ -36,10 +38,11 @@ export default function LessonHeading({
   const edit = onEdit
     ? { label: t("library.editLesson"), onClick: onEdit }
     : undefined;
-  const completion = percent > 0 && (
+  const completion = (percent > 0 || showReadingProgress) && (
     <StudyStatus
       percent={percent}
       compact
+      showBar={showReadingProgress}
       showWatched={!lesson.quizVersion && !lesson.isText && !lesson.isAudio}
     />
   );
