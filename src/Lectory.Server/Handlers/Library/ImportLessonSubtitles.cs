@@ -100,6 +100,13 @@ namespace Lectory.Server.Handlers.Library
                     logger.LogInformation(exception, "Lesson {LessonId} was removed during subtitle import", request.LessonId);
                     return LibraryWriteStatus.Missing;
                 }
+                catch (Exception exception) when (exception is PostgresException { SqlState: PostgresErrorCodes.DeadlockDetected }
+                    || exception is DbUpdateException
+                    { InnerException: PostgresException { SqlState: PostgresErrorCodes.DeadlockDetected } })
+                {
+                    logger.LogInformation(exception, "Concurrent subtitle import for lesson {LessonId} caused a deadlock", request.LessonId);
+                    db.ChangeTracker.Clear();
+                }
                 catch (DbUpdateConcurrencyException exception)
                 {
                     logger.LogInformation(exception, "Subtitle track changed for lesson {LessonId}", request.LessonId);
