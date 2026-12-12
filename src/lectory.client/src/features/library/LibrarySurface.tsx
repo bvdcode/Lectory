@@ -44,13 +44,17 @@ export default function LibrarySurface({
       : pathname.includes("/lessons/")
         ? "library-lesson"
         : "library-enter";
+  const [transition, setTransition] = useState({ pathname, movement });
+  if (transition.pathname !== pathname) {
+    setTransition({ pathname, movement });
+  }
   return (
     <>
       <Box
         key={pathname}
         ref={surface}
         data-library-scroll-surface
-        className={movement}
+        className={transition.movement}
         tabIndex={showScrollTop ? -1 : undefined}
         onScroll={
           showScrollTop

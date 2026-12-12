@@ -64,6 +64,7 @@ export default function CatalogShelf({
     queryFn: ({ signal }) => findCatalogMatches(query, signal),
     enabled: Boolean(query),
   });
+  const waitingForMatches = Boolean(query) && matches.isPending;
   const matchedIds = useMemo(() => new Set(matches.data), [matches.data]);
   const bookmarks = useCourseFavorites(user.id);
   const favoriteIds = useMemo(() => new Set(bookmarks.data), [bookmarks.data]);
@@ -112,7 +113,7 @@ export default function CatalogShelf({
   ].sort();
   const cards = useQuery({
     queryKey: libraryQueryKey(user.id, "courseCards", ...ids),
-    enabled: ids.length > 0,
+    enabled: ids.length > 0 && !waitingForMatches,
     queryFn: ({ signal }) => readCourseCards(ids, signal),
   });
   const details = new Map(cards.data?.map((course) => [course.id, course]));
@@ -257,7 +258,7 @@ export default function CatalogShelf({
               {t("library.catalog.searchDetailsUnavailable")}
             </Alert>
           )}
-          {listQuery.isError ? (
+          {!waitingForMatches && listQuery.isError ? (
             <Alert
               severity="error"
               action={
@@ -268,20 +269,19 @@ export default function CatalogShelf({
             >
               {apiErrorMessage(listQuery.error, t)}
             </Alert>
-          ) : (favorites && bookmarks.isPending) ||
+          ) : waitingForMatches ||
+            (favorites && bookmarks.isPending) ||
             (completed && progress.isPending) ||
-            (query && matches.isPending && !page.entries.length) ? (
+            (page.entries.length > 0 && !cards.data) ? (
             <PageProgress />
           ) : !page.entries.length ? (
             !matches.isError && <LibraryEmpty>{t(noResults)}</LibraryEmpty>
-          ) : !cards.data ? (
-            <PageProgress />
           ) : (
             <LibraryTiles columns={columns}>
               {page.entries.map((entry) => tile(entry.id))}
             </LibraryTiles>
           )}
-          {page.pages > 1 && (
+          {!waitingForMatches && cards.data && page.pages > 1 && (
             <Box sx={{ display: "flex", justifyContent: "center" }}>
               <Pagination
                 size={columns > 1 ? "medium" : "small"}

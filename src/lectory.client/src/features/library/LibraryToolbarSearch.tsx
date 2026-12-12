@@ -122,7 +122,7 @@ export default function LibraryToolbarSearch({ userId }: { userId: string }) {
         <Stack direction="row" sx={{ alignItems: "center" }}>
           {!expanded && <CatalogFavoritesShortcut selection={selection} />}
           {!expanded && <Tooltip title={filterLabel}>{filterButton}</Tooltip>}
-          <Tooltip title={label}>
+          <Tooltip title={expanded ? "" : label} disableFocusListener>
             <IconButton
               ref={trigger}
               aria-label={label}
