@@ -235,7 +235,16 @@
     "courseAddedAt": "添加于 {{date}}",
     "deleteCourseMaterials": "将永久删除课程资料以及所有学员的笔记和学习进度。",
     "navigation": "课程导航",
-    "videoError": "无法播放视频。",
+    "mediaErrors": {
+      "lessonMissing": "找不到此课时",
+      "notAttached": "此课时未附加媒体文件",
+      "fileUnavailable": "服务器无法访问此课时的媒体文件",
+      "badRange": "服务器无法读取请求的文件片段",
+      "restoreFile": "请在媒体目录中检查该文件，或在课时编辑器中替换它。",
+      "interrupted": "媒体文件下载已中断。",
+      "decode": "浏览器无法解码此媒体文件。",
+      "unsupported": "浏览器无法打开此媒体文件，请检查文件格式和编解码器。"
+    },
     "author": "作者",
     "contentWarning": {
       "setting": "内容提示",
@@ -259,7 +268,6 @@
     "dropLessonMedia": "将视频或音频文件拖到这里。",
     "invalidLessonMedia": "请选择视频或 M4A 文件。",
     "invalidAudioTracks": "M4A 文件必须仅包含一条 AAC 音轨。",
-    "audioError": "无法播放音频。",
     "invalidCover": "请选择不超过 4 MiB 的 JPEG、PNG 或 WebP / AVIF 图片。",
     "courseActions": "课程操作",
     "uploadVideo": "上传视频",

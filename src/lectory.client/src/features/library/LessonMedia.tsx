@@ -34,6 +34,7 @@ export default function LessonMedia({
       key={state.videoKey}
       lesson={lesson}
       user={user}
+      isAdmin={isAdmin}
       token={token}
       initial={state}
       audioRef={audioRef}

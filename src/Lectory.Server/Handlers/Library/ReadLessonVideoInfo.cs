@@ -16,8 +16,8 @@ namespace Lectory.Server.Handlers.Library
     {
         public async Task<LessonVideoInfoDto?> Handle(ReadLessonVideoInfo request, CancellationToken ct)
         {
-            MediaFile? file = await mediator.Send(new ReadVideoFile(request.LessonId), ct);
-            return file is null ? null : await previews.ReadVideoInfoAsync(file, ct);
+            LessonMediaReadResult result = await mediator.Send(new ReadVideoFile(request.LessonId), ct);
+            return result.File is MediaFile file ? await previews.ReadVideoInfoAsync(file, ct) : null;
         }
     }
 }

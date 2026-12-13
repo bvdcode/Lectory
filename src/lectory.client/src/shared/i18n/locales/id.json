@@ -235,7 +235,16 @@
     "courseAddedAt": "Ditambahkan {{date}}",
     "deleteCourseMaterials": "Materi kursus serta catatan dan progres semua peserta akan dihapus secara permanen.",
     "navigation": "Navigasi kursus",
-    "videoError": "Video tidak dapat diputar.",
+    "mediaErrors": {
+      "lessonMissing": "Pelajaran tidak ditemukan",
+      "notAttached": "Tidak ada berkas media yang terlampir pada pelajaran ini",
+      "fileUnavailable": "Server tidak dapat mengakses berkas media pelajaran ini",
+      "badRange": "Server tidak dapat membaca bagian berkas yang diminta",
+      "restoreFile": "Periksa berkas di folder media atau ganti berkas di editor pelajaran.",
+      "interrupted": "Pengunduhan berkas media terputus.",
+      "decode": "Peramban tidak dapat mendekode berkas media.",
+      "unsupported": "Peramban tidak dapat membuka berkas media. Periksa format dan kodeknya."
+    },
     "author": "Penulis",
     "contentWarning": {
       "setting": "Pemberitahuan konten",
@@ -259,7 +268,6 @@
     "dropLessonMedia": "Lepaskan berkas video atau audio di sini.",
     "invalidLessonMedia": "Pilih video atau berkas M4A.",
     "invalidAudioTracks": "Berkas M4A harus berisi tepat satu trek AAC.",
-    "audioError": "Audio tidak dapat diputar.",
     "invalidCover": "Pilih gambar JPEG, PNG, atau WebP / AVIF hingga 4 MiB.",
     "courseActions": "Tindakan kursus",
     "uploadVideo": "Unggah video",

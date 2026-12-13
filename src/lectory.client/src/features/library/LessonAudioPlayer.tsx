@@ -6,16 +6,20 @@ import { posterUrl, videoUrl, type Lesson } from "./libraryApi";
 import type { Playback } from "./studyApi";
 import { useLessonPlayback } from "./useLessonPlayback";
 import { useLessonMute } from "./useLessonMute";
+import { useLessonMediaFailure } from "./useLessonMediaFailure";
+import LessonMediaFailure from "./LessonMediaFailure";
 
 export default function LessonAudioPlayer({
   lesson,
   user,
+  isAdmin,
   token,
   initial,
   audioRef,
 }: {
   lesson: Lesson;
   user: string;
+  isAdmin: boolean;
   token: string;
   initial: Playback;
   audioRef: RefObject<HTMLAudioElement | null>;
@@ -23,7 +27,9 @@ export default function LessonAudioPlayer({
   const { t } = useTranslation();
   const mute = useLessonMute();
   const [missingPreview, setMissingPreview] = useState(false);
-  const [mediaError, setMediaError] = useState(false);
+  const source = videoUrl(lesson.id);
+  const media = useLessonMediaFailure(source, audioRef);
+  const terminal = media.failure?.retryable === false;
   const { saveError, retry } = useLessonPlayback(
     user,
     lesson.id,
@@ -35,7 +41,7 @@ export default function LessonAudioPlayer({
 
   return (
     <Stack spacing={1.5}>
-      {!missingPreview && (
+      {!missingPreview && !terminal && (
         <Box
           component="img"
           src={posterUrl(lesson)}
@@ -55,29 +61,18 @@ export default function LessonAudioPlayer({
         component="audio"
         {...mute}
         ref={audioRef}
-        src={videoUrl(lesson.id)}
+        src={source}
         controls
         preload="metadata"
         aria-label={lesson.title}
-        onError={() => setMediaError(true)}
-        sx={{ display: "block", width: "100%" }}
+        sx={{ display: terminal ? "none" : "block", width: "100%" }}
       />
-      {mediaError && (
-        <Alert
-          severity="error"
-          action={
-            <Button
-              onClick={() => {
-                setMediaError(false);
-                audioRef.current?.load();
-              }}
-            >
-              {t("common.retry")}
-            </Button>
-          }
-        >
-          {t("library.audioError")}
-        </Alert>
+      {media.failure && (
+        <LessonMediaFailure
+          failure={media.failure}
+          videoPath={isAdmin ? lesson.videoPath : null}
+          onRetry={media.retry}
+        />
       )}
       {saveError && (
         <Alert

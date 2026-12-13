@@ -41,6 +41,9 @@ namespace Lectory.Tests
             Assert.That(lesson.IsText, Is.True);
             Assert.That(lesson.IsAudio, Is.False);
             Assert.That(lesson.Description, Is.EqualTo(description));
+            using HttpResponseMessage noFile = await reader.GetAsync(url + "/video");
+            Assert.That(noFile.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+            Assert.That(noFile.Headers.GetValues("X-Lectory-Media-Error").Single(), Is.EqualTo("MediaNotAttached"));
             string playback = url + "/playback";
             PlaybackDto reading = (await reader.GetFromJsonAsync<PlaybackDto>(playback))!;
             long duration = reading.ReadingDurationMs!.Value;

@@ -235,7 +235,16 @@
     "courseAddedAt": "Added {{date}}",
     "deleteCourseMaterials": "This permanently deletes the course materials and all learners’ notes and progress.",
     "navigation": "Course navigation",
-    "videoError": "The video could not be played.",
+    "mediaErrors": {
+      "lessonMissing": "The lesson could not be found",
+      "notAttached": "No media file is attached to this lesson",
+      "fileUnavailable": "The server cannot access this lesson’s media file",
+      "badRange": "The server could not read the requested part of the file",
+      "restoreFile": "Check the file in the media directory or replace it in the lesson editor.",
+      "interrupted": "The media download was interrupted.",
+      "decode": "The browser could not decode the media file.",
+      "unsupported": "The browser could not open the media file. Check its format and codecs."
+    },
     "author": "Author",
     "contentWarning": {
       "setting": "Content notice",
@@ -259,7 +268,6 @@
     "dropLessonMedia": "Drop a video or audio file here.",
     "invalidLessonMedia": "Choose a video or an M4A file.",
     "invalidAudioTracks": "The M4A file must contain exactly one AAC track.",
-    "audioError": "Could not play the audio.",
     "invalidCover": "Choose a JPEG, PNG or WebP / AVIF image up to 4 MiB.",
     "courseActions": "Course actions",
     "uploadVideo": "Upload video",

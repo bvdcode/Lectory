@@ -1,6 +1,6 @@
 import { Alert, Box, Button, Stack } from "@mui/material";
 import { useQuery } from "@tanstack/react-query";
-import { useState, type RefObject } from "react";
+import type { RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import { apiErrorMessage } from "../../shared/apiErrorMessage";
 import {
@@ -13,6 +13,8 @@ import {
 } from "./libraryApi";
 import { useLessonPlayback } from "./useLessonPlayback";
 import { useLessonMute } from "./useLessonMute";
+import { useLessonMediaFailure } from "./useLessonMediaFailure";
+import LessonMediaFailure from "./LessonMediaFailure";
 import LessonVideoChrome from "./LessonVideoChrome";
 import LessonVideoInfo from "./LessonVideoInfo";
 import type { Playback } from "./studyApi";
@@ -50,7 +52,8 @@ export default function LessonPlayer({
   const { data: subtitles = [] } = useLessonSubtitles(user, lesson.id);
   const locale = i18n.resolvedLanguage ?? i18n.language;
   const tracks = labelSubtitleTracks(subtitles, locale);
-  const [mediaError, setMediaError] = useState(false);
+  const source = videoUrl(lesson.id);
+  const media = useLessonMediaFailure(source, videoRef);
   const { saveError, retry } = useLessonPlayback(
     user,
     lesson.id,
@@ -62,6 +65,7 @@ export default function LessonPlayer({
   return (
     <Stack spacing={1}>
       <Box
+        hidden={media.failure?.retryable === false}
         sx={{ containerType: "inline-size", containerName: "lesson-player" }}
       >
         <LessonVideoChrome
@@ -78,13 +82,12 @@ export default function LessonPlayer({
             {...mute}
             ref={videoRef}
             slot="media"
-            src={videoUrl(lesson.id)}
+            src={source}
             poster={posterUrl(lesson)}
             playsInline
             preload="metadata"
             aria-label={lesson.title}
             onContextMenu={(event) => event.preventDefault()}
-            onError={() => setMediaError(true)}
           >
             <track
               kind="metadata"
@@ -109,22 +112,12 @@ export default function LessonPlayer({
           {t("study.videoDetails.compatibility")}
         </Alert>
       )}
-      {mediaError && (
-        <Alert
-          severity="error"
-          action={
-            <Button
-              onClick={() => {
-                setMediaError(false);
-                videoRef.current?.load();
-              }}
-            >
-              {t("common.retry")}
-            </Button>
-          }
-        >
-          {t("library.videoError")}
-        </Alert>
+      {media.failure && (
+        <LessonMediaFailure
+          failure={media.failure}
+          videoPath={isAdmin ? lesson.videoPath : null}
+          onRetry={media.retry}
+        />
       )}
       {saveError && (
         <Alert

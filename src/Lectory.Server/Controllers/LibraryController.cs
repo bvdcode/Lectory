@@ -72,9 +72,13 @@ namespace Lectory.Server.Controllers
         [HttpHead("lessons/{id:guid}/video")]
         public async Task<IActionResult> ReadVideoAsync(Guid id, CancellationToken ct)
         {
-            if (await mediator.Send(new ReadVideoFile(id), ct) is not MediaFile file)
+            LessonMediaReadResult result = await mediator.Send(new ReadVideoFile(id), ct);
+            if (result.File is not MediaFile file)
             {
-                return NotFound();
+                string reason = result.Status.ToString();
+                Response.Headers["X-Lectory-Media-Error"] = reason;
+                return Problem(statusCode: StatusCodes.Status404NotFound,
+                    extensions: new Dictionary<string, object?> { ["reason"] = reason });
             }
             if (file.ContentType.StartsWith("video/", StringComparison.Ordinal)
                 && Request.Headers["Sec-Fetch-Mode"] == "navigate")

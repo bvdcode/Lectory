@@ -9,16 +9,25 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Lectory.Server.Handlers.Library
 {
-    internal record ReadVideoFile(Guid LessonId) : IRequest<MediaFile?>;
+    internal record ReadVideoFile(Guid LessonId) : IRequest<LessonMediaReadResult>;
 
-    internal class ReadVideoFileHandler(LectoryDbContext db, MediaLibrary media) : IRequestHandler<ReadVideoFile, MediaFile?>
+    internal class ReadVideoFileHandler(LectoryDbContext db, MediaLibrary media) : IRequestHandler<ReadVideoFile, LessonMediaReadResult>
     {
-        public async Task<MediaFile?> Handle(ReadVideoFile request, CancellationToken ct)
+        public async Task<LessonMediaReadResult> Handle(ReadVideoFile request, CancellationToken ct)
         {
-            string? path = await db.Lessons.Where(lesson => lesson.Id == request.LessonId)
-                .Select(lesson => lesson.VideoPath).SingleOrDefaultAsync(ct);
-
-            return path is null ? null : media.FindFile(path);
+            var lesson = await db.Lessons.Where(lesson => lesson.Id == request.LessonId)
+                .Select(lesson => new { lesson.VideoPath }).SingleOrDefaultAsync(ct);
+            if (lesson is null)
+            {
+                return new(LessonMediaReadStatus.LessonMissing);
+            }
+            if (lesson.VideoPath is not string path)
+            {
+                return new(LessonMediaReadStatus.MediaNotAttached);
+            }
+            return media.FindFile(path) is MediaFile file
+                ? new(LessonMediaReadStatus.Available, file)
+                : new(LessonMediaReadStatus.MediaFileUnavailable);
         }
     }
 }

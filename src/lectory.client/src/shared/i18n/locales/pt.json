@@ -237,7 +237,16 @@
     "courseAddedAt": "Adicionado em {{date}}",
     "deleteCourseMaterials": "Os materiais do curso, as notas e o progresso de todos os alunos serão excluídos permanentemente.",
     "navigation": "Navegação de cursos",
-    "videoError": "Não foi possível reproduzir o vídeo.",
+    "mediaErrors": {
+      "lessonMissing": "A lição não foi encontrada",
+      "notAttached": "Esta lição não tem nenhum arquivo de mídia associado",
+      "fileUnavailable": "O servidor não consegue acessar o arquivo de mídia desta lição",
+      "badRange": "O servidor não conseguiu ler a parte solicitada do arquivo",
+      "restoreFile": "Verifique o arquivo na pasta de mídia ou substitua-o no editor da lição.",
+      "interrupted": "O download do arquivo de mídia foi interrompido.",
+      "decode": "O navegador não conseguiu decodificar o arquivo de mídia.",
+      "unsupported": "O navegador não conseguiu abrir o arquivo de mídia. Verifique o formato e os codecs."
+    },
     "author": "Autor",
     "contentWarning": {
       "setting": "Aviso sobre o conteúdo",
@@ -261,7 +270,6 @@
     "dropLessonMedia": "Arraste um arquivo de vídeo ou áudio para cá.",
     "invalidLessonMedia": "Escolha um vídeo ou um arquivo M4A.",
     "invalidAudioTracks": "O arquivo M4A deve conter exatamente uma faixa AAC.",
-    "audioError": "Não foi possível reproduzir o áudio.",
     "invalidCover": "Escolha uma imagem JPEG, PNG ou WebP / AVIF de até 4 MiB.",
     "courseActions": "Ações do curso",
     "uploadVideo": "Enviar vídeo",

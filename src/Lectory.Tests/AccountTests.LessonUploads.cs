@@ -123,8 +123,31 @@ namespace Lectory.Tests
                 using HttpResponseMessage range = await member.SendAsync(request);
                 Assert.That(range.StatusCode, Is.EqualTo(HttpStatusCode.PartialContent));
                 Assert.That(await range.Content.ReadAsByteArrayAsync(), Is.EqualTo(video[2..5]));
+                LessonDto adminLesson = (await admin.GetFromJsonAsync<LessonDto>($"/api/library/lessons/{id}"))!;
+                string storedVideo = Path.Combine(media.FullName, adminLesson.VideoPath!);
+                File.Move(storedVideo, storedVideo + ".bak");
+                try
+                {
+                    using HttpRequestMessage diagnostic = new(HttpMethod.Get, videoUrl);
+                    diagnostic.Headers.Range = new RangeHeaderValue(0, 0);
+                    using HttpResponseMessage missingFile = await member.SendAsync(diagnostic);
+                    Assert.That(missingFile.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+                    JsonElement problem = await missingFile.Content.ReadFromJsonAsync<JsonElement>();
+                    Assert.That(problem.GetProperty("reason").GetString(), Is.EqualTo("MediaFileUnavailable"));
+                    Assert.That(missingFile.Headers.GetValues("X-Lectory-Media-Error").Single(), Is.EqualTo("MediaFileUnavailable"));
+                    using HttpResponseMessage privateVideo = await anonymous.GetAsync(videoUrl);
+                    Assert.That(privateVideo.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized));
+                    Assert.That(privateVideo.Headers.Contains("X-Lectory-Media-Error"), Is.False);
+                }
+                finally
+                {
+                    File.Move(storedVideo + ".bak", storedVideo);
+                }
                 using HttpResponseMessage removed = await SendAsync(admin, session, HttpMethod.Delete, $"/api/library/lessons/{id}");
                 Assert.That(removed.StatusCode, Is.EqualTo(HttpStatusCode.NoContent));
+                using HttpResponseMessage missingLesson = await member.GetAsync(videoUrl);
+                Assert.That(missingLesson.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+                Assert.That(missingLesson.Headers.GetValues("X-Lectory-Media-Error").Single(), Is.EqualTo("LessonMissing"));
                 Assert.That(Directory.GetFiles(Path.Combine(media.FullName, "previews"), "*.png", SearchOption.AllDirectories),
                     Is.Empty);
                 Assert.That(Directory.Exists(Path.Combine(media.FullName, "previews", id.ToString("N"))), Is.False);
