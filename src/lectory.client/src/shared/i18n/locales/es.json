@@ -68,6 +68,24 @@
     "logoutError": "No se pudo cerrar la sesión.",
     "unlinkError": "No se pudo desvincular la cuenta de OpenID."
   },
+  "whisper": {
+    "title": "Faster Whisper",
+    "url": "URL del servidor",
+    "model": "Modelo",
+    "prompt": "Instrucción (opcional)",
+    "batchSize": "Lecciones por ejecución",
+    "history": "Registro de transcripciones",
+    "empty": "Aún no hay transcripciones.",
+    "segments": "Segmentos: {{count}}",
+    "status": {
+      "Processing": "Procesando",
+      "Saved": "Guardado",
+      "NoSpeech": "No se detectó voz",
+      "Skipped": "Omitido",
+      "Failed": "Error",
+      "Interrupted": "Interrumpido"
+    }
+  },
   "proxy": {
     "title": "Proxy de confianza",
     "network": "Dirección IP o CIDR",
@@ -198,7 +216,7 @@
       "language": "Idioma de los subtítulos",
       "import": "Importar subtítulos",
       "invalid": "Usa un archivo SRT o VTT en UTF-8 de hasta 2 MB y un código de idioma válido.",
-      "replaceWarning": "Los subtítulos del vídeo actual no se trasladarán al nuevo archivo.",
+      "replaceWarning": "Los subtítulos del archivo actual no se trasladarán al nuevo.",
       "replaceTrack": "Reemplazar pista",
       "deleteTrack": "Eliminar pista de subtítulos",
       "off": "Desactivados"

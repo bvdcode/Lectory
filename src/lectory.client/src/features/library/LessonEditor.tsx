@@ -67,8 +67,8 @@ export default function LessonEditor({
   useEffect(() => () => controller.current?.abort(), []);
   const hasMedia = Boolean(file || lesson?.videoPath);
   const ready = Boolean(title.trim() && (hasMedia || description.trim()));
-  const existingVideo = Boolean(lesson?.videoPath && !lesson.isAudio);
-  const subtitles = useLessonSubtitles(userId, lesson?.id ?? "", existingVideo);
+  const existingMedia = Boolean(lesson?.videoPath);
+  const subtitles = useLessonSubtitles(userId, lesson?.id ?? "", existingMedia);
 
   function select(next?: File) {
     if (!next) {
@@ -243,7 +243,7 @@ export default function LessonEditor({
           </Typography>
         )}
         {file &&
-          existingVideo &&
+          existingMedia &&
           !videoRejected &&
           subtitles.data?.length !== 0 && (
             <Alert severity="warning">

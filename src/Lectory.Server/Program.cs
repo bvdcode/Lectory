@@ -14,6 +14,7 @@ namespace Lectory.Server
             WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
             builder.Services.AddAccounts();
             builder.Services.AddCourseTransfer();
+            builder.Services.AddWhisperSubtitles();
             builder.Services.AddControllersWithViews();
             builder.Services.AddHealthChecks();
             builder.Services.AddMemoryCache();

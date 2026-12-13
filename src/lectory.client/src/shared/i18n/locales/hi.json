@@ -68,6 +68,24 @@
     "logoutError": "साइन आउट नहीं हो सका।",
     "unlinkError": "OpenID खाता हटाया नहीं जा सका।"
   },
+  "whisper": {
+    "title": "Faster Whisper",
+    "url": "सर्वर का URL",
+    "model": "मॉडल",
+    "prompt": "प्रॉम्प्ट (वैकल्पिक)",
+    "batchSize": "हर रन में पाठ",
+    "history": "ट्रांसक्रिप्शन लॉग",
+    "empty": "अभी कोई ट्रांसक्रिप्शन नहीं है।",
+    "segments": "{{count}} खंड",
+    "status": {
+      "Processing": "प्रोसेस हो रहा है",
+      "Saved": "सेव हुआ",
+      "NoSpeech": "बोली नहीं मिली",
+      "Skipped": "छोड़ा गया",
+      "Failed": "विफल",
+      "Interrupted": "बाधित"
+    }
+  },
   "proxy": {
     "title": "विश्वसनीय प्रॉक्सी",
     "network": "IP पता या CIDR",
@@ -198,7 +216,7 @@
       "language": "उपशीर्षक की भाषा",
       "import": "उपशीर्षक आयात करें",
       "invalid": "2 एमबी तक की UTF-8 SRT या VTT फ़ाइल और सही भाषा कोड इस्तेमाल करें।",
-      "replaceWarning": "मौजूदा वीडियो के सबटाइटल नई फ़ाइल में नहीं जाएँगे।",
+      "replaceWarning": "मौजूदा फ़ाइल के सबटाइटल नई फ़ाइल में नहीं जाएँगे।",
       "replaceTrack": "ट्रैक बदलें",
       "deleteTrack": "सबटाइटल ट्रैक मिटाएँ",
       "off": "बंद"

@@ -68,6 +68,24 @@
     "logoutError": "无法退出登录。",
     "unlinkError": "无法取消关联 OpenID 账号。"
   },
+  "whisper": {
+    "title": "Faster Whisper",
+    "url": "服务器 URL",
+    "model": "模型",
+    "prompt": "提示词（可选）",
+    "batchSize": "每次处理的课时数",
+    "history": "转录日志",
+    "empty": "暂无转录记录。",
+    "segments": "{{count}} 个片段",
+    "status": {
+      "Processing": "处理中",
+      "Saved": "已保存",
+      "NoSpeech": "未检测到语音",
+      "Skipped": "已跳过",
+      "Failed": "失败",
+      "Interrupted": "已中断"
+    }
+  },
   "proxy": {
     "title": "受信任的代理",
     "network": "IP 地址或 CIDR",
@@ -198,7 +216,7 @@
       "language": "字幕语言",
       "import": "导入字幕",
       "invalid": "请选择不超过 2 MB 的 UTF-8 SRT 或 VTT 文件，并使用有效的语言代码。",
-      "replaceWarning": "当前视频的字幕不会转移到新文件。",
+      "replaceWarning": "当前文件的字幕不会转移到新文件。",
       "replaceTrack": "替换轨道",
       "deleteTrack": "删除字幕轨道",
       "off": "关闭"

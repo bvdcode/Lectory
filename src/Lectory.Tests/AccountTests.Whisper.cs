@@ -1,0 +1,57 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Vadim Belov <https://belov.us>
+
+using Lectory.Server.Models;
+using NUnit.Framework;
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+
+namespace Lectory.Tests
+{
+    public partial class AccountTests
+    {
+        [Test]
+        public async Task WhisperSettingsAndLogAreAdministratorOnly()
+        {
+            using TestOpenIdProvider provider = new();
+            await using LectoryFactory factory = new(provider);
+            using HttpClient admin = factory.CreateBrowser();
+            using HttpClient guest = factory.CreateBrowser();
+            await ConfigureOpenIdAsync(admin, allowRegistration: true);
+            JsonElement adminSession = await SessionAsync(admin);
+            using HttpClient member = factory.CreateBrowser();
+            await CompleteOpenIdAsync(member, provider, "whisper-reader", "reader");
+            JsonElement memberSession = await SessionAsync(member);
+            const string url = "/api/admin/whisper";
+
+            WhisperSettings defaults = (await admin.GetFromJsonAsync<WhisperSettings>(url))!;
+            Assert.That(defaults.Url, Is.Empty);
+            Assert.That(defaults.BatchSize, Is.EqualTo(100));
+            Assert.That(await admin.GetFromJsonAsync<WhisperLogEntry[]>(url + "/log"), Is.Empty);
+            using HttpResponseMessage anonymous = await guest.GetAsync(url);
+            using HttpResponseMessage forbiddenLog = await member.GetAsync(url + "/log");
+            using HttpResponseMessage forbiddenModels = await SendAsync(member, memberSession, HttpMethod.Post, url + "/models",
+                new { url = "http://whisper:8000" });
+            Assert.That(anonymous.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized));
+            Assert.That(forbiddenLog.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
+            Assert.That(forbiddenModels.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
+
+            using HttpResponseMessage invalidEndpoint = await SendAsync(admin, adminSession, HttpMethod.Put, url, defaults with { Url = "file:///media" });
+            using HttpResponseMessage invalidBatch = await SendAsync(admin, adminSession, HttpMethod.Put, url, defaults with { BatchSize = 101 });
+            using HttpResponseMessage invalidList = await SendAsync(admin, adminSession, HttpMethod.Post, url + "/models",
+                new { url = "https://user:password@whisper" });
+            Assert.That(invalidEndpoint.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+            Assert.That(invalidBatch.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+            Assert.That(invalidList.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+
+            WhisperSettings configured = new("http://whisper:8000", "small", "Course vocabulary", 12);
+            using HttpResponseMessage saved = await SendAsync(admin, adminSession, HttpMethod.Put, url, configured);
+            Assert.That(saved.StatusCode, Is.EqualTo(HttpStatusCode.NoContent));
+            Assert.That(await admin.GetFromJsonAsync<WhisperSettings>(url), Is.EqualTo(configured));
+            using HttpResponseMessage disabled = await SendAsync(admin, adminSession, HttpMethod.Put, url, configured with { Url = "" });
+            Assert.That(disabled.StatusCode, Is.EqualTo(HttpStatusCode.NoContent));
+            Assert.That((await admin.GetFromJsonAsync<WhisperSettings>(url))!.Url, Is.Empty);
+        }
+    }
+}

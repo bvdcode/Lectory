@@ -2,6 +2,7 @@ import { HubConnectionBuilder, LogLevel } from "@microsoft/signalr";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { sessionKey } from "../accounts/accountsApi";
+import { whisperHistoryKey } from "../accounts/whisperHistoryQuery";
 import { libraryQueryKey } from "./libraryApi";
 import {
   notesKey,
@@ -22,6 +23,7 @@ export function useStudyLive(userId: string) {
     let retry: ReturnType<typeof setTimeout>;
     function refresh() {
       void client.invalidateQueries({ queryKey: libraryQueryKey(userId) });
+      void client.invalidateQueries({ queryKey: whisperHistoryKey });
     }
     function start() {
       if (closed) {
@@ -59,6 +61,11 @@ export function useStudyLive(userId: string) {
     hub.on("ContentConfirmationsReset", () => {
       if (!closed) {
         void client.invalidateQueries({ queryKey: sessionKey, exact: true });
+      }
+    });
+    hub.on("WhisperLogChanged", () => {
+      if (!closed) {
+        void client.invalidateQueries({ queryKey: whisperHistoryKey });
       }
     });
     hub.onreconnected(refresh);

@@ -68,6 +68,24 @@
     "logoutError": "Tidak dapat keluar.",
     "unlinkError": "Tautan akun OpenID tidak dapat diputus."
   },
+  "whisper": {
+    "title": "Faster Whisper",
+    "url": "URL server",
+    "model": "Model",
+    "prompt": "Prompt (opsional)",
+    "batchSize": "Pelajaran per eksekusi",
+    "history": "Log transkripsi",
+    "empty": "Belum ada transkripsi.",
+    "segments": "{{count}} segmen",
+    "status": {
+      "Processing": "Memproses",
+      "Saved": "Disimpan",
+      "NoSpeech": "Tidak ada ucapan",
+      "Skipped": "Dilewati",
+      "Failed": "Gagal",
+      "Interrupted": "Terhenti"
+    }
+  },
   "proxy": {
     "title": "Proksi tepercaya",
     "network": "Alamat IP atau CIDR",
@@ -198,7 +216,7 @@
       "language": "Bahasa subtitel",
       "import": "Impor subtitel",
       "invalid": "Gunakan file SRT atau VTT berformat UTF-8 hingga 2 MB dan kode bahasa yang valid.",
-      "replaceWarning": "Subtitel video saat ini tidak akan dibawa ke berkas baru.",
+      "replaceWarning": "Subtitel berkas saat ini tidak akan dibawa ke berkas baru.",
       "replaceTrack": "Ganti trek",
       "deleteTrack": "Hapus trek subtitel",
       "off": "Nonaktif"

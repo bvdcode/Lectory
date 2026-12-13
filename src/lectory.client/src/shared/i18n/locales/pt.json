@@ -68,6 +68,24 @@
     "logoutError": "Não foi possível sair.",
     "unlinkError": "Não foi possível desvincular a conta OpenID."
   },
+  "whisper": {
+    "title": "Faster Whisper",
+    "url": "URL do servidor",
+    "model": "Modelo",
+    "prompt": "Instrução (opcional)",
+    "batchSize": "Lições por execução",
+    "history": "Registro de transcrições",
+    "empty": "Ainda não há transcrições.",
+    "segments": "Segmentos: {{count}}",
+    "status": {
+      "Processing": "Processando",
+      "Saved": "Salvo",
+      "NoSpeech": "Nenhuma fala detectada",
+      "Skipped": "Ignorado",
+      "Failed": "Falha",
+      "Interrupted": "Interrompido"
+    }
+  },
   "proxy": {
     "title": "Proxy confiável",
     "network": "Endereço IP ou CIDR",
@@ -198,7 +216,7 @@
       "language": "Idioma das legendas",
       "import": "Importar legendas",
       "invalid": "Use um arquivo SRT ou VTT em UTF-8 de até 2 MB e um código de idioma válido.",
-      "replaceWarning": "As legendas do vídeo atual não serão transferidas para o novo arquivo.",
+      "replaceWarning": "As legendas do arquivo atual não serão transferidas para o novo.",
       "replaceTrack": "Substituir faixa",
       "deleteTrack": "Excluir faixa de legendas",
       "off": "Desativadas"

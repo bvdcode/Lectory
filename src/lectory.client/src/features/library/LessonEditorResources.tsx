@@ -27,7 +27,7 @@ export default function LessonEditorResources({
         />
       )}
       <LessonAttachmentEditor user={user} lesson={lesson.id} token={token} />
-      {lesson.videoPath && !lesson.isAudio && !replacingMedia && (
+      {lesson.videoPath && !replacingMedia && (
         <LessonSubtitleEditor user={user} lesson={lesson.id} token={token} />
       )}
     </>

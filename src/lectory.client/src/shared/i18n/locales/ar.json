@@ -68,6 +68,24 @@
     "logoutError": "تعذّر تسجيل الخروج.",
     "unlinkError": "تعذّر فك ربط حساب OpenID."
   },
+  "whisper": {
+    "title": "Faster Whisper",
+    "url": "عنوان URL للخادم",
+    "model": "النموذج",
+    "prompt": "موجّه (اختياري)",
+    "batchSize": "الدروس في كل تشغيل",
+    "history": "سجل التفريغ",
+    "empty": "لا توجد تفريغات بعد.",
+    "segments": "المقاطع: {{count}}",
+    "status": {
+      "Processing": "قيد المعالجة",
+      "Saved": "تم الحفظ",
+      "NoSpeech": "لم يُكتشف كلام",
+      "Skipped": "تم التخطي",
+      "Failed": "فشل",
+      "Interrupted": "توقف"
+    }
+  },
   "proxy": {
     "title": "الوكيل الموثوق",
     "network": "عنوان IP أو CIDR",
@@ -198,7 +216,7 @@
       "language": "لغة الترجمة",
       "import": "استيراد الترجمة",
       "invalid": "استخدم ملف SRT أو VTT بترميز UTF-8 لا يتجاوز 2 ميغابايت، ورمز لغة صالحًا.",
-      "replaceWarning": "لن تُنقل ترجمة الفيديو الحالي إلى الملف الجديد.",
+      "replaceWarning": "لن تُنقل ترجمة الملف الحالي إلى الملف الجديد.",
       "replaceTrack": "استبدال المسار",
       "deleteTrack": "حذف مسار الترجمة",
       "off": "إيقاف"

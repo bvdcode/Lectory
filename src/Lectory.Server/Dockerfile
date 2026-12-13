@@ -28,7 +28,7 @@ EXPOSE 8080
 ENV ASPNETCORE_HTTP_PORTS=8080 LECTORY_MEDIA_ROOT=/media
 USER root
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends gosu util-linux \
+    && apt-get install -y --no-install-recommends gosu util-linux ffmpeg \
     && rm -rf /var/lib/apt/lists/*
 COPY --from=build /app/publish/ ./
 COPY --chmod=0755 Lectory.Server/docker-entrypoint.sh /usr/local/bin/lectory-entrypoint

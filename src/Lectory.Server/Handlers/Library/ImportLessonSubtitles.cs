@@ -14,7 +14,7 @@ using System.Text;
 namespace Lectory.Server.Handlers.Library
 {
     internal record ImportLessonSubtitles(Guid LessonId, string Language, IFormFile File,
-        string? PreviousFingerprint = null, string? ExpectedVideoKey = null) : IRequest<LibraryWriteStatus>;
+        string? PreviousFingerprint = null, string? ExpectedVideoKey = null, bool OnlyIfEmpty = false) : IRequest<LibraryWriteStatus>;
 
     internal class ImportLessonSubtitlesHandler(
         LectoryDbContext db, MediaLibrary media, ILogger<ImportLessonSubtitlesHandler> logger)
@@ -36,7 +36,7 @@ namespace Lectory.Server.Handlers.Library
             string language;
             try
             {
-                language = CultureInfo.GetCultureInfo(tag).Name;
+                language = tag.Equals("und", StringComparison.OrdinalIgnoreCase) ? "und" : CultureInfo.GetCultureInfo(tag).Name;
             }
             catch (CultureNotFoundException exception)
             {
@@ -121,6 +121,10 @@ namespace Lectory.Server.Handlers.Library
         {
             IQueryable<LessonSubtitleSegment> tracks = db.ForVideo(request.LessonId, videoKey)
                 .Where(segment => segment.Language == language);
+            if (request.OnlyIfEmpty && await db.ForVideo(request.LessonId, videoKey).AnyAsync(ct))
+            {
+                return LibraryWriteStatus.Changed;
+            }
             if (request.PreviousFingerprint is string previous)
             {
                 LessonSubtitleSegment[] selected = await tracks.AsTracking()

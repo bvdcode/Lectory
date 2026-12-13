@@ -15,6 +15,7 @@ import { settingsPageSurface } from "../../shared/pageLayout";
 import usePageTitle from "../../shared/usePageTitle";
 import ProviderForm from "./ProviderForm";
 import TrustedProxySettings from "./TrustedProxySettings";
+import WhisperSettings from "./WhisperSettings";
 import {
   changeAccount,
   readOpenIdSettings,
@@ -115,6 +116,8 @@ export default function AdminPage({ requestToken }: { requestToken: string }) {
         )}
         <Divider />
         <TrustedProxySettings requestToken={requestToken} />
+        <Divider />
+        <WhisperSettings requestToken={requestToken} />
       </Stack>
     </Paper>
   );
