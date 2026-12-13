@@ -83,7 +83,11 @@ export default function NoteField({
             padding: inline ? 0 : undefined,
             overflowWrap: "anywhere",
           },
-          "& textarea::placeholder": { color: "text.secondary", opacity: 0.9 },
+          "& textarea::placeholder": {
+            fontSize: theme.typography.body2.fontSize,
+            color: "text.secondary",
+            opacity: 0.9,
+          },
           ...theme.applyStyles("dark", {
             "& textarea::placeholder": { opacity: 0.68 },
           }),
