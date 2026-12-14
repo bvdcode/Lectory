@@ -74,6 +74,8 @@
     "model": "Modelo",
     "prompt": "Instrucción (opcional)",
     "batchSize": "Lecciones por ejecución",
+    "runNow": "Ejecutar ahora",
+    "runQueued": "Ejecución en cola",
     "history": "Registro de transcripciones",
     "empty": "Aún no hay transcripciones.",
     "segments": "Segmentos: {{count}}",

@@ -74,6 +74,8 @@
     "model": "模型",
     "prompt": "提示词（可选）",
     "batchSize": "每次处理的课时数",
+    "runNow": "立即运行",
+    "runQueued": "运行已排队",
     "history": "转录日志",
     "empty": "暂无转录记录。",
     "segments": "{{count}} 个片段",

@@ -33,9 +33,15 @@ namespace Lectory.Tests
             using HttpResponseMessage forbiddenLog = await member.GetAsync(url + "/log");
             using HttpResponseMessage forbiddenModels = await SendAsync(member, memberSession, HttpMethod.Post, url + "/models",
                 new { url = "http://whisper:8000" });
+            using HttpResponseMessage anonymousRun = await guest.PostAsync(url + "/run", null);
+            using HttpResponseMessage forbiddenRun = await SendAsync(member, memberSession, HttpMethod.Post, url + "/run");
+            using HttpResponseMessage unprotectedRun = await admin.PostAsync(url + "/run", null);
             Assert.That(anonymous.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized));
             Assert.That(forbiddenLog.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
             Assert.That(forbiddenModels.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
+            Assert.That(anonymousRun.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized));
+            Assert.That(forbiddenRun.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
+            Assert.That(unprotectedRun.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
 
             using HttpResponseMessage invalidEndpoint = await SendAsync(admin, adminSession, HttpMethod.Put, url, defaults with { Url = "file:///media" });
             using HttpResponseMessage invalidBatch = await SendAsync(admin, adminSession, HttpMethod.Put, url, defaults with { BatchSize = 101 });
@@ -49,6 +55,8 @@ namespace Lectory.Tests
             using HttpResponseMessage saved = await SendAsync(admin, adminSession, HttpMethod.Put, url, configured);
             Assert.That(saved.StatusCode, Is.EqualTo(HttpStatusCode.NoContent));
             Assert.That(await admin.GetFromJsonAsync<WhisperSettings>(url), Is.EqualTo(configured));
+            using HttpResponseMessage queued = await SendAsync(admin, adminSession, HttpMethod.Post, url + "/run");
+            Assert.That(queued.StatusCode, Is.EqualTo(HttpStatusCode.Accepted));
             using HttpResponseMessage disabled = await SendAsync(admin, adminSession, HttpMethod.Put, url, configured with { Url = "" });
             Assert.That(disabled.StatusCode, Is.EqualTo(HttpStatusCode.NoContent));
             Assert.That((await admin.GetFromJsonAsync<WhisperSettings>(url))!.Url, Is.Empty);

@@ -15,7 +15,7 @@ namespace Lectory.Server.Extensions
             {
                 client.Timeout = TimeSpan.FromHours(1);
                 client.MaxResponseContentBufferSize = 8 * 1024 * 1024;
-            }).ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
+            }).RemoveAllLoggers().ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
             {
                 AllowAutoRedirect = false,
                 UseCookies = false,

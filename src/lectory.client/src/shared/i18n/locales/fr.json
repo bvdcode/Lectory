@@ -74,6 +74,8 @@
     "model": "Modèle",
     "prompt": "Consigne (facultative)",
     "batchSize": "Leçons par exécution",
+    "runNow": "Lancer maintenant",
+    "runQueued": "Exécution mise en file",
     "history": "Journal des transcriptions",
     "empty": "Aucune transcription pour le moment.",
     "segments": "Segments : {{count}}",

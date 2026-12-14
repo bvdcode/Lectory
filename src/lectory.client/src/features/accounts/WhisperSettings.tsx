@@ -77,6 +77,11 @@ export default function WhisperSettings({
       setDraft(null);
     },
   });
+  const run = useMutation({
+    mutationFn: () => changeAccount(path + "/run", requestToken, "POST"),
+    onMutate: () => save.reset(),
+  });
+  const actionError = save.error ?? run.error;
   const changed =
     value &&
     (url !== settings.data?.url ||
@@ -87,6 +92,7 @@ export default function WhisperSettings({
   function edit(next: Settings) {
     setDraft(next);
     save.reset();
+    run.reset();
   }
 
   return (
@@ -201,22 +207,46 @@ export default function WhisperSettings({
               sx={{ width: { sm: "12rem" }, flexShrink: 0 }}
             />
           </Stack>
-          {save.error && (
-            <Alert severity="error">{apiErrorMessage(save.error, t)}</Alert>
+          {actionError && (
+            <Alert severity="error">{apiErrorMessage(actionError, t)}</Alert>
           )}
           <Stack
             direction="row"
-            sx={{ alignItems: "center", justifyContent: "flex-end" }}
+            useFlexGap
+            sx={{
+              alignItems: "center",
+              justifyContent: "flex-end",
+              flexWrap: "wrap",
+            }}
             spacing={1}
           >
-            {save.isSuccess && (
+            {(save.isSuccess || run.isSuccess) && (
               <Typography variant="body2" color="success.main" role="status">
-                {t("common.saved")}
+                {run.isSuccess ? t("whisper.runQueued") : t("common.saved")}
               </Typography>
             )}
-            <Button type="submit" loading={save.isPending} disabled={!changed}>
-              {t("common.save")}
-            </Button>
+            <Stack
+              direction="row"
+              useFlexGap
+              spacing={0.5}
+              sx={{ flexWrap: "wrap", justifyContent: "flex-end" }}
+            >
+              <Button
+                type="button"
+                loading={run.isPending}
+                disabled={!url || changed || save.isPending}
+                onClick={() => run.mutate()}
+              >
+                {t("whisper.runNow")}
+              </Button>
+              <Button
+                type="submit"
+                loading={save.isPending}
+                disabled={!changed}
+              >
+                {t("common.save")}
+              </Button>
+            </Stack>
           </Stack>
         </Stack>
       )}

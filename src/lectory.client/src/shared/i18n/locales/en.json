@@ -74,6 +74,8 @@
     "model": "Model",
     "prompt": "Prompt (optional)",
     "batchSize": "Lessons per run",
+    "runNow": "Run now",
+    "runQueued": "Run queued",
     "history": "Transcription log",
     "empty": "No transcriptions yet.",
     "segments": "Segments: {{count}}",
