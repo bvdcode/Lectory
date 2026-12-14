@@ -71,28 +71,8 @@ namespace Lectory.Server.Services
                 return language;
             }
 
-            if (transcript.Segments is null)
-            {
-                throw new InvalidDataException("Whisper did not return timestamped segments.");
-            }
-
             int initialCount = cues.Count;
-            foreach (WhisperSegment segment in transcript.Segments)
-            {
-                string? text = segment.Text?.ReplaceLineEndings(" ").Trim();
-                if (string.IsNullOrEmpty(text) || text.Contains('\0')
-                    || !double.IsFinite(segment.Start) || !double.IsFinite(segment.End)
-                    || segment.Start < 0 || segment.End > TimeSpan.MaxValue.TotalSeconds || segment.End <= segment.Start)
-                {
-                    continue;
-                }
-                long start = offsetMs + (long)Math.Round(segment.Start * 1000);
-                long end = offsetMs + (long)Math.Round(segment.End * 1000);
-                if (end > start)
-                {
-                    cues.Add(new SubtitleCue(start, end, text));
-                }
-            }
+            cues.AddRange(WhisperSubtitleCues.Create(transcript, offsetMs));
             return cues.Count > initialCount ? Language(transcript.Language) : null;
         }
 
@@ -105,6 +85,8 @@ namespace Lectory.Server.Services
             form.Add(file, "file", "lesson.mp3");
             form.Add(new StringContent(settings.Model), "model");
             form.Add(new StringContent("verbose_json"), "response_format");
+            form.Add(new StringContent("segment"), "timestamp_granularities[]");
+            form.Add(new StringContent("word"), "timestamp_granularities[]");
             if (settings.Prompt.Length > 0)
             {
                 form.Add(new StringContent(settings.Prompt), "prompt");

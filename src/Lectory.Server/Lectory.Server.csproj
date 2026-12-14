@@ -5,6 +5,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Using Include="Lectory.Server.Database" />
+    <InternalsVisibleTo Include="Lectory.Tests" />
     <PackageReference Include="EasyExtensions.EntityFrameworkCore" Version="4.0.1" />
     <PackageReference Include="EasyExtensions.Mediator" Version="4.0.1" />
     <PackageReference Include="EasyExtensions.Quartz" Version="4.0.1" />

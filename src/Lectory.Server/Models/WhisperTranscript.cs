@@ -3,5 +3,5 @@
 
 namespace Lectory.Server.Models
 {
-    internal record WhisperTranscript(string? Language, WhisperSegment[]? Segments);
+    internal record WhisperTranscript(string? Language, WhisperSegment[]? Segments, WhisperWord[]? Words);
 }
