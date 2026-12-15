@@ -44,8 +44,9 @@ namespace Lectory.Server.Handlers.Library
                     item.Lesson.Id,
                     item.Lesson.CourseId,
                     Path = item.Lesson.VideoPath!,
-                    SilentRevision = item.Result != null && (item.Result.Status == WhisperLogStatus.NoSpeech
-                        || item.Result.Status == WhisperLogStatus.NoAudio) ? item.Result.MediaRevision : null,
+                    SkippedRevision = item.Result != null && (item.Result.Status == WhisperLogStatus.NoSpeech
+                        || item.Result.Status == WhisperLogStatus.NoAudio
+                        || item.Result.Status == WhisperLogStatus.UncertainSpeech) ? item.Result.MediaRevision : null,
                     Revisions = db.LessonSubtitleSegments.Where(segment => segment.LessonId == item.Lesson.Id && segment.Position == 0)
                         .Select(segment => segment.VideoKey).ToArray(),
                 }).ToListAsync(ct);
@@ -74,7 +75,7 @@ namespace Lectory.Server.Handlers.Library
                     logger.LogDebug(exception, "Media changed while checking subtitles for lesson {LessonId}", lesson.Id);
                     continue;
                 }
-                if (lesson.SilentRevision == revision || lesson.Revisions.Contains(revision, StringComparer.Ordinal)
+                if (lesson.SkippedRevision == revision || lesson.Revisions.Contains(revision, StringComparer.Ordinal)
                     || cache.TryGetValue((nameof(GenerateWhisperSubtitles), lesson.Id, revision, settings), out _))
                 {
                     continue;
@@ -124,11 +125,12 @@ namespace Lectory.Server.Handlers.Library
                     await history.WriteAsync(next.Id, next.Revision, WhisperLogStatus.NoAudio, ct);
                     return WhisperStep.Skip;
                 }
-                string? language = await whisper.TranscribeAsync(endpoint, settings, path, directory, cues, 0, 0, budget.Token);
+                (string? language, bool uncertain) = await whisper.TranscribeAsync(endpoint, settings, path, directory, cues, 0, 0, budget.Token);
                 if (cues.Count == 0)
                 {
-                    logger.LogInformation("Whisper detected no speech in lesson {LessonId}", next.Id);
-                    await history.WriteAsync(next.Id, next.Revision, WhisperLogStatus.NoSpeech, ct);
+                    WhisperLogStatus reason = uncertain ? WhisperLogStatus.UncertainSpeech : WhisperLogStatus.NoSpeech;
+                    logger.LogInformation("No subtitles generated for lesson {LessonId}: {Reason}", next.Id, reason);
+                    await history.WriteAsync(next.Id, next.Revision, reason, ct);
                     return WhisperStep.Processed;
                 }
                 if (await settingsStore.ReadAsync(budget.Token) != settings)

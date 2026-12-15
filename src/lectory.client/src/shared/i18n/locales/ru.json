@@ -84,6 +84,7 @@
       "Saved": "Сохранено",
       "NoAudio": "Нет аудиодорожки",
       "NoSpeech": "Речь не найдена",
+      "UncertainSpeech": "Речь не подтверждена",
       "Skipped": "Пропущено",
       "Failed": "Ошибка",
       "Interrupted": "Прервано"

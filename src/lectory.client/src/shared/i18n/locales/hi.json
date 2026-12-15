@@ -84,6 +84,7 @@
       "Saved": "सेव हुआ",
       "NoAudio": "ऑडियो ट्रैक नहीं है",
       "NoSpeech": "बोली नहीं मिली",
+      "UncertainSpeech": "आवाज़ की पहचान अनिश्चित",
       "Skipped": "छोड़ा गया",
       "Failed": "विफल",
       "Interrupted": "बाधित"

@@ -84,6 +84,7 @@
       "Saved": "محفوظ",
       "NoAudio": "کوئی آڈیو ٹریک نہیں ہے",
       "NoSpeech": "گفتگو نہیں ملی",
+      "UncertainSpeech": "گفتگو کی شناخت غیر یقینی",
       "Skipped": "چھوڑ دیا گیا",
       "Failed": "ناکام",
       "Interrupted": "رک گیا"

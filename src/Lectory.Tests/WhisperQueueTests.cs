@@ -61,8 +61,9 @@ namespace Lectory.Tests
             }
         }
 
-        [Test]
-        public async Task VideoOnlyLessonsDoNotUseTheBatchAndAReplacementIsCheckedAgain()
+        [TestCase(WhisperLogStatus.NoSpeech)]
+        [TestCase(WhisperLogStatus.UncertainSpeech)]
+        public async Task VideoOnlyLessonsDoNotUseTheBatchAndAReplacementIsCheckedAgain(WhisperLogStatus expected)
         {
             DirectoryInfo media = Directory.CreateTempSubdirectory("lectory-queue-");
             try
@@ -71,6 +72,16 @@ namespace Lectory.Tests
                 string videoPath = Path.Join(media.FullName, "lesson.mp4");
                 File.Copy(Path.Join(fixtures, "lesson.mp4"), videoPath);
                 File.Copy(Path.Join(fixtures, "audio.m4a"), Path.Join(media.FullName, "audio.m4a"));
+                string firstResponse = expected switch
+                {
+                    WhisperLogStatus.NoSpeech => """{"language":"ru","segments":[]}""",
+                    WhisperLogStatus.UncertainSpeech => """
+                        {"language":"en","duration":33.804,
+                         "segments":[{"start":4.52,"end":4.9,"text":" Thank you.","no_speech_prob":0.6675}],
+                         "words":[{"start":4.52,"end":4.78,"word":" Thank"},{"start":4.78,"end":4.9,"word":" you."}]}
+                        """,
+                    _ => throw new ArgumentOutOfRangeException(nameof(expected)),
+                };
                 int requests = 0;
                 WebApplicationBuilder builder = WebApplication.CreateSlimBuilder();
                 builder.WebHost.UseTestServer();
@@ -83,7 +94,8 @@ namespace Lectory.Tests
                     Assert.That(file.Length, Is.Positive);
                     if (++requests == 1)
                     {
-                        await context.Response.WriteAsJsonAsync(new { language = "ru", segments = Array.Empty<object>() });
+                        context.Response.ContentType = "application/json";
+                        await context.Response.WriteAsync(firstResponse);
                         return;
                     }
                     await context.Response.WriteAsJsonAsync(new { language = "ru", segments = new[] { new { start = 0, end = 1, text = "Урок" } } });
@@ -115,7 +127,8 @@ namespace Lectory.Tests
                 WhisperLogEntry[] log = await history.ReadAsync(default);
                 Assert.That(log.Single(item => item.LessonId == failed.Id).Status, Is.EqualTo(WhisperLogStatus.Failed));
                 Assert.That(log.Single(item => item.LessonId == video.Id).Status, Is.EqualTo(WhisperLogStatus.NoAudio));
-                Assert.That(log.Single(item => item.LessonId == audio.Id).Status, Is.EqualTo(WhisperLogStatus.NoSpeech));
+                Assert.That(log.Single(item => item.LessonId == audio.Id).Status, Is.EqualTo(expected));
+                Assert.That(await db.LessonSubtitleSegments.AnyAsync(item => item.LessonId == audio.Id), Is.False);
                 Assert.That(requests, Is.EqualTo(1));
 
                 await RunAsync();

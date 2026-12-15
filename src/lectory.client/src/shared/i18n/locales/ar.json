@@ -84,6 +84,7 @@
       "Saved": "تم الحفظ",
       "NoAudio": "لا يوجد مسار صوتي",
       "NoSpeech": "لم يُكتشف كلام",
+      "UncertainSpeech": "كلام غير مؤكد",
       "Skipped": "تم التخطي",
       "Failed": "فشل",
       "Interrupted": "توقف"

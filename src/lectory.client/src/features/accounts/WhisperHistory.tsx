@@ -24,6 +24,7 @@ type Entry = {
     | "Processing"
     | "Saved"
     | "NoSpeech"
+    | "UncertainSpeech"
     | "NoAudio"
     | "Skipped"
     | "Failed"

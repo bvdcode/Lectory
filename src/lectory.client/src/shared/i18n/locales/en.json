@@ -84,6 +84,7 @@
       "Saved": "Saved",
       "NoAudio": "No audio track",
       "NoSpeech": "No speech detected",
+      "UncertainSpeech": "Uncertain speech",
       "Skipped": "Skipped",
       "Failed": "Failed",
       "Interrupted": "Interrupted"

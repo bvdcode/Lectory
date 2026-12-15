@@ -84,6 +84,7 @@
       "Saved": "Enregistré",
       "NoAudio": "Aucune piste audio",
       "NoSpeech": "Aucune parole détectée",
+      "UncertainSpeech": "Parole incertaine",
       "Skipped": "Ignoré",
       "Failed": "Échec",
       "Interrupted": "Interrompu"

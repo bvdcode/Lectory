@@ -45,9 +45,10 @@ namespace Lectory.Server.Services
             return [.. models];
         }
 
-        public async Task<string?> TranscribeAsync(Uri endpoint, WhisperSettings settings, string path,
+        public async Task<(string? Language, bool Uncertain)> TranscribeAsync(Uri endpoint, WhisperSettings settings, string path,
             DirectoryInfo directory, List<SubtitleCue> cues, long offsetMs, int depth, CancellationToken ct)
         {
+            int initialCount = cues.Count;
             WhisperTranscript transcript;
             try
             {
@@ -63,17 +64,25 @@ namespace Lectory.Server.Services
 
                 logger.LogInformation("Whisper returned HTTP 413. Retrying with {Parts} audio segments", parts.Length);
                 string? language = null;
+                bool uncertain = false;
                 foreach ((string item, long start) in parts)
                 {
-                    string? detected = await TranscribeAsync(endpoint, settings, item, directory, cues, offsetMs + start, depth + 1, ct);
+                    (string? detected, bool rejected) = await TranscribeAsync(endpoint, settings, item, directory, cues, offsetMs + start, depth + 1, ct);
                     language ??= detected;
+                    uncertain |= rejected;
                 }
-                return language;
+                return (language, uncertain && cues.Count == initialCount);
             }
 
-            int initialCount = cues.Count;
+            if (transcript.UncertainSegment() is WhisperSegment segment)
+            {
+                logger.LogInformation("Skipping isolated Whisper segment of {SpeechSeconds:F2}s in {Duration:F2}s of audio, no_speech_prob={Probability:F3}",
+                    segment.End - segment.Start, transcript.Duration, segment.NoSpeechProbability);
+                return (null, true);
+            }
+
             cues.AddRange(WhisperSubtitleCues.Create(transcript, offsetMs));
-            return cues.Count > initialCount ? Language(transcript.Language) : null;
+            return (cues.Count > initialCount ? Language(transcript.Language) : null, false);
         }
 
         private async Task<WhisperTranscript> RequestAsync(Uri endpoint, WhisperSettings settings, string path, CancellationToken ct)

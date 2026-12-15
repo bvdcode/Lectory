@@ -84,6 +84,7 @@
       "Saved": "Guardado",
       "NoAudio": "Sin pista de audio",
       "NoSpeech": "No se detectó voz",
+      "UncertainSpeech": "Voz dudosa",
       "Skipped": "Omitido",
       "Failed": "Error",
       "Interrupted": "Interrumpido"

@@ -84,6 +84,7 @@
       "Saved": "Salvo",
       "NoAudio": "Sem faixa de áudio",
       "NoSpeech": "Nenhuma fala detectada",
+      "UncertainSpeech": "Fala incerta",
       "Skipped": "Ignorado",
       "Failed": "Falha",
       "Interrupted": "Interrompido"
