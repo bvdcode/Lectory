@@ -15,8 +15,9 @@ namespace Lectory.Server.Jobs
 
         public Task Execute(IJobExecutionContext context)
         {
-            string? lesson = context.MergedJobDataMap.GetString(LessonId);
-            return mediator.Send(new GenerateWhisperSubtitles(lesson is null ? null : Guid.Parse(lesson)), context.CancellationToken);
+            JobDataMap data = context.MergedJobDataMap;
+            Guid? lesson = data.ContainsKey(LessonId) ? Guid.Parse(data.GetString(LessonId)!) : null;
+            return mediator.Send(new GenerateWhisperSubtitles(lesson), context.CancellationToken);
         }
     }
 }

@@ -2,9 +2,11 @@
 // Copyright (c) 2026 Vadim Belov <https://belov.us>
 
 using EasyExtensions.Mediator;
+using EasyExtensions.Quartz.Extensions;
 using Lectory.Server;
 using Lectory.Server.Database;
 using Lectory.Server.Handlers.Library;
+using Lectory.Server.Jobs;
 using Lectory.Server.Models;
 using Lectory.Server.Services;
 using Mediana.Containers.Mp3;
@@ -17,6 +19,7 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using NUnit.Framework;
+using Quartz;
 
 namespace Lectory.Tests
 {
@@ -58,6 +61,57 @@ namespace Lectory.Tests
                     frames++;
                 }
                 return frames * reader.FirstFrame.SamplesPerFrame * 1000 / reader.FirstFrame.SampleRate;
+            }
+        }
+
+        [Test]
+        public async Task ScheduledRunRecoversQueuedWorkButDoesNotRepeatInterruptedLessons()
+        {
+            DirectoryInfo media = Directory.CreateTempSubdirectory("lectory-restart-");
+            try
+            {
+                const string path = "lesson.mp4";
+                File.Copy(Path.Join(TestContext.CurrentContext.TestDirectory, "Media", path), Path.Join(media.FullName, path));
+                await using LectoryFactory factory = new(mediaRoot: media.FullName);
+                Course course = new() { Title = "Course" };
+                Lesson interrupted = new() { Course = course, Title = "Interrupted", VideoPath = path };
+                Lesson queued = new() { Course = course, Title = "Queued", VideoPath = path };
+                await using (WebApplicationFactory<Program> first = factory.ReplaceContainer())
+                {
+                    await using AsyncServiceScope scope = first.Services.CreateAsyncScope();
+                    IServiceProvider services = scope.ServiceProvider;
+                    IScheduler scheduler = await services.GetRequiredService<ISchedulerFactory>().GetScheduler();
+                    await scheduler.Standby();
+                    LectoryDbContext db = services.GetRequiredService<LectoryDbContext>();
+                    db.Lessons.AddRange(interrupted, queued);
+                    await db.SaveChangesAsync();
+                    string revision = services.GetRequiredService<MediaLibrary>().FindFile(path)!.ReadVideoRevision(path);
+                    WhisperLog log = services.GetRequiredService<WhisperLog>();
+                    await log.WriteAsync(interrupted.Id, revision, WhisperLogStatus.Processing, default);
+                    await log.WriteAsync(queued.Id, revision, WhisperLogStatus.Failed, default);
+                    WhisperLessonResult entry = await db.WhisperLessonResults.AsNoTracking().SingleAsync(item => item.LessonId == queued.Id);
+                    Assert.That(await log.QueueAsync(entry, "ru", default), Is.True);
+                    await services.GetRequiredService<WhisperSettingsStore>().WriteAsync(new("http://whisper", "large-v3", ""), default);
+                }
+
+                await using WebApplicationFactory<Program> restarted = factory.ReplaceContainer();
+                await using AsyncServiceScope run = restarted.Services.CreateAsyncScope();
+                ISchedulerFactory quartz = run.ServiceProvider.GetRequiredService<ISchedulerFactory>();
+                await quartz.TriggerJobAsync<WhisperSubtitleJob>();
+                WhisperLog history = run.ServiceProvider.GetRequiredService<WhisperLog>();
+                using CancellationTokenSource wait = new(TimeSpan.FromSeconds(15));
+                WhisperLogEntry[] results = await history.ReadAsync(wait.Token);
+                while (results.Any(item => item.Status is WhisperLogStatus.Queued or WhisperLogStatus.Processing))
+                {
+                    await Task.Delay(50, wait.Token);
+                    results = await history.ReadAsync(wait.Token);
+                }
+                Assert.That(results.Single(item => item.LessonId == queued.Id).Status, Is.EqualTo(WhisperLogStatus.NoAudio));
+                Assert.That(results.Single(item => item.LessonId == interrupted.Id).Status, Is.EqualTo(WhisperLogStatus.Interrupted));
+            }
+            finally
+            {
+                media.Delete(recursive: true);
             }
         }
 
