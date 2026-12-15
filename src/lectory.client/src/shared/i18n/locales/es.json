@@ -82,6 +82,7 @@
     "status": {
       "Processing": "Procesando",
       "Saved": "Guardado",
+      "NoAudio": "Sin pista de audio",
       "NoSpeech": "No se detectó voz",
       "Skipped": "Omitido",
       "Failed": "Error",

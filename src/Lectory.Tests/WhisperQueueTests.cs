@@ -1,0 +1,144 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Vadim Belov <https://belov.us>
+
+using EasyExtensions.Mediator;
+using Lectory.Server;
+using Lectory.Server.Database;
+using Lectory.Server.Handlers.Library;
+using Lectory.Server.Models;
+using Lectory.Server.Services;
+using Mediana.Containers.Mp3;
+using Mediana.Core.Memory;
+using Mediana.IO;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using NUnit.Framework;
+
+namespace Lectory.Tests
+{
+    public class WhisperQueueTests
+    {
+        [Test]
+        public async Task SplitKeepsEveryAudioFrameAndOffsetsTheSecondPart()
+        {
+            DirectoryInfo media = Directory.CreateTempSubdirectory("lectory-split-");
+            try
+            {
+                string input = Path.Join(TestContext.CurrentContext.TestDirectory, "Media", "audio.m4a");
+                string path = Path.Join(media.FullName, "lesson.mp3");
+                Assert.That(await WhisperAudioExtractor.TryExtractAsync(new(input, "audio/mp4"), path, default), Is.True);
+                (string Path, long OffsetMs)[] parts = await WhisperAudioExtractor.SplitAsync(path, media, default);
+                Assert.That(parts, Has.Length.EqualTo(2));
+                Assert.That(parts[0].OffsetMs, Is.Zero);
+                long total = await DurationAsync(path);
+                long first = await DurationAsync(parts[0].Path);
+                Assert.That(first, Is.Positive);
+                Assert.That(parts[1].OffsetMs, Is.EqualTo(first));
+                Assert.That(first + await DurationAsync(parts[1].Path), Is.EqualTo(total));
+            }
+            finally
+            {
+                media.Delete(recursive: true);
+            }
+
+            static async Task<long> DurationAsync(string path)
+            {
+                await using RandomAccessStreamByteSource source = new(File.OpenRead(path));
+                await using Mp3Reader reader = await Mp3Reader.OpenAsync(source, new MediaBufferAllocator(1024 * 1024));
+                Assert.That(reader.FirstFrame.SampleRate, Is.EqualTo(16_000));
+                Assert.That(reader.FirstFrame.ChannelCount, Is.EqualTo(1));
+                long frames = 0;
+                while (await reader.ReadPacketAsync() is { } packet)
+                {
+                    packet.Dispose();
+                    frames++;
+                }
+                return frames * reader.FirstFrame.SamplesPerFrame * 1000 / reader.FirstFrame.SampleRate;
+            }
+        }
+
+        [Test]
+        public async Task VideoOnlyLessonsDoNotUseTheBatchAndAReplacementIsCheckedAgain()
+        {
+            DirectoryInfo media = Directory.CreateTempSubdirectory("lectory-queue-");
+            try
+            {
+                string fixtures = Path.Join(TestContext.CurrentContext.TestDirectory, "Media");
+                string videoPath = Path.Join(media.FullName, "lesson.mp4");
+                File.Copy(Path.Join(fixtures, "lesson.mp4"), videoPath);
+                File.Copy(Path.Join(fixtures, "audio.m4a"), Path.Join(media.FullName, "audio.m4a"));
+                int requests = 0;
+                WebApplicationBuilder builder = WebApplication.CreateSlimBuilder();
+                builder.WebHost.UseTestServer();
+                await using WebApplication whisper = builder.Build();
+                whisper.Run(async context =>
+                {
+                    IFormCollection form = await context.Request.ReadFormAsync();
+                    IFormFile file = form.Files.GetFile("file")!;
+                    Assert.That(file.ContentType, Is.EqualTo("audio/mpeg"));
+                    Assert.That(file.Length, Is.Positive);
+                    if (++requests == 1)
+                    {
+                        await context.Response.WriteAsJsonAsync(new { language = "ru", segments = Array.Empty<object>() });
+                        return;
+                    }
+                    await context.Response.WriteAsJsonAsync(new { language = "ru", segments = new[] { new { start = 0, end = 1, text = "Урок" } } });
+                });
+                await whisper.StartAsync();
+                await using LectoryFactory factory = new(mediaRoot: media.FullName);
+                await using WebApplicationFactory<Program> host = factory.WithWebHostBuilder(builder =>
+                    builder.ConfigureTestServices(services => services.AddHttpClient<WhisperClient>()
+                        .ConfigurePrimaryHttpMessageHandler(whisper.GetTestServer().CreateHandler)));
+                await using AsyncServiceScope scope = host.Services.CreateAsyncScope();
+                IServiceProvider services = scope.ServiceProvider;
+                LectoryDbContext db = services.GetRequiredService<LectoryDbContext>();
+                Course course = new() { Title = "Course" };
+                Lesson failed = new() { Course = course, Title = "Previous failure", VideoPath = "audio.m4a" };
+                db.Lessons.Add(failed);
+                await db.SaveChangesAsync();
+                WhisperLog history = services.GetRequiredService<WhisperLog>();
+                string revision = services.GetRequiredService<MediaLibrary>().FindFile("audio.m4a")!.ReadVideoRevision("audio.m4a");
+                await history.WriteAsync(failed.Id, revision, WhisperLogStatus.Failed, default);
+                Lesson video = new() { Course = course, Title = "Video", VideoPath = "lesson.mp4" };
+                db.Lessons.Add(video);
+                await db.SaveChangesAsync();
+                Lesson audio = new() { Course = course, Title = "Audio", VideoPath = "audio.m4a" };
+                db.Lessons.Add(audio);
+                await db.SaveChangesAsync();
+                await services.GetRequiredService<WhisperSettingsStore>().WriteAsync(new("http://whisper", "large-v3", "", 1), default);
+
+                await RunAsync();
+                WhisperLogEntry[] log = await history.ReadAsync(default);
+                Assert.That(log.Single(item => item.LessonId == failed.Id).Status, Is.EqualTo(WhisperLogStatus.Failed));
+                Assert.That(log.Single(item => item.LessonId == video.Id).Status, Is.EqualTo(WhisperLogStatus.NoAudio));
+                Assert.That(log.Single(item => item.LessonId == audio.Id).Status, Is.EqualTo(WhisperLogStatus.NoSpeech));
+                Assert.That(requests, Is.EqualTo(1));
+
+                await RunAsync();
+                Assert.That(await db.LessonSubtitleSegments.CountAsync(item => item.LessonId == failed.Id), Is.EqualTo(1));
+                log = await history.ReadAsync(default);
+                await RunAsync();
+                Assert.That(await history.ReadAsync(default), Is.EqualTo(log));
+                Assert.That(requests, Is.EqualTo(2));
+                File.Copy(Path.Join(fixtures, "audio.m4a"), videoPath, overwrite: true);
+                await RunAsync();
+                Assert.That(requests, Is.EqualTo(3));
+                Assert.That(await db.LessonSubtitleSegments.CountAsync(item => item.LessonId == video.Id), Is.EqualTo(1));
+
+                async Task RunAsync()
+                {
+                    await using AsyncServiceScope run = host.Services.CreateAsyncScope();
+                    await run.ServiceProvider.GetRequiredService<IMediator>().Send(new GenerateWhisperSubtitles(), default);
+                }
+            }
+            finally
+            {
+                media.Delete(recursive: true);
+            }
+        }
+    }
+}

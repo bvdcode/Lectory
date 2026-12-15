@@ -82,6 +82,7 @@
     "status": {
       "Processing": "قيد المعالجة",
       "Saved": "تم الحفظ",
+      "NoAudio": "لا يوجد مسار صوتي",
       "NoSpeech": "لم يُكتشف كلام",
       "Skipped": "تم التخطي",
       "Failed": "فشل",

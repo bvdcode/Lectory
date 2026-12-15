@@ -24,6 +24,10 @@
     <PackageReference Include="Mediana.Codecs.Vp9" Version="0.1.86" />
     <PackageReference Include="Mediana.Codecs.Av1" Version="0.1.86" />
     <PackageReference Include="Mediana.Codecs.Aac" Version="0.1.86" />
+    <PackageReference Include="Mediana.Codecs.Mp3" Version="0.1.86" />
+    <PackageReference Include="Mediana.Containers.Mp3" Version="0.1.86" />
+    <PackageReference Include="Mediana.Codecs.Opus" Version="0.1.86" />
+    <PackageReference Include="Mediana.Codecs.Vorbis" Version="0.1.86" />
     <PackageReference Include="Mediana.Codecs.Hevc" Version="0.1.86" />
     <PackageReference Include="Mediana.Codecs.Theora" Version="0.1.86" />
     <PackageReference Include="Mediana.Codecs.Png" Version="0.1.86" />

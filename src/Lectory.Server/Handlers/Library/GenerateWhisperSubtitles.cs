@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Vadim Belov <https://belov.us>
 
-using System.ComponentModel;
 using System.Net;
 using System.Text;
 using System.Text.Json;
@@ -33,24 +32,27 @@ namespace Lectory.Server.Handlers.Library
 
             await history.MarkInterruptedAsync(ct);
             logger.LogInformation("Looking for up to {BatchSize} lessons without subtitles", settings.BatchSize);
-            DateTime silenceCutoff = DateTime.UtcNow.AddDays(-1);
-            var candidates = db.Lessons.AsNoTracking()
+            var candidates = await db.Lessons.AsNoTracking()
                 .Where(lesson => lesson.VideoPath != null && lesson.QuizVersion == null)
-                .OrderBy(lesson => lesson.CreatedAt)
-                .Select(lesson => new
+                .LeftJoin(db.WhisperLessonResults, lesson => lesson.Id, entry => entry.LessonId,
+                    (lesson, entry) => new { Lesson = lesson, Result = entry })
+                .OrderBy(item => item.Result == null ? DateTime.UnixEpoch : item.Result.UpdatedAt)
+                .ThenBy(item => item.Lesson.CreatedAt)
+                .ThenBy(item => item.Lesson.Id)
+                .Select(item => new
                 {
-                    lesson.Id,
-                    lesson.CourseId,
-                    Path = lesson.VideoPath!,
-                    SilentRevision = db.WhisperLessonResults.Where(entry => entry.LessonId == lesson.Id
-                        && entry.Status == WhisperLogStatus.NoSpeech && entry.UpdatedAt > silenceCutoff)
-                        .Select(entry => entry.MediaRevision).SingleOrDefault(),
-                    Revisions = db.LessonSubtitleSegments.Where(segment => segment.LessonId == lesson.Id && segment.Position == 0)
+                    item.Lesson.Id,
+                    item.Lesson.CourseId,
+                    Path = item.Lesson.VideoPath!,
+                    SilentRevision = item.Result != null && (item.Result.Status == WhisperLogStatus.NoSpeech
+                        || item.Result.Status == WhisperLogStatus.NoAudio) ? item.Result.MediaRevision : null,
+                    Revisions = db.LessonSubtitleSegments.Where(segment => segment.LessonId == item.Lesson.Id && segment.Position == 0)
                         .Select(segment => segment.VideoKey).ToArray(),
-                });
-            List<WhisperCandidate> selected = [];
-            await foreach (var lesson in candidates.AsAsyncEnumerable().WithCancellation(ct))
+                }).ToListAsync(ct);
+            int processed = 0;
+            foreach (var lesson in candidates)
             {
+                ct.ThrowIfCancellationRequested();
                 if (media.FindFile(lesson.Path) is not MediaFile file)
                 {
                     if (!cache.TryGetValue((nameof(GenerateWhisperSubtitles), lesson.Id, lesson.Path), out _))
@@ -72,36 +74,39 @@ namespace Lectory.Server.Handlers.Library
                     logger.LogDebug(exception, "Media changed while checking subtitles for lesson {LessonId}", lesson.Id);
                     continue;
                 }
-                if (lesson.SilentRevision != revision && !lesson.Revisions.Contains(revision, StringComparer.Ordinal)
-                    && !cache.TryGetValue((nameof(GenerateWhisperSubtitles), lesson.Id, revision, settings), out _))
+                if (lesson.SilentRevision == revision || lesson.Revisions.Contains(revision, StringComparer.Ordinal)
+                    || cache.TryGetValue((nameof(GenerateWhisperSubtitles), lesson.Id, revision, settings), out _))
                 {
-                    selected.Add(new(lesson.Id, lesson.CourseId, file, revision));
-                    if (selected.Count >= settings.BatchSize)
-                    {
-                        break;
-                    }
+                    continue;
                 }
-            }
+                if (await settingsStore.ReadAsync(ct) != settings)
+                {
+                    break;
+                }
 
-            logger.LogInformation("Selected {Count} lessons for automatic subtitles", selected.Count);
-            foreach (WhisperCandidate next in selected)
-            {
-                if (await settingsStore.ReadAsync(ct) != settings
-                    || !await ProcessAsync(next, endpoint, settings, ct))
+                WhisperCandidate next = new(lesson.Id, lesson.CourseId, file, revision);
+                WhisperStep step = await ProcessAsync(next, endpoint, settings, ct);
+                if (step == WhisperStep.Skip)
+                {
+                    continue;
+                }
+                processed++;
+                if (step == WhisperStep.Stop || processed >= settings.BatchSize)
                 {
                     break;
                 }
             }
+            logger.LogInformation("Processed {Count} lessons for automatic subtitles", processed);
         }
 
-        private async Task<bool> ProcessAsync(WhisperCandidate next,
+        private async Task<WhisperStep> ProcessAsync(WhisperCandidate next,
             Uri endpoint, WhisperSettings settings, CancellationToken ct)
         {
             if (await SubtitleTrackQuery.CurrentVideoKeyAsync(db, media, next.Id, ct) != next.Revision
                 || await db.ForVideo(next.Id, next.Revision).AnyAsync(ct)
                 || !await history.WriteAsync(next.Id, next.Revision, WhisperLogStatus.Processing, ct))
             {
-                return true;
+                return WhisperStep.Skip;
             }
 
             (string, Guid, string, WhisperSettings) cacheKey = (nameof(GenerateWhisperSubtitles), next.Id, next.Revision, settings);
@@ -113,19 +118,24 @@ namespace Lectory.Server.Handlers.Library
                 logger.LogInformation("Generating subtitles for lesson {LessonId} in course {CourseId}", next.Id, next.CourseId);
                 List<SubtitleCue> cues = [];
                 string path = Path.Join(directory.FullName, "lesson.mp3");
-                await WhisperAudioExtractor.ExtractAsync(next.File, path, budget.Token);
+                if (!await WhisperAudioExtractor.TryExtractAsync(next.File, path, budget.Token))
+                {
+                    logger.LogInformation("Skipping lesson {LessonId}: no audio track", next.Id);
+                    await history.WriteAsync(next.Id, next.Revision, WhisperLogStatus.NoAudio, ct);
+                    return WhisperStep.Skip;
+                }
                 string? language = await whisper.TranscribeAsync(endpoint, settings, path, directory, cues, 0, 0, budget.Token);
                 if (cues.Count == 0)
                 {
                     logger.LogInformation("Whisper detected no speech in lesson {LessonId}", next.Id);
                     await history.WriteAsync(next.Id, next.Revision, WhisperLogStatus.NoSpeech, ct);
-                    return true;
+                    return WhisperStep.Processed;
                 }
                 if (await settingsStore.ReadAsync(budget.Token) != settings)
                 {
                     logger.LogInformation("Discarded subtitles for lesson {LessonId} because Whisper settings changed", next.Id);
                     await history.WriteAsync(next.Id, next.Revision, WhisperLogStatus.Skipped, ct);
-                    return false;
+                    return WhisperStep.Stop;
                 }
 
                 byte[] track = Encoding.UTF8.GetBytes(SubtitleFiles.WriteWebVtt(cues.OrderBy(cue => cue.StartMs)));
@@ -152,7 +162,7 @@ namespace Lectory.Server.Handlers.Library
                 }
             }
             catch (Exception exception) when (exception is IOException or InvalidDataException or InvalidOperationException
-                or HttpRequestException or JsonException or Win32Exception or NotSupportedException or UnauthorizedAccessException or OverflowException
+                or HttpRequestException or JsonException or ArgumentException or NotSupportedException or UnauthorizedAccessException or OverflowException
                 || (exception is OperationCanceledException && !ct.IsCancellationRequested))
             {
                 logger.LogWarning(exception, "Automatic subtitles failed for lesson {LessonId} in course {CourseId}", next.Id, next.CourseId);
@@ -161,14 +171,14 @@ namespace Lectory.Server.Handlers.Library
                 if (exception is HttpRequestException http && (http.StatusCode is null or HttpStatusCode.Unauthorized
                     or HttpStatusCode.Forbidden or HttpStatusCode.NotFound or HttpStatusCode.TooManyRequests || (int?)http.StatusCode >= 500))
                 {
-                    return false;
+                    return WhisperStep.Stop;
                 }
             }
             finally
             {
                 directory.Delete(recursive: true);
             }
-            return true;
+            return WhisperStep.Processed;
         }
     }
 }

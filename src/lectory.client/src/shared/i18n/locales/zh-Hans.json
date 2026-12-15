@@ -82,6 +82,7 @@
     "status": {
       "Processing": "处理中",
       "Saved": "已保存",
+      "NoAudio": "无音轨",
       "NoSpeech": "未检测到语音",
       "Skipped": "已跳过",
       "Failed": "失败",

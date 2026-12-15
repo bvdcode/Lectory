@@ -82,6 +82,7 @@
     "status": {
       "Processing": "Processando",
       "Saved": "Salvo",
+      "NoAudio": "Sem faixa de áudio",
       "NoSpeech": "Nenhuma fala detectada",
       "Skipped": "Ignorado",
       "Failed": "Falha",

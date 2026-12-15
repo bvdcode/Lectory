@@ -82,6 +82,7 @@
     "status": {
       "Processing": "Processing",
       "Saved": "Saved",
+      "NoAudio": "No audio track",
       "NoSpeech": "No speech detected",
       "Skipped": "Skipped",
       "Failed": "Failed",

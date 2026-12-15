@@ -14,5 +14,6 @@ namespace Lectory.Server.Models
         Skipped,
         Failed,
         Interrupted,
+        NoAudio,
     }
 }

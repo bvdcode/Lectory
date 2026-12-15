@@ -1,99 +1,105 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Vadim Belov <https://belov.us>
 
-using System.ComponentModel;
-using System.Diagnostics;
-using System.Globalization;
 using Lectory.Server.Models;
+using Mediana;
+using Mediana.Codecs.Aac;
+using Mediana.Codecs.Mp3;
+using Mediana.Codecs.Opus;
+using Mediana.Codecs.Vorbis;
+using Mediana.Containers.Matroska;
+using Mediana.Containers.Mp3;
+using Mediana.Containers.Mp4;
+using Mediana.Containers.Ogg;
+using Mediana.Core;
+using Mediana.Core.Audio;
+using Mediana.Core.Memory;
+using Mediana.Core.Timing;
+using Mediana.Execution;
+using Mediana.IO;
+using Mediana.Processing.Audio;
 
 namespace Lectory.Server.Services
 {
     internal static class WhisperAudioExtractor
     {
-        private const int BytesPerSecond = 4000;
+        private const int SampleRate = 16_000;
+        private const int BitRate = 32_000;
+        private const long Budget = 192 * 1024 * 1024;
+        private static readonly MediaEngine Engine = new MediaEngineBuilder()
+            .AddContainer(new Mp4ReaderFactory(new() { TimestampMode = Mp4TimestampMode.LinearMovie }))
+            .AddContainer(new MatroskaReaderFactory())
+            .AddContainer(new OggReaderFactory())
+            .AddAudioDecoder(new AacDecoderFactory())
+            .AddAudioDecoder(new Mp3DecoderFactory())
+            .AddAudioDecoder(new OpusDecoderFactory())
+            .AddAudioDecoder(new VorbisDecoderFactory())
+            .Build();
 
-        public static async Task ExtractAsync(MediaFile input, string outputPath, CancellationToken ct)
+        public static async Task<bool> TryExtractAsync(MediaFile input, string outputPath, CancellationToken ct)
         {
-            string format = input.ContentType switch
+            MediaBufferAllocator allocator = new(Budget);
+            await using RandomAccessStreamByteSource source = new(File.OpenRead(input.PhysicalPath));
+            await using ContainerSession container = await Engine.OpenContainerAsync(source, allocator, new() { BufferBudgetBytes = Budget }, ct);
+            EncodedStreamInfo? track = container.Streams.FirstOrDefault(stream => stream.Kind == MediaKind.Audio);
+            if (track is null)
             {
-                "audio/mp4" or "video/mp4" => "mov",
-                "video/webm" => "matroska",
-                "video/ogg" => "ogg",
-                _ => throw new NotSupportedException("Unsupported source container for transcription."),
-            };
-            await RunAsync(["-f", format, "-i", input.PhysicalPath, "-map", "0:a:0?", "-vn", "-sn", "-dn",
-                "-ac", "1", "-ar", "16000", "-c:a", "libmp3lame", "-b:a", "32k", "-f", "mp3", outputPath], ct);
+                return false;
+            }
+
+            await using AudioSession audio = Engine.OpenAudio(container, track.StreamIndex, ct);
+            using AudioFrame first = await audio.ReadFrameAsync(ct) ?? throw new InvalidDataException("The audio track contains no samples.");
+            AudioChannelMixer mixer = AudioDownmix.CreateMono(first.Format);
+            long samples = 0;
+            await using MonoAudioReader mono = new(ReadAsync, mixer, SampleRate, allocator, AudioSampleFormat.Float32);
+            AudioFormat format = new(SampleRate, AudioSampleFormat.Float32, AudioStorageLayout.Interleaved, "front-center");
+            using Mp3Encoder encoder = Mp3Encoder.Create(format, new(1, SampleRate), allocator, new() { BitRate = BitRate });
+            await using FileStream output = new(outputPath, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+            await using Mp3Writer writer = Mp3Writer.Create(output, [encoder.Stream], allocator);
+            await MediaOperations.EncodeAudioAsync(mono.ReadFrameAsync, encoder, writer, cancellationToken: ct);
+            return true;
+
+            async ValueTask<AudioFrame?> ReadAsync(CancellationToken token)
+            {
+                using AudioFrame? frame = samples == 0 ? first.Retain() : await audio.ReadFrameAsync(token);
+                if (frame is null)
+                {
+                    return null;
+                }
+                MediaTimestamp time = new(samples, new TimeBase(1, frame.Format.SampleRate));
+                samples = checked(samples + frame.SamplesPerChannel);
+                return frame.RetainWithTimestamp(time);
+            }
         }
 
         public static async Task<(string Path, long OffsetMs)[]> SplitAsync(string path, DirectoryInfo directory, CancellationToken ct)
         {
-            long seconds = Math.Clamp(new FileInfo(path).Length / (2 * BytesPerSecond), 1, 1800);
-            string prefix = Guid.NewGuid().ToString("N");
-            string index = System.IO.Path.Join(directory.FullName, prefix + ".csv");
-            await RunAsync(["-f", "mp3", "-i", path, "-map", "0:a:0", "-c", "copy", "-f", "segment",
-                "-segment_time", seconds.ToString(CultureInfo.InvariantCulture), "-reset_timestamps", "1",
-                "-segment_list_type", "csv", "-segment_list", index,
-                System.IO.Path.Join(directory.FullName, prefix + "-%05d.mp3")], ct);
-
-            string[] lines = await File.ReadAllLinesAsync(index, ct);
-            List<(string Path, long OffsetMs)> parts = [];
-            foreach (string line in lines)
+            MediaBufferAllocator allocator = new(Budget);
+            await using RandomAccessStreamByteSource source = new(File.OpenRead(path));
+            await using Mp3Reader reader = await Mp3Reader.OpenAsync(source, allocator, cancellationToken: ct);
+            if (reader.VbrInfo?.FrameCount is not uint count || count < 2)
             {
-                string[] fields = line.Split(',');
-                if (fields.Length != 3 || fields[0] != System.IO.Path.GetFileName(fields[0]) || !fields[0].StartsWith(prefix, StringComparison.Ordinal)
-                    || !double.TryParse(fields[1], CultureInfo.InvariantCulture, out double start) || !double.IsFinite(start) || start < 0)
-                {
-                    throw new InvalidDataException("ffmpeg returned an invalid segment index.");
-                }
-                parts.Add((System.IO.Path.Join(directory.FullName, fields[0]), checked((long)Math.Round(start * 1000))));
-            }
-            return [.. parts];
-        }
-
-        private static async Task RunAsync(string[] arguments, CancellationToken ct)
-        {
-            ProcessStartInfo start = new("ffmpeg")
-            {
-                UseShellExecute = false,
-                RedirectStandardError = true,
-            };
-            foreach (string argument in (string[])["-nostdin", "-hide_banner", "-loglevel", "error", "-protocol_whitelist", "file", .. arguments])
-            {
-                start.ArgumentList.Add(argument);
+                return [];
             }
 
-            using Process process = Process.Start(start) ?? throw new IOException("Could not start ffmpeg.");
-            Task<string> errors = process.StandardError.ReadToEndAsync();
-            try
-            {
-                await process.WaitForExitAsync(ct);
-            }
-            catch (OperationCanceledException) when (ct.IsCancellationRequested)
-            {
-                try
-                {
-                    process.Kill(entireProcessTree: true);
-                }
-                catch (InvalidOperationException) when (process.HasExited)
-                {
-                    await errors;
-                    throw new OperationCanceledException(ct);
-                }
-                catch (Win32Exception) when (process.HasExited)
-                {
-                    await errors;
-                    throw new OperationCanceledException(ct);
-                }
+            uint middle = count / 2;
+            string left = await WritePartAsync(middle);
+            string right = await WritePartAsync(count - middle);
+            long offset = (long)middle * reader.FirstFrame.SamplesPerFrame * 1000 / reader.FirstFrame.SampleRate;
+            return [(left, 0), (right, offset)];
 
-                await process.WaitForExitAsync(CancellationToken.None);
-                await errors;
-                throw;
-            }
-
-            string error = (await errors).Trim();
-            if (process.ExitCode != 0)
+            async Task<string> WritePartAsync(uint frames)
             {
-                throw new InvalidDataException(error.Length <= 1000 ? error : error[^1000..]);
+                string output = Path.Join(directory.FullName, $"{Guid.NewGuid():N}.mp3");
+                await using FileStream file = new(output, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+                await using Mp3Writer writer = Mp3Writer.Create(file, reader.Streams, allocator);
+                for (uint index = 0; index < frames; index++)
+                {
+                    using MediaPacket packet = await reader.ReadPacketAsync(ct) ?? throw new InvalidDataException("Incomplete MP3 stream.");
+                    await writer.WritePacketAsync(packet, ct);
+                }
+                await writer.CompleteAsync(ct);
+                return output;
             }
         }
     }

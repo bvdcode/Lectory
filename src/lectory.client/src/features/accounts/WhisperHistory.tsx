@@ -21,7 +21,13 @@ type Entry = {
   title: string;
   at: string;
   status:
-    "Processing" | "Saved" | "NoSpeech" | "Skipped" | "Failed" | "Interrupted";
+    | "Processing"
+    | "Saved"
+    | "NoSpeech"
+    | "NoAudio"
+    | "Skipped"
+    | "Failed"
+    | "Interrupted";
   language: string | null;
   segments: number | null;
   detail: string | null;
