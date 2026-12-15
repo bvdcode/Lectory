@@ -16,5 +16,6 @@ namespace Lectory.Server.Models
         Interrupted,
         NoAudio,
         UncertainSpeech,
+        Queued,
     }
 }

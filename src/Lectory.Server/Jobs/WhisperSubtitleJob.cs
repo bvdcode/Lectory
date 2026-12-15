@@ -11,6 +11,12 @@ namespace Lectory.Server.Jobs
     [JobTrigger(hours: 1)]
     public class WhisperSubtitleJob(IMediator mediator) : IJob
     {
-        public Task Execute(IJobExecutionContext context) => mediator.Send(new GenerateWhisperSubtitles(), context.CancellationToken);
+        public const string LessonId = "LessonId";
+
+        public Task Execute(IJobExecutionContext context)
+        {
+            string? lesson = context.MergedJobDataMap.GetString(LessonId);
+            return mediator.Send(new GenerateWhisperSubtitles(lesson is null ? null : Guid.Parse(lesson)), context.CancellationToken);
+        }
     }
 }

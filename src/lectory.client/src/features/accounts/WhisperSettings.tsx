@@ -250,7 +250,10 @@ export default function WhisperSettings({
           </Stack>
         </Stack>
       )}
-      <WhisperHistory />
+      <WhisperHistory
+        requestToken={requestToken}
+        disabled={!url || changed || save.isPending}
+      />
     </Stack>
   );
 }

@@ -132,14 +132,12 @@ namespace Lectory.Tests
                 Assert.That(requests, Is.EqualTo(1));
 
                 await RunAsync();
-                Assert.That(await db.LessonSubtitleSegments.CountAsync(item => item.LessonId == failed.Id), Is.EqualTo(1));
-                log = await history.ReadAsync(default);
-                await RunAsync();
+                Assert.That(await db.LessonSubtitleSegments.AnyAsync(item => item.LessonId == failed.Id), Is.False);
                 Assert.That(await history.ReadAsync(default), Is.EqualTo(log));
-                Assert.That(requests, Is.EqualTo(2));
+                Assert.That(requests, Is.EqualTo(1));
                 File.Copy(Path.Join(fixtures, "audio.m4a"), videoPath, overwrite: true);
                 await RunAsync();
-                Assert.That(requests, Is.EqualTo(3));
+                Assert.That(requests, Is.EqualTo(2));
                 Assert.That(await db.LessonSubtitleSegments.CountAsync(item => item.LessonId == video.Id), Is.EqualTo(1));
 
                 async Task RunAsync()

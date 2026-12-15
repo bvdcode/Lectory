@@ -11,6 +11,7 @@ using Lectory.Server.Models.Requests;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Quartz;
+using System.ComponentModel.DataAnnotations;
 
 namespace Lectory.Server.Controllers
 {
@@ -22,7 +23,22 @@ namespace Lectory.Server.Controllers
         public Task<WhisperSettings> GetAsync(CancellationToken ct) => mediator.Send(new ReadWhisperSettings(), ct);
 
         [HttpGet("log")]
-        public Task<WhisperLogEntry[]> LogAsync(CancellationToken ct) => mediator.Send(new ReadWhisperLog(), ct);
+        public Task<WhisperLogEntry[]> LogAsync(CancellationToken ct, [FromQuery, Range(0, int.MaxValue)] int offset = 0)
+            => mediator.Send(new ReadWhisperLog(offset), ct);
+
+        [HttpGet("languages")]
+        public IReadOnlyList<string> Languages() => WhisperLanguages.Codes;
+
+        [HttpPost("log/{lessonId:guid}/retry"), RequestSizeLimit(1024)]
+        public async Task<IActionResult> RetryAsync(Guid lessonId, RetryWhisperInput input, CancellationToken ct)
+            => await mediator.Send(new RetryWhisperLesson(lessonId, input), ct) switch
+            {
+                LibraryWriteStatus.Saved => Accepted(),
+                LibraryWriteStatus.InvalidInput => BadRequest(),
+                LibraryWriteStatus.Missing => NotFound(),
+                LibraryWriteStatus.Changed => Conflict(),
+                _ => throw new InvalidOperationException("Unexpected transcription status."),
+            };
 
         [HttpPost("run")]
         public async Task<IActionResult> RunAsync()

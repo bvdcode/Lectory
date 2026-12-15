@@ -40,9 +40,10 @@ namespace Lectory.Tests
             Assert.That(conversation.UncertainSegment(), Is.Null);
         }
 
-        [TestCase(true)]
-        [TestCase(false)]
-        public async Task SplitAudioUsesOnlyAcceptedSpeechForLanguageAndTiming(bool hasSpeech)
+        [TestCase(true, null)]
+        [TestCase(false, null)]
+        [TestCase(true, "fr")]
+        public async Task SplitAudioUsesOnlyAcceptedSpeechForLanguageAndTiming(bool hasSpeech, string? requestedLanguage)
         {
             WebApplicationBuilder builder = WebApplication.CreateSlimBuilder();
             builder.WebHost.UseTestServer();
@@ -50,6 +51,8 @@ namespace Lectory.Tests
             int requests = 0;
             server.Run(async context =>
             {
+                IFormCollection data = await context.Request.ReadFormAsync();
+                Assert.That(data["language"].SingleOrDefault(), Is.EqualTo(requestedLanguage));
                 switch (++requests)
                 {
                     case 1:
@@ -77,12 +80,12 @@ namespace Lectory.Tests
                 Assert.That(await WhisperAudioExtractor.TryExtractAsync(new(input, "audio/mp4"), path, default), Is.True);
                 List<SubtitleCue> cues = [];
                 (string? language, bool uncertain) = await client.TranscribeAsync(new Uri("http://whisper"),
-                    new("http://whisper", "large-v3", ""), path, temp, cues, 0, 0, default);
+                    new("http://whisper", "large-v3", ""), path, temp, cues, 0, 0, default, requestedLanguage);
                 Assert.That(requests, Is.EqualTo(3));
                 Assert.That(uncertain, Is.EqualTo(!hasSpeech));
                 if (hasSpeech)
                 {
-                    Assert.That(language, Is.EqualTo("ru"));
+                    Assert.That(language, Is.EqualTo(requestedLanguage ?? "ru"));
                     Assert.That(cues.Single().Text, Is.EqualTo("Да"));
                     Assert.That(cues.Single().StartMs, Is.Positive);
                 }

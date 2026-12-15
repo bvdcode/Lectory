@@ -24,12 +24,19 @@ namespace Lectory.Tests
             await CompleteOpenIdAsync(member, provider, "whisper-reader", "reader");
             JsonElement memberSession = await SessionAsync(member);
             const string url = "/api/admin/whisper";
+            string retry = $"{url}/log/{Guid.NewGuid()}/retry";
+            var retryBody = new { at = DateTime.UtcNow, language = "ru" };
 
             WhisperSettings defaults = (await admin.GetFromJsonAsync<WhisperSettings>(url))!;
             Assert.That(defaults.Url, Is.Empty);
             Assert.That(defaults.BatchSize, Is.EqualTo(100));
             Assert.That(await admin.GetFromJsonAsync<WhisperLogEntry[]>(url + "/log"), Is.Empty);
+            Assert.That(await admin.GetFromJsonAsync<string[]>(url + "/languages"), Does.Contain("ru").And.Contain("he"));
             using HttpResponseMessage anonymous = await guest.GetAsync(url);
+            using HttpResponseMessage forbiddenLanguages = await member.GetAsync(url + "/languages");
+            using HttpResponseMessage anonymousRetry = await guest.PostAsJsonAsync(retry, retryBody);
+            using HttpResponseMessage forbiddenRetry = await SendAsync(member, memberSession, HttpMethod.Post, retry, retryBody);
+            using HttpResponseMessage unprotectedRetry = await admin.PostAsJsonAsync(retry, retryBody);
             using HttpResponseMessage forbiddenLog = await member.GetAsync(url + "/log");
             using HttpResponseMessage forbiddenModels = await SendAsync(member, memberSession, HttpMethod.Post, url + "/models",
                 new { url = "http://whisper:8000" });
@@ -37,6 +44,10 @@ namespace Lectory.Tests
             using HttpResponseMessage forbiddenRun = await SendAsync(member, memberSession, HttpMethod.Post, url + "/run");
             using HttpResponseMessage unprotectedRun = await admin.PostAsync(url + "/run", null);
             Assert.That(anonymous.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized));
+            Assert.That(forbiddenLanguages.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
+            Assert.That(anonymousRetry.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized));
+            Assert.That(forbiddenRetry.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
+            Assert.That(unprotectedRetry.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
             Assert.That(forbiddenLog.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
             Assert.That(forbiddenModels.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
             Assert.That(anonymousRun.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized));

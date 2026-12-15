@@ -14,7 +14,8 @@ using System.Text;
 namespace Lectory.Server.Handlers.Library
 {
     internal record ImportLessonSubtitles(Guid LessonId, string Language, IFormFile File,
-        string? PreviousFingerprint = null, string? ExpectedVideoKey = null, bool OnlyIfEmpty = false) : IRequest<LibraryWriteStatus>;
+        string? PreviousFingerprint = null, string? ExpectedVideoKey = null, bool OnlyIfEmpty = false,
+        LessonSubtitleSegment? GeneratedTrack = null) : IRequest<LibraryWriteStatus>;
 
     internal class ImportLessonSubtitlesHandler(
         LectoryDbContext db, MediaLibrary media, ILogger<ImportLessonSubtitlesHandler> logger)
@@ -25,6 +26,10 @@ namespace Lectory.Server.Handlers.Library
             string tag = request.Language.Trim();
             string filename = request.File.FileName.Trim();
             string name = Path.GetFileNameWithoutExtension(filename);
+            if (name == WhisperCandidate.TrackName && !request.OnlyIfEmpty && request.GeneratedTrack is null)
+            {
+                name = filename;
+            }
             if (tag.Length is 0 or > LessonSubtitleSegment.MaxLanguageLength
                 || name.Length is 0 or > LessonSubtitleSegment.MaxNameLength
                 || filename.IndexOfAny(['/', '\\', ':']) >= 0 || filename.Any(char.IsControl)
@@ -85,9 +90,14 @@ namespace Lectory.Server.Handlers.Library
                     return status;
                 }
                 catch (DbUpdateException exception) when (exception.InnerException is PostgresException
-                    { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: LessonSubtitleSegment.TrackPositionIndex })
+                { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: LessonSubtitleSegment.TrackPositionIndex })
                 {
                     logger.LogInformation(exception, "Subtitle track already imported for lesson {LessonId}", request.LessonId);
+                    if (request.GeneratedTrack is not null || request.OnlyIfEmpty)
+                    {
+                        db.ChangeTracker.Clear();
+                        return LibraryWriteStatus.Changed;
+                    }
                     if (request.PreviousFingerprint is null)
                     {
                         return LibraryWriteStatus.Saved;
@@ -95,9 +105,10 @@ namespace Lectory.Server.Handlers.Library
                     db.ChangeTracker.Clear();
                 }
                 catch (DbUpdateException exception) when (exception.InnerException is PostgresException
-                    { SqlState: PostgresErrorCodes.ForeignKeyViolation })
+                { SqlState: PostgresErrorCodes.ForeignKeyViolation })
                 {
                     logger.LogInformation(exception, "Lesson {LessonId} was removed during subtitle import", request.LessonId);
+                    db.ChangeTracker.Clear();
                     return LibraryWriteStatus.Missing;
                 }
                 catch (Exception exception) when (exception is PostgresException { SqlState: PostgresErrorCodes.DeadlockDetected }
@@ -110,6 +121,7 @@ namespace Lectory.Server.Handlers.Library
                 catch (DbUpdateConcurrencyException exception)
                 {
                     logger.LogInformation(exception, "Subtitle track changed for lesson {LessonId}", request.LessonId);
+                    db.ChangeTracker.Clear();
                     return LibraryWriteStatus.Changed;
                 }
             }
@@ -125,15 +137,23 @@ namespace Lectory.Server.Handlers.Library
             {
                 return LibraryWriteStatus.Changed;
             }
-            if (request.PreviousFingerprint is string previous)
+            if ((request.GeneratedTrack?.Fingerprint ?? request.PreviousFingerprint) is string previous)
             {
-                LessonSubtitleSegment[] selected = await tracks.AsTracking()
-                    .Where(segment => segment.Fingerprint == previous).OrderBy(segment => segment.Position).ToArrayAsync(ct);
+                string sourceLanguage = request.GeneratedTrack?.Language ?? language;
+                LessonSubtitleSegment[] selected = await db.ForVideo(request.LessonId, videoKey).AsTracking()
+                    .Where(segment => segment.Language == sourceLanguage && segment.Fingerprint == previous)
+                    .OrderBy(segment => segment.Position).ToArrayAsync(ct);
                 if (selected.Length == 0)
                 {
                     return LibraryWriteStatus.Missing;
                 }
-                if (previous == fingerprint)
+                if (request.GeneratedTrack is { } generated &&
+                    (selected[0].Id != generated.Id || selected[0].UpdatedAt != generated.UpdatedAt
+                        || selected[0].Name != WhisperCandidate.TrackName))
+                {
+                    return LibraryWriteStatus.Changed;
+                }
+                if (sourceLanguage == language && previous == fingerprint)
                 {
                     selected[0].Name = name;
                     return LibraryWriteStatus.Saved;
@@ -143,6 +163,11 @@ namespace Lectory.Server.Handlers.Library
 
             if (await tracks.AnyAsync(segment => segment.Fingerprint == fingerprint && segment.Position == 0, ct))
             {
+                if (request.GeneratedTrack is not null)
+                {
+                    db.ChangeTracker.Clear();
+                    return LibraryWriteStatus.Changed;
+                }
                 return LibraryWriteStatus.Saved;
             }
             db.LessonSubtitleSegments.AddRange(cues.Select((cue, index) => new LessonSubtitleSegment(Guid.CreateVersion7())

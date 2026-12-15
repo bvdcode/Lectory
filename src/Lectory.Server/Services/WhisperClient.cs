@@ -46,13 +46,14 @@ namespace Lectory.Server.Services
         }
 
         public async Task<(string? Language, bool Uncertain)> TranscribeAsync(Uri endpoint, WhisperSettings settings, string path,
-            DirectoryInfo directory, List<SubtitleCue> cues, long offsetMs, int depth, CancellationToken ct)
+            DirectoryInfo directory, List<SubtitleCue> cues, long offsetMs, int depth, CancellationToken ct,
+            string? requestedLanguage = null)
         {
             int initialCount = cues.Count;
             WhisperTranscript transcript;
             try
             {
-                transcript = await RequestAsync(endpoint, settings, path, ct);
+                transcript = await RequestAsync(endpoint, settings, path, requestedLanguage, ct);
             }
             catch (HttpRequestException exception) when (exception.StatusCode == HttpStatusCode.RequestEntityTooLarge && depth < MaximumSplitDepth)
             {
@@ -67,7 +68,8 @@ namespace Lectory.Server.Services
                 bool uncertain = false;
                 foreach ((string item, long start) in parts)
                 {
-                    (string? detected, bool rejected) = await TranscribeAsync(endpoint, settings, item, directory, cues, offsetMs + start, depth + 1, ct);
+                    (string? detected, bool rejected) = await TranscribeAsync(endpoint, settings, item, directory,
+                        cues, offsetMs + start, depth + 1, ct, requestedLanguage);
                     language ??= detected;
                     uncertain |= rejected;
                 }
@@ -82,10 +84,11 @@ namespace Lectory.Server.Services
             }
 
             cues.AddRange(WhisperSubtitleCues.Create(transcript, offsetMs));
-            return (cues.Count > initialCount ? Language(transcript.Language) : null, false);
+            return (cues.Count > initialCount ? requestedLanguage ?? Language(transcript.Language) : null, false);
         }
 
-        private async Task<WhisperTranscript> RequestAsync(Uri endpoint, WhisperSettings settings, string path, CancellationToken ct)
+        private async Task<WhisperTranscript> RequestAsync(Uri endpoint, WhisperSettings settings, string path,
+            string? requestedLanguage, CancellationToken ct)
         {
             await using FileStream audio = File.OpenRead(path);
             using MultipartFormDataContent form = new();
@@ -96,6 +99,10 @@ namespace Lectory.Server.Services
             form.Add(new StringContent("verbose_json"), "response_format");
             form.Add(new StringContent("segment"), "timestamp_granularities[]");
             form.Add(new StringContent("word"), "timestamp_granularities[]");
+            if (requestedLanguage is not null)
+            {
+                form.Add(new StringContent(requestedLanguage), "language");
+            }
             if (settings.Prompt.Length > 0)
             {
                 form.Add(new StringContent(settings.Prompt), "prompt");
