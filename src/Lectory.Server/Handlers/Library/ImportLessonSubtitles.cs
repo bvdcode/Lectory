@@ -8,44 +8,26 @@ using Lectory.Server.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using Npgsql;
+using System.Data;
 using System.Globalization;
 using System.Text;
 
 namespace Lectory.Server.Handlers.Library
 {
     internal record ImportLessonSubtitles(Guid LessonId, string Language, IFormFile File,
-        string? PreviousFingerprint = null, string? ExpectedVideoKey = null, bool OnlyIfEmpty = false,
-        LessonSubtitleSegment? GeneratedTrack = null) : IRequest<LibraryWriteStatus>;
+        string? PreviousFingerprint = null, string? ExpectedVideoKey = null) : IRequest<LibraryWriteStatus>;
 
     internal class ImportLessonSubtitlesHandler(
         LectoryDbContext db, MediaLibrary media, ILogger<ImportLessonSubtitlesHandler> logger)
-        : IRequestHandler<ImportLessonSubtitles, LibraryWriteStatus>
+        : IRequestHandler<ImportLessonSubtitles, LibraryWriteStatus>, IRequestHandler<SaveWhisperSubtitles, LibraryWriteStatus>
     {
         public async Task<LibraryWriteStatus> Handle(ImportLessonSubtitles request, CancellationToken ct)
         {
-            string tag = request.Language.Trim();
             string filename = request.File.FileName.Trim();
             string name = Path.GetFileNameWithoutExtension(filename);
-            if (name == WhisperCandidate.TrackName && !request.OnlyIfEmpty && request.GeneratedTrack is null)
+            if (name.Length is 0 or > LessonSubtitleSegment.MaxNameLength
+                || filename.IndexOfAny(['/', '\\', ':']) >= 0 || filename.Any(char.IsControl))
             {
-                name = filename;
-            }
-            if (tag.Length is 0 or > LessonSubtitleSegment.MaxLanguageLength
-                || name.Length is 0 or > LessonSubtitleSegment.MaxNameLength
-                || filename.IndexOfAny(['/', '\\', ':']) >= 0 || filename.Any(char.IsControl)
-                || tag.Any(letter => !char.IsAsciiLetterOrDigit(letter) && letter != '-'))
-            {
-                return LibraryWriteStatus.InvalidInput;
-            }
-
-            string language;
-            try
-            {
-                language = tag.Equals("und", StringComparison.OrdinalIgnoreCase) ? "und" : CultureInfo.GetCultureInfo(tag).Name;
-            }
-            catch (CultureNotFoundException exception)
-            {
-                logger.LogInformation(exception, "Invalid subtitle language for lesson {LessonId}", request.LessonId);
                 return LibraryWriteStatus.InvalidInput;
             }
 
@@ -65,124 +47,187 @@ namespace Lectory.Server.Handlers.Library
                 return LibraryWriteStatus.InvalidInput;
             }
 
+            return await SaveAsync(request.LessonId, request.Language, name, cues, request.ExpectedVideoKey,
+                request.PreviousFingerprint, null, ct);
+        }
+
+        public Task<LibraryWriteStatus> Handle(SaveWhisperSubtitles request, CancellationToken ct) =>
+            SaveAsync(request.Candidate.Id, request.Language, WhisperCandidate.TrackName,
+                request.Cues, request.Candidate.Revision, request.Candidate.Previous?.Fingerprint, request.Candidate, ct);
+
+        private async Task<LibraryWriteStatus> SaveAsync(Guid lessonId, string inputLanguage, string name, SubtitleCue[] cues,
+            string? expectedVideoKey, string? previousFingerprint, WhisperCandidate? generated, CancellationToken ct)
+        {
+            string tag = inputLanguage.Trim();
+            if (tag.Length is 0 or > LessonSubtitleSegment.MaxLanguageLength
+                || tag.Any(letter => !char.IsAsciiLetterOrDigit(letter) && letter != '-'))
+            {
+                return LibraryWriteStatus.InvalidInput;
+            }
+            string language;
+            try
+            {
+                language = tag.Equals("und", StringComparison.OrdinalIgnoreCase) ? "und" : CultureInfo.GetCultureInfo(tag).Name;
+            }
+            catch (CultureNotFoundException exception)
+            {
+                logger.LogInformation(exception, "Invalid subtitle language for lesson {LessonId}", lessonId);
+                return LibraryWriteStatus.InvalidInput;
+            }
             string fingerprint = SubtitleFiles.Fingerprint(cues);
             for (int attempt = 0; attempt < 2; attempt++)
             {
                 try
                 {
-                    await using IDbContextTransaction transaction = await db.Database.BeginTransactionAsync(ct);
-                    string? videoKey = await SubtitleTrackQuery.CurrentVideoKeyAsync(db, media, request.LessonId, ct);
+                    IsolationLevel isolation = generated is null ? IsolationLevel.ReadCommitted : IsolationLevel.RepeatableRead;
+                    await using IDbContextTransaction transaction = await db.Database.BeginTransactionAsync(isolation, ct);
+                    string? videoKey = await SubtitleTrackQuery.CurrentVideoKeyAsync(db, media, lessonId, ct);
                     if (videoKey is null)
                     {
                         return LibraryWriteStatus.Missing;
                     }
-                    if (request.ExpectedVideoKey is string expected && videoKey != expected)
+                    if (expectedVideoKey is not null && videoKey != expectedVideoKey)
                     {
                         return LibraryWriteStatus.Changed;
                     }
 
-                    LibraryWriteStatus status = await StoreAsync(request, language, name, videoKey, fingerprint, cues, ct);
+                    WhisperLessonResult? result = null;
+                    if (generated is not null)
+                    {
+                        Guid? previousTrackId = generated.Previous?.Id;
+                        result = await db.WhisperLessonResults.SingleOrDefaultAsync(entry => entry.LessonId == lessonId
+                            && entry.MediaRevision == videoKey && entry.Status == WhisperLogStatus.Processing
+                            && entry.GeneratedTrackId == previousTrackId, ct);
+                        if (result is null)
+                        {
+                            return LibraryWriteStatus.Changed;
+                        }
+                    }
+
+                    (LibraryWriteStatus status, Guid? trackId) = await StageAsync(videoKey);
                     if (status == LibraryWriteStatus.Saved)
                     {
+                        if (result is not null)
+                        {
+                            result.Status = WhisperLogStatus.Saved;
+                            result.GeneratedTrackId = trackId;
+                            result.Language = language;
+                            result.Segments = cues.Length;
+                            result.Detail = null;
+                        }
                         await db.SaveChangesAsync(ct);
                         await transaction.CommitAsync(ct);
+                        if (result is not null)
+                        {
+                            db.ChangeTracker.Clear();
+                        }
                     }
                     return status;
                 }
                 catch (DbUpdateException exception) when (exception.InnerException is PostgresException
                 { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: LessonSubtitleSegment.TrackPositionIndex })
                 {
-                    logger.LogInformation(exception, "Subtitle track already imported for lesson {LessonId}", request.LessonId);
-                    if (request.GeneratedTrack is not null || request.OnlyIfEmpty)
+                    logger.LogInformation(exception, "Subtitle track already imported for lesson {LessonId}", lessonId);
+                    db.ChangeTracker.Clear();
+                    if (generated is not null)
                     {
-                        db.ChangeTracker.Clear();
                         return LibraryWriteStatus.Changed;
                     }
-                    if (request.PreviousFingerprint is null)
+                    if (previousFingerprint is null)
                     {
                         return LibraryWriteStatus.Saved;
                     }
-                    db.ChangeTracker.Clear();
                 }
                 catch (DbUpdateException exception) when (exception.InnerException is PostgresException
                 { SqlState: PostgresErrorCodes.ForeignKeyViolation })
                 {
-                    logger.LogInformation(exception, "Lesson {LessonId} was removed during subtitle import", request.LessonId);
+                    logger.LogInformation(exception, "Lesson {LessonId} was removed during subtitle import", lessonId);
                     db.ChangeTracker.Clear();
                     return LibraryWriteStatus.Missing;
                 }
-                catch (Exception exception) when (exception is PostgresException { SqlState: PostgresErrorCodes.DeadlockDetected }
+                catch (Exception exception) when (exception is PostgresException
+                    { SqlState: PostgresErrorCodes.DeadlockDetected or PostgresErrorCodes.SerializationFailure }
                     || exception is DbUpdateException
-                    { InnerException: PostgresException { SqlState: PostgresErrorCodes.DeadlockDetected } })
+                    { InnerException: PostgresException { SqlState: PostgresErrorCodes.DeadlockDetected or PostgresErrorCodes.SerializationFailure } })
                 {
-                    logger.LogInformation(exception, "Concurrent subtitle import for lesson {LessonId} caused a deadlock", request.LessonId);
+                    logger.LogInformation(exception, "Concurrent subtitle import for lesson {LessonId} will be retried", lessonId);
                     db.ChangeTracker.Clear();
                 }
                 catch (DbUpdateConcurrencyException exception)
                 {
-                    logger.LogInformation(exception, "Subtitle track changed for lesson {LessonId}", request.LessonId);
+                    logger.LogInformation(exception, "Subtitle track changed for lesson {LessonId}", lessonId);
                     db.ChangeTracker.Clear();
                     return LibraryWriteStatus.Changed;
                 }
             }
             return LibraryWriteStatus.Changed;
-        }
 
-        private async Task<LibraryWriteStatus> StoreAsync(ImportLessonSubtitles request, string language,
-            string name, string videoKey, string fingerprint, SubtitleCue[] cues, CancellationToken ct)
-        {
-            IQueryable<LessonSubtitleSegment> tracks = db.ForVideo(request.LessonId, videoKey)
-                .Where(segment => segment.Language == language);
-            if (request.OnlyIfEmpty && await db.ForVideo(request.LessonId, videoKey).AnyAsync(ct))
+            async Task<(LibraryWriteStatus Status, Guid? TrackId)> StageAsync(string videoKey)
             {
-                return LibraryWriteStatus.Changed;
-            }
-            if ((request.GeneratedTrack?.Fingerprint ?? request.PreviousFingerprint) is string previous)
-            {
-                string sourceLanguage = request.GeneratedTrack?.Language ?? language;
-                LessonSubtitleSegment[] selected = await db.ForVideo(request.LessonId, videoKey).AsTracking()
-                    .Where(segment => segment.Language == sourceLanguage && segment.Fingerprint == previous)
-                    .OrderBy(segment => segment.Position).ToArrayAsync(ct);
-                if (selected.Length == 0)
+                IQueryable<LessonSubtitleSegment> tracks = db.ForVideo(lessonId, videoKey);
+                if (generated is { Previous: null } && await tracks.AnyAsync(ct))
                 {
-                    return LibraryWriteStatus.Missing;
+                    return (LibraryWriteStatus.Changed, null);
                 }
-                if (request.GeneratedTrack is { } generated &&
-                    (selected[0].Id != generated.Id || selected[0].UpdatedAt != generated.UpdatedAt
-                        || selected[0].Name != WhisperCandidate.TrackName))
+                LessonSubtitleSegment[] selected = [];
+                if (previousFingerprint is string previous)
                 {
-                    return LibraryWriteStatus.Changed;
+                    string sourceLanguage = generated?.Previous?.Language ?? language;
+                    selected = await tracks.AsTracking()
+                        .Where(segment => segment.Language == sourceLanguage && segment.Fingerprint == previous)
+                        .OrderBy(segment => segment.Position).ToArrayAsync(ct);
+                    if (selected.Length == 0)
+                    {
+                        return (LibraryWriteStatus.Missing, null);
+                    }
+                    LessonSubtitleSegment first = selected[0];
+                    if (generated?.Previous is { } expected && (first.Id != expected.Id || first.UpdatedAt != expected.UpdatedAt))
+                    {
+                        return (LibraryWriteStatus.Changed, null);
+                    }
+                    if (generated is null)
+                    {
+                        WhisperLessonResult? owner = await db.WhisperLessonResults.SingleOrDefaultAsync(entry =>
+                            entry.LessonId == lessonId && entry.GeneratedTrackId == first.Id, ct);
+                        if (owner is not null)
+                        {
+                            owner.GeneratedTrackId = null;
+                            owner.Segments = null;
+                        }
+                    }
+                    if (sourceLanguage == language && previous == fingerprint)
+                    {
+                        first.Name = name;
+                        return (LibraryWriteStatus.Saved, first.Id);
+                    }
                 }
-                if (sourceLanguage == language && previous == fingerprint)
+
+                bool duplicate = await tracks.AnyAsync(segment => segment.Language == language
+                    && segment.Fingerprint == fingerprint && segment.Position == 0, ct);
+                if (duplicate && generated is not null)
                 {
-                    selected[0].Name = name;
-                    return LibraryWriteStatus.Saved;
+                    return (LibraryWriteStatus.Changed, null);
                 }
                 db.LessonSubtitleSegments.RemoveRange(selected);
-            }
-
-            if (await tracks.AnyAsync(segment => segment.Fingerprint == fingerprint && segment.Position == 0, ct))
-            {
-                if (request.GeneratedTrack is not null)
+                if (duplicate)
                 {
-                    db.ChangeTracker.Clear();
-                    return LibraryWriteStatus.Changed;
+                    return (LibraryWriteStatus.Saved, null);
                 }
-                return LibraryWriteStatus.Saved;
+                Guid trackId = Guid.CreateVersion7();
+                db.LessonSubtitleSegments.AddRange(cues.Select((cue, index) => new LessonSubtitleSegment(index == 0 ? trackId : Guid.CreateVersion7())
+                {
+                    LessonId = lessonId,
+                    VideoKey = videoKey,
+                    Fingerprint = fingerprint,
+                    Language = language,
+                    Name = index == 0 ? name : null,
+                    Position = index,
+                    StartMs = cue.StartMs,
+                    EndMs = cue.EndMs,
+                    Text = cue.Text,
+                }));
+                return (LibraryWriteStatus.Saved, trackId);
             }
-            db.LessonSubtitleSegments.AddRange(cues.Select((cue, index) => new LessonSubtitleSegment(Guid.CreateVersion7())
-            {
-                LessonId = request.LessonId,
-                VideoKey = videoKey,
-                Fingerprint = fingerprint,
-                Language = language,
-                Name = index == 0 ? name : null,
-                Position = index,
-                StartMs = cue.StartMs,
-                EndMs = cue.EndMs,
-                Text = cue.Text,
-            }));
-            return LibraryWriteStatus.Saved;
         }
     }
 }

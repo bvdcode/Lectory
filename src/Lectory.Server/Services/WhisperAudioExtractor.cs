@@ -4,6 +4,7 @@
 using Lectory.Server.Models;
 using Mediana;
 using Mediana.Codecs.Aac;
+using Mediana.Codecs.Ac3;
 using Mediana.Codecs.Mp3;
 using Mediana.Codecs.Opus;
 using Mediana.Codecs.Vorbis;
@@ -31,12 +32,14 @@ namespace Lectory.Server.Services
             .AddContainer(new MatroskaReaderFactory())
             .AddContainer(new OggReaderFactory())
             .AddAudioDecoder(new AacDecoderFactory())
+            .AddAudioDecoder(new Ac3DecoderFactory())
+            .AddAudioDecoder(new Eac3DecoderFactory())
             .AddAudioDecoder(new Mp3DecoderFactory())
             .AddAudioDecoder(new OpusDecoderFactory())
             .AddAudioDecoder(new VorbisDecoderFactory())
             .Build();
 
-        public static async Task<bool> TryExtractAsync(MediaFile input, string outputPath, CancellationToken ct)
+        public static async Task<long?> ExtractAsync(MediaFile input, string outputPath, CancellationToken ct)
         {
             MediaBufferAllocator allocator = new(Budget);
             await using RandomAccessStreamByteSource source = new(File.OpenRead(input.PhysicalPath));
@@ -44,7 +47,7 @@ namespace Lectory.Server.Services
             EncodedStreamInfo? track = container.Streams.FirstOrDefault(stream => stream.Kind == MediaKind.Audio);
             if (track is null)
             {
-                return false;
+                return null;
             }
 
             await using AudioSession audio = Engine.OpenAudio(container, track.StreamIndex, ct);
@@ -57,7 +60,7 @@ namespace Lectory.Server.Services
             await using FileStream output = new(outputPath, FileMode.CreateNew, FileAccess.Write, FileShare.None);
             await using Mp3Writer writer = Mp3Writer.Create(output, [encoder.Stream], allocator);
             await MediaOperations.EncodeAudioAsync(mono.ReadFrameAsync, encoder, writer, cancellationToken: ct);
-            return true;
+            return first.Timestamp?.Rescale(new TimeBase(1, 1000), TimestampRounding.NearestEven).Value ?? 0;
 
             async ValueTask<AudioFrame?> ReadAsync(CancellationToken token)
             {

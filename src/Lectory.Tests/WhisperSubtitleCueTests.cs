@@ -53,6 +53,14 @@ namespace Lectory.Tests
         }
 
         [Test]
+        public void ClipsCaptionsAtTheBeginningOfTheLesson()
+        {
+            WhisperTranscript transcript = new("en", [new(0, 0.02, "Before"), new(0.03, 0.5, "Start")], null);
+
+            Assert.That(WhisperSubtitleCues.Create(transcript, -40), Is.EqualTo(new[] { new SubtitleCue(0, 460, "Start") }));
+        }
+
+        [Test]
         public void CapsOverlongWordAlignmentWithoutRemovingTheWord()
         {
             WhisperTranscript transcript = new("ru", [new(2.7, 14, "Мы говорим, что")],

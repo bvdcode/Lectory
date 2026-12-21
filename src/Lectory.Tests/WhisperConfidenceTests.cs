@@ -77,7 +77,7 @@ namespace Lectory.Tests
             {
                 string input = Path.Join(TestContext.CurrentContext.TestDirectory, "Media", "audio.m4a");
                 string path = Path.Join(temp.FullName, "lesson.mp3");
-                Assert.That(await WhisperAudioExtractor.TryExtractAsync(new(input, "audio/mp4"), path, default), Is.True);
+                Assert.That(await WhisperAudioExtractor.ExtractAsync(new(input, "audio/mp4"), path, default), Is.Not.Null);
                 List<SubtitleCue> cues = [];
                 (string? language, bool uncertain) = await client.TranscribeAsync(new Uri("http://whisper"),
                     new("http://whisper", "large-v3", ""), path, temp, cues, 0, 0, default, requestedLanguage);

@@ -15,6 +15,7 @@ namespace Lectory.Server.Services
             await using AsyncServiceScope scope = scopes.CreateAsyncScope();
             LectoryDbContext db = scope.ServiceProvider.GetRequiredService<LectoryDbContext>();
             await db.Database.MigrateAsync(ct);
+            await scope.ServiceProvider.GetRequiredService<WhisperLog>().BindExistingTracksAsync(ct);
 
             OpenIdProvider? provider = await db.OpenIdProviders.AsNoTracking().SingleOrDefaultAsync(ct);
             openId.Refresh(provider);

@@ -18,7 +18,7 @@ namespace Lectory.Server.Migrations
         // If you encounter a merge conflict in the line below, it means you need to
         // discard one of the migration branches and recreate its migrations on top of
         // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-        public override string LastMigrationId => "20261213104143_WhisperTranscription";
+        public override string LastMigrationId => "20261221224140_LinkGeneratedSubtitleTrack";
 
         protected override void BuildModel(ModelBuilder modelBuilder)
         {
@@ -866,6 +866,9 @@ namespace Lectory.Server.Migrations
                     b.Property<string>("Detail")
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
+
+                    b.Property<Guid?>("GeneratedTrackId")
+                        .HasColumnType("uuid");
 
                     b.Property<string>("Language")
                         .HasMaxLength(63)

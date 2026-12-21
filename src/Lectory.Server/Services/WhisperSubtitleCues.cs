@@ -18,17 +18,23 @@ namespace Lectory.Server.Services
 
         public static IEnumerable<SubtitleCue> Create(WhisperTranscript transcript, long offsetMs)
         {
+            IEnumerable<SubtitleCue> cues;
             if (transcript.Words is { Length: > 0 } words
                 && words.All(word => word is not null && ValidTiming(word.Start, word.End)
                     && word.Word is not null && !word.Word.Contains('\0')))
             {
-                return GroupWords(words, offsetMs, NeedsInsertedSpaces(transcript, words));
+                cues = GroupWords(words, offsetMs, NeedsInsertedSpaces(transcript, words));
             }
-            if (transcript.Segments is not { } segments)
+            else if (transcript.Segments is { } segments)
+            {
+                cues = ReadSegments(segments, offsetMs);
+            }
+            else
             {
                 throw new InvalidDataException("Whisper did not return timestamped segments.");
             }
-            return ReadSegments(segments, offsetMs);
+            return cues.Where(cue => cue.EndMs > 0)
+                .Select(cue => cue.StartMs < 0 ? cue with { StartMs = 0 } : cue);
         }
 
         private static bool NeedsInsertedSpaces(WhisperTranscript transcript, WhisperWord[] words) =>

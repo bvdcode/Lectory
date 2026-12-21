@@ -6,9 +6,7 @@ using Lectory.Server.Hubs;
 using Lectory.Server.Models;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Storage;
 using Npgsql;
-using System.Data;
 
 namespace Lectory.Server.Services
 {
@@ -21,60 +19,33 @@ namespace Lectory.Server.Services
             .Select(entry => new WhisperLogEntry(entry.LessonId, entry.Lesson.Title, entry.UpdatedAt, entry.Status,
                 entry.Language, entry.Status == WhisperLogStatus.Queued ? null : entry.Segments, entry.Detail)).ToArrayAsync(ct);
 
-        public async Task<bool> QueueAsync(WhisperLessonResult expected, string? language, CancellationToken ct)
-        {
-            await using IDbContextTransaction transaction = await db.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, ct);
-            WhisperLessonResult? entry = await db.WhisperLessonResults.SingleOrDefaultAsync(item => item.Id == expected.Id
-                && item.Status == expected.Status && item.UpdatedAt == expected.UpdatedAt, ct);
-            if (entry is null)
-            {
-                return false;
-            }
-            if (!await db.ForVideo(entry.LessonId, entry.MediaRevision).AnyAsync(ct))
-            {
-                entry.Segments = null;
-            }
-            else if (await GeneratedTrackAsync(entry, ct) is null)
-            {
-                return false;
-            }
-            entry.Status = WhisperLogStatus.Queued;
-            entry.Language = language;
-            entry.Detail = null;
-            try
-            {
-                await db.SaveChangesAsync(ct);
-                await transaction.CommitAsync(ct);
-            }
-            catch (Exception exception) when (exception is DbUpdateConcurrencyException
-                or PostgresException { SqlState: PostgresErrorCodes.SerializationFailure }
-                or DbUpdateException { InnerException: PostgresException { SqlState: PostgresErrorCodes.SerializationFailure } })
-            {
-                logger.LogInformation(exception, "Whisper retry already changed for lesson {LessonId}", entry.LessonId);
-                return false;
-            }
-            await NotifyAsync(ct);
-            return true;
-        }
+        public Task<LessonSubtitleSegment?> GeneratedTrackAsync(WhisperLessonResult entry, CancellationToken ct) =>
+            entry.GeneratedTrackId is Guid id
+                ? db.ForVideo(entry.LessonId, entry.MediaRevision).SingleOrDefaultAsync(track => track.Id == id, ct)
+                : Task.FromResult<LessonSubtitleSegment?>(null);
 
-        public async Task<LessonSubtitleSegment?> GeneratedTrackAsync(WhisperLessonResult entry, CancellationToken ct)
+        public async Task<int> BindExistingTracksAsync(CancellationToken ct)
         {
-            if (entry.Segments is not > 0)
+            var matches = await db.WhisperLessonResults.Where(entry => entry.GeneratedTrackId == null && entry.Segments > 0)
+                .Select(entry => new
+                {
+                    Entry = entry,
+                    Tracks = db.LessonSubtitleSegments.Where(track => track.LessonId == entry.LessonId
+                        && track.VideoKey == entry.MediaRevision && track.Position == 0 && track.Name == WhisperCandidate.TrackName
+                        && track.UpdatedAt <= entry.UpdatedAt && (entry.Status == WhisperLogStatus.Queued || track.Language == entry.Language)
+                        && db.LessonSubtitleSegments.Count(segment => segment.LessonId == track.LessonId && segment.VideoKey == track.VideoKey
+                            && segment.Language == track.Language && segment.Fingerprint == track.Fingerprint) == entry.Segments)
+                        .Select(track => track.Id).Take(2).ToArray(),
+                })
+                .ToArrayAsync(ct);
+            int linked = 0;
+            foreach (var match in matches.Where(item => item.Tracks.Length == 1))
             {
-                return null;
+                match.Entry.GeneratedTrackId = match.Tracks[0];
+                linked++;
             }
-
-            IQueryable<LessonSubtitleSegment> tracks = db.ForVideo(entry.LessonId, entry.MediaRevision);
-            LessonSubtitleSegment[] matching = await tracks
-                .Where(track => track.Position == 0 && track.Name == WhisperCandidate.TrackName
-                    && track.UpdatedAt <= entry.UpdatedAt
-                    && tracks.Count(segment => segment.Language == track.Language && segment.Fingerprint == track.Fingerprint) == entry.Segments)
-                .Take(2).ToArrayAsync(ct);
-            if (matching is not [var selected] || entry.Status != WhisperLogStatus.Queued && selected.Language != entry.Language)
-            {
-                return null;
-            }
-            return selected;
+            await db.SaveChangesAsync(ct);
+            return linked;
         }
 
         public async Task MarkInterruptedAsync(CancellationToken ct)
@@ -95,21 +66,25 @@ namespace Lectory.Server.Services
         public async Task<bool> WriteAsync(Guid lesson, string revision, WhisperLogStatus status, CancellationToken ct,
             string? language = null, int? segments = null, string? detail = null)
         {
-            if (!await db.Lessons.AnyAsync(entry => entry.Id == lesson, ct))
-            {
-                return false;
-            }
             WhisperLessonResult? entry = await db.WhisperLessonResults.SingleOrDefaultAsync(item => item.LessonId == lesson, ct);
             if (entry is null)
             {
                 entry = new WhisperLessonResult { LessonId = lesson };
                 db.WhisperLessonResults.Add(entry);
             }
-            if (status is WhisperLogStatus.Processing or WhisperLogStatus.Saved or WhisperLogStatus.Skipped
+            if (entry.MediaRevision != revision || status == WhisperLogStatus.Processing && segments is null)
+            {
+                entry.GeneratedTrackId = null;
+            }
+            if (status is WhisperLogStatus.Processing or WhisperLogStatus.Saved
                 || entry.MediaRevision != revision)
             {
                 entry.Language = language;
                 entry.Segments = segments;
+            }
+            if (status == WhisperLogStatus.Queued)
+            {
+                entry.Language = language;
             }
             entry.MediaRevision = revision;
             entry.Status = status;
@@ -125,10 +100,11 @@ namespace Lectory.Server.Services
                 db.ChangeTracker.Clear();
                 return false;
             }
+            db.Entry(entry).State = EntityState.Detached;
             await NotifyAsync(ct);
             return true;
         }
 
-        private Task NotifyAsync(CancellationToken ct) => hub.Clients.Group(StudyHub.Administrators).SendAsync("WhisperLogChanged", ct);
+        public Task NotifyAsync(CancellationToken ct) => hub.Clients.Group(StudyHub.Administrators).SendAsync("WhisperLogChanged", ct);
     }
 }

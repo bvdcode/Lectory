@@ -19,6 +19,7 @@ namespace Lectory.Server.Database
         [MaxLength(64)]
         public string MediaRevision { get; set; } = null!;
         public WhisperLogStatus Status { get; set; }
+        public Guid? GeneratedTrackId { get; set; }
         [MaxLength(LessonSubtitleSegment.MaxLanguageLength)]
         public string? Language { get; set; }
         public int? Segments { get; set; }

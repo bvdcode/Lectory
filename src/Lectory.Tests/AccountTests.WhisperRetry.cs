@@ -12,6 +12,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using NUnit.Framework;
 using Quartz;
@@ -40,7 +41,7 @@ namespace Lectory.Tests
                     languages.Add(form["language"].SingleOrDefault());
                     if (languages.Count == 2)
                     {
-                        context.Response.StatusCode = StatusCodes.Status500InternalServerError;
+                        context.Response.StatusCode = StatusCodes.Status400BadRequest;
                         return;
                     }
                     WhisperSegment[] segments = languages.Count == 3 ? [] : [new(0, 1, "Introduction")];
@@ -74,6 +75,26 @@ namespace Lectory.Tests
                 Assert.That(saved.Status, Is.EqualTo(WhisperLogStatus.Saved));
                 Assert.That(saved.Language, Is.EqualTo("en"));
                 LessonSubtitleTrackDto original = (await TracksAsync()).Single();
+                WhisperLog history = services.GetRequiredService<WhisperLog>();
+                IQueryable<WhisperLessonResult> result = db.WhisperLessonResults.Where(item => item.LessonId == lesson.Id);
+                WhisperLessonResult legacy = await result.SingleAsync();
+                Guid? generatedTrackId = legacy.GeneratedTrackId;
+                Assert.That(generatedTrackId, Is.Not.Null);
+                using HttpResponseMessage competing = await UploadSubtitlesAsync(admin, session, subtitles, "Whisper.vtt", "en",
+                    "WEBVTT\n\n00:00.000 --> 00:01.000\nAnother version\n");
+                competing.EnsureSuccessStatusCode();
+                LessonSubtitleTrackDto duplicateName = (await TracksAsync()).Single(item => item.Fingerprint != original.Fingerprint);
+                legacy.GeneratedTrackId = null;
+                await db.SaveChangesAsync();
+                Assert.That(await history.BindExistingTracksAsync(default), Is.Zero);
+                using HttpResponseMessage removed = await SendAsync(admin, session, HttpMethod.Delete, SubtitleMutationUrl(subtitles, duplicateName));
+                removed.EnsureSuccessStatusCode();
+                Assert.That(await history.BindExistingTracksAsync(default), Is.EqualTo(1));
+                Assert.That(await history.BindExistingTracksAsync(default), Is.Zero);
+                Assert.That(await result.Select(item => item.GeneratedTrackId).SingleAsync(), Is.EqualTo(generatedTrackId));
+                string revision = (await result.AsNoTracking().SingleAsync()).MediaRevision;
+                await history.WriteAsync(lesson.Id, revision, WhisperLogStatus.Skipped, default);
+                saved = await EntryAsync();
                 using HttpResponseMessage manual = await UploadSubtitlesAsync(admin, session, subtitles, "manual.srt", "fr",
                     "1\n00:00:00,000 --> 00:00:01,000\nBonjour\n");
                 manual.EnsureSuccessStatusCode();
@@ -99,12 +120,12 @@ namespace Lectory.Tests
                 Assert.That(tracks, Does.Contain(translation));
                 LessonSubtitleTrackDto russian = tracks.Single(item => item.Language == "ru");
                 Assert.That(russian.Fingerprint, Is.EqualTo(original.Fingerprint));
+                string existingVtt = await admin.GetStringAsync($"{subtitles}/{russian.Language}/{russian.Fingerprint}.vtt");
                 using HttpResponseMessage edited = await UploadSubtitlesAsync(admin, session,
-                    SubtitleMutationUrl(subtitles, russian), "Whisper.vtt", "ru",
-                    "WEBVTT\n\n00:00.000 --> 00:01.000\nВступление\n", HttpMethod.Put);
+                    SubtitleMutationUrl(subtitles, russian), "Whisper.vtt", "ru", existingVtt, HttpMethod.Put);
                 edited.EnsureSuccessStatusCode();
-                Assert.That(await PostAsync(replaced, "en"), Is.EqualTo(HttpStatusCode.Conflict));
-                Assert.That((await TracksAsync()).Single(item => item.Language == "ru").Fingerprint, Is.Not.EqualTo(russian.Fingerprint));
+                Assert.That(await PostAsync(await EntryAsync(), "en"), Is.EqualTo(HttpStatusCode.Conflict));
+                Assert.That((await TracksAsync()).Single(item => item.Language == "ru"), Is.EqualTo(russian));
                 Assert.That(languages, Is.EqualTo(new string?[] { null, "ru", null, "ru" }));
 
                 async Task ScanAsync()

@@ -2,21 +2,19 @@
 // Copyright (c) 2026 Vadim Belov <https://belov.us>
 
 using System.Net;
-using System.Text;
 using System.Text.Json;
 using EasyExtensions.Mediator;
 using EasyExtensions.Mediator.Contracts;
 using Lectory.Server.Models;
 using Lectory.Server.Services;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Caching.Memory;
 
 namespace Lectory.Server.Handlers.Library
 {
     internal record GenerateWhisperSubtitles(Guid? LessonId = null) : IRequest;
 
     internal class GenerateWhisperSubtitlesHandler(LectoryDbContext db, MediaLibrary media, WhisperSettingsStore settingsStore,
-        WhisperClient whisper, WhisperLog history, IMediator mediator, IMemoryCache cache, ILogger<GenerateWhisperSubtitlesHandler> logger)
+        WhisperClient whisper, WhisperLog history, IMediator mediator, ILogger<GenerateWhisperSubtitlesHandler> logger)
         : IRequestHandler<GenerateWhisperSubtitles>
     {
         public async Task Handle(GenerateWhisperSubtitles request, CancellationToken ct)
@@ -29,20 +27,20 @@ namespace Lectory.Server.Handlers.Library
             }
 
             await history.MarkInterruptedAsync(ct);
+            IQueryable<WhisperLessonResult> queue = db.WhisperLessonResults.AsNoTracking()
+                .Where(entry => entry.Status == WhisperLogStatus.Queued)
+                .Include(entry => entry.Lesson);
             if (request.LessonId is Guid target)
             {
-                await RetryAsync(target, endpoint, settings, ct);
-                return;
+                queue = queue.Where(entry => entry.LessonId == target);
             }
-            Guid[] queued = await db.WhisperLessonResults.AsNoTracking()
-                .Where(entry => entry.Status == WhisperLogStatus.Queued)
-                .OrderBy(entry => entry.UpdatedAt).Take(settings.BatchSize)
-                .Select(entry => entry.LessonId).ToArrayAsync(ct);
-            if (queued.Length > 0)
+            WhisperLessonResult[] queued = await queue.OrderBy(entry => entry.UpdatedAt)
+                .ThenBy(entry => entry.LessonId).Take(settings.BatchSize).ToArrayAsync(ct);
+            if (request.LessonId is not null || queued.Length > 0)
             {
-                foreach (Guid id in queued)
+                foreach (WhisperLessonResult entry in queued)
                 {
-                    if (await RetryAsync(id, endpoint, settings, ct) == WhisperStep.Stop)
+                    if (await RetryAsync(entry, endpoint, settings, ct) == WhisperStep.Stop)
                     {
                         break;
                     }
@@ -51,17 +49,16 @@ namespace Lectory.Server.Handlers.Library
             }
 
             logger.LogInformation("Looking for up to {BatchSize} lessons without subtitles", settings.BatchSize);
-            var candidates = await db.Lessons.AsNoTracking()
+            DateTime started = DateTime.UtcNow;
+            var candidates = db.Lessons.AsNoTracking()
                 .Where(lesson => lesson.VideoPath != null && lesson.QuizVersion == null)
                 .LeftJoin(db.WhisperLessonResults, lesson => lesson.Id, entry => entry.LessonId,
                     (lesson, entry) => new { Lesson = lesson, Result = entry })
-                .OrderBy(item => item.Result == null ? DateTime.UnixEpoch : item.Result.UpdatedAt)
-                .ThenBy(item => item.Lesson.CreatedAt)
-                .ThenBy(item => item.Lesson.Id)
                 .Select(item => new
                 {
                     item.Lesson.Id,
                     item.Lesson.CourseId,
+                    SortAt = item.Result == null ? item.Lesson.CreatedAt : item.Result.UpdatedAt,
                     Path = item.Lesson.VideoPath!,
                     SkippedRevision = item.Result != null && (item.Result.Status == WhisperLogStatus.NoSpeech
                         || item.Result.Status == WhisperLogStatus.NoAudio
@@ -69,77 +66,75 @@ namespace Lectory.Server.Handlers.Library
                         || item.Result.Status == WhisperLogStatus.Queued
                         || item.Result.Status == WhisperLogStatus.Interrupted
                         || item.Result.Status == WhisperLogStatus.UncertainSpeech) ? item.Result.MediaRevision : null,
-                    Revisions = db.LessonSubtitleSegments.Where(segment => segment.LessonId == item.Lesson.Id && segment.Position == 0)
+                    SubtitleRevisions = db.LessonSubtitleSegments.Where(segment => segment.LessonId == item.Lesson.Id && segment.Position == 0)
                         .Select(segment => segment.VideoKey).ToArray(),
-                }).ToListAsync(ct);
+                });
+            const int pageSize = 100;
+            DateTime afterTime = DateTime.UnixEpoch;
+            Guid afterId = Guid.Empty;
             int processed = 0;
-            foreach (var lesson in candidates)
+            int unavailable = 0;
+            bool stopped = false;
+            while (!stopped && processed < settings.BatchSize)
             {
-                ct.ThrowIfCancellationRequested();
-                (string, Guid, string) missingKey = (nameof(GenerateWhisperSubtitles), lesson.Id, lesson.Path);
-                if (media.FindFile(lesson.Path) is not MediaFile file)
+                var page = await candidates.Where(item => item.SortAt <= started && (item.SortAt > afterTime
+                        || item.SortAt == afterTime && item.Id.CompareTo(afterId) > 0))
+                    .OrderBy(item => item.SortAt).ThenBy(item => item.Id).Take(pageSize).ToArrayAsync(ct);
+                foreach (var lesson in page)
                 {
-                    if (!cache.TryGetValue(missingKey, out _))
+                    ct.ThrowIfCancellationRequested();
+                    if (media.FindFile(lesson.Path) is not MediaFile file)
                     {
-                        logger.LogWarning("Skipping subtitles for lesson {LessonId} in course {CourseId}: media unavailable at {Path}",
-                            lesson.Id, lesson.CourseId, lesson.Path);
-                        cache.Set(missingKey, true, new MemoryCacheEntryOptions { SlidingExpiration = TimeSpan.FromDays(1) });
+                        unavailable++;
+                        continue;
                     }
-                    continue;
+                    string revision;
+                    try
+                    {
+                        revision = file.ReadVideoRevision(lesson.Path);
+                    }
+                    catch (IOException exception)
+                    {
+                        logger.LogDebug(exception, "Media changed while checking subtitles for lesson {LessonId}", lesson.Id);
+                        continue;
+                    }
+                    if (lesson.SkippedRevision == revision || lesson.SubtitleRevisions.Contains(revision, StringComparer.Ordinal))
+                    {
+                        continue;
+                    }
+                    WhisperCandidate next = new(lesson.Id, lesson.CourseId, file, revision);
+                    WhisperStep step = await ProcessAsync(next, endpoint, settings, ct);
+                    if (step == WhisperStep.Skip)
+                    {
+                        continue;
+                    }
+                    processed++;
+                    stopped = step == WhisperStep.Stop;
+                    if (stopped || processed >= settings.BatchSize)
+                    {
+                        break;
+                    }
                 }
-
-                cache.Remove(missingKey);
-                string revision;
-                try
-                {
-                    revision = file.ReadVideoRevision(lesson.Path);
-                }
-                catch (IOException exception)
-                {
-                    logger.LogDebug(exception, "Media changed while checking subtitles for lesson {LessonId}", lesson.Id);
-                    continue;
-                }
-                if (lesson.SkippedRevision == revision || lesson.Revisions.Contains(revision, StringComparer.Ordinal))
-                {
-                    continue;
-                }
-                if (await settingsStore.ReadAsync(ct) != settings)
-                {
-                    break;
-                }
-
-                WhisperCandidate next = new(lesson.Id, lesson.CourseId, file, revision);
-                WhisperStep step = await ProcessAsync(next, endpoint, settings, ct);
-                if (step == WhisperStep.Skip)
-                {
-                    continue;
-                }
-                processed++;
-                if (step == WhisperStep.Stop || processed >= settings.BatchSize)
+                if (page.Length < pageSize)
                 {
                     break;
                 }
+                afterTime = page[^1].SortAt;
+                afterId = page[^1].Id;
             }
-            logger.LogInformation("Processed {Count} lessons for automatic subtitles", processed);
+            logger.LogInformation("Processed {Count} lessons for automatic subtitles, {UnavailableCount} media files unavailable", processed, unavailable);
         }
 
-        private async Task<WhisperStep> RetryAsync(Guid id, Uri endpoint, WhisperSettings settings, CancellationToken ct)
+        private async Task<WhisperStep> RetryAsync(WhisperLessonResult entry, Uri endpoint, WhisperSettings settings, CancellationToken ct)
         {
-            WhisperLessonResult? entry = await db.WhisperLessonResults.AsNoTracking().Include(item => item.Lesson)
-                .SingleOrDefaultAsync(item => item.LessonId == id && item.Status == WhisperLogStatus.Queued, ct);
-            if (entry is null)
+            if (entry.Lesson.VideoPath is not string path || media.FindFile(path) is not MediaFile file)
             {
-                return WhisperStep.Skip;
-            }
-            if (entry.Lesson.VideoPath is not string path || media.FindFile(path) is not MediaFile file
-                || await SubtitleTrackQuery.CurrentVideoKeyAsync(db, media, id, ct) != entry.MediaRevision)
-            {
-                await history.WriteAsync(id, entry.MediaRevision, WhisperLogStatus.Skipped, ct);
+                await history.WriteAsync(entry.LessonId, entry.MediaRevision, WhisperLogStatus.Skipped, ct);
                 return WhisperStep.Skip;
             }
 
             LessonSubtitleSegment? previous = await history.GeneratedTrackAsync(entry, ct);
-            WhisperCandidate next = new(id, entry.Lesson.CourseId, file, entry.MediaRevision, entry.Language, previous);
+            WhisperCandidate next = new(entry.LessonId, entry.Lesson.CourseId, file, entry.MediaRevision, entry.Language, previous);
             return await ProcessAsync(next, endpoint, settings, ct, entry);
         }
 
@@ -155,6 +150,10 @@ namespace Lectory.Server.Handlers.Library
                 }
                 return WhisperStep.Skip;
             }
+            if (await settingsStore.ReadAsync(ct) != settings)
+            {
+                return WhisperStep.Stop;
+            }
             if (!await history.WriteAsync(next.Id, next.Revision, WhisperLogStatus.Processing, ct,
                 next.Previous?.Language, next.Previous is null ? null : queued?.Segments))
             {
@@ -164,19 +163,20 @@ namespace Lectory.Server.Handlers.Library
             DirectoryInfo directory = Directory.CreateTempSubdirectory("lectory-whisper-");
             using CancellationTokenSource budget = CancellationTokenSource.CreateLinkedTokenSource(ct);
             budget.CancelAfter(TimeSpan.FromHours(2));
+            bool saved = false;
             try
             {
                 logger.LogInformation("Generating subtitles for lesson {LessonId} in course {CourseId}", next.Id, next.CourseId);
                 List<SubtitleCue> cues = [];
                 string path = Path.Join(directory.FullName, "lesson.mp3");
-                if (!await WhisperAudioExtractor.TryExtractAsync(next.File, path, budget.Token))
+                if (await WhisperAudioExtractor.ExtractAsync(next.File, path, budget.Token) is not long offset)
                 {
                     logger.LogInformation("Skipping lesson {LessonId}: no audio track", next.Id);
                     await history.WriteAsync(next.Id, next.Revision, WhisperLogStatus.NoAudio, ct);
                     return WhisperStep.Skip;
                 }
                 (string? language, bool uncertain) = await whisper.TranscribeAsync(endpoint, settings, path, directory,
-                    cues, 0, 0, budget.Token, next.RequestedLanguage);
+                    cues, offset, 0, budget.Token, next.RequestedLanguage);
                 if (cues.Count == 0)
                 {
                     WhisperLogStatus reason = uncertain ? WhisperLogStatus.UncertainSpeech : WhisperLogStatus.NoSpeech;
@@ -191,16 +191,12 @@ namespace Lectory.Server.Handlers.Library
                     return WhisperStep.Stop;
                 }
 
-                byte[] track = Encoding.UTF8.GetBytes(SubtitleFiles.WriteWebVtt(cues.OrderBy(cue => cue.StartMs)));
-                using MemoryStream stream = new(track);
-                FormFile file = new(stream, 0, track.Length, "file", WhisperCandidate.TrackName + ".vtt");
-                LibraryWriteStatus status = await mediator.Send(new ImportLessonSubtitles(
-                    next.Id, language ?? "und", file, ExpectedVideoKey: next.Revision, OnlyIfEmpty: next.Previous is null,
-                    GeneratedTrack: next.Previous), budget.Token);
+                LibraryWriteStatus status = await mediator.Send(new SaveWhisperSubtitles(
+                    next, language ?? "und", cues.OrderBy(cue => cue.StartMs).ToArray()), budget.Token);
                 switch (status)
                 {
                     case LibraryWriteStatus.Saved:
-                        await history.WriteAsync(next.Id, next.Revision, WhisperLogStatus.Saved, ct, language ?? "und", cues.Count);
+                        saved = true;
                         logger.LogInformation("Saved {CueCount} subtitle segments for lesson {LessonId} ({Language})", cues.Count, next.Id, language ?? "und");
                         break;
                     case LibraryWriteStatus.Changed:
@@ -214,21 +210,30 @@ namespace Lectory.Server.Handlers.Library
                         break;
                 }
             }
+            catch (Exception exception) when (exception is HttpRequestException { StatusCode: null or HttpStatusCode.Unauthorized
+                    or HttpStatusCode.Forbidden or HttpStatusCode.NotFound or HttpStatusCode.TooManyRequests }
+                || exception is HttpRequestException http && (int?)http.StatusCode >= 500
+                || exception is OperationCanceledException { InnerException: TimeoutException } && !ct.IsCancellationRequested)
+            {
+                logger.LogWarning(exception, "Whisper is unavailable while processing lesson {LessonId}", next.Id);
+                WhisperLogStatus status = queued is null ? WhisperLogStatus.Skipped : WhisperLogStatus.Queued;
+                await history.WriteAsync(next.Id, next.Revision, status, ct, next.RequestedLanguage, detail: exception.Message);
+                return WhisperStep.Stop;
+            }
             catch (Exception exception) when (exception is IOException or InvalidDataException or InvalidOperationException
                 or HttpRequestException or JsonException or ArgumentException or NotSupportedException or UnauthorizedAccessException or OverflowException
                 || (exception is OperationCanceledException && !ct.IsCancellationRequested))
             {
                 logger.LogWarning(exception, "Automatic subtitles failed for lesson {LessonId} in course {CourseId}", next.Id, next.CourseId);
                 await history.WriteAsync(next.Id, next.Revision, WhisperLogStatus.Failed, ct, detail: exception.Message);
-                if (exception is HttpRequestException http && (http.StatusCode is null or HttpStatusCode.Unauthorized
-                    or HttpStatusCode.Forbidden or HttpStatusCode.NotFound or HttpStatusCode.TooManyRequests || (int?)http.StatusCode >= 500))
-                {
-                    return WhisperStep.Stop;
-                }
             }
             finally
             {
                 directory.Delete(recursive: true);
+            }
+            if (saved)
+            {
+                await history.NotifyAsync(ct);
             }
             return WhisperStep.Processed;
         }
