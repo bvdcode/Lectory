@@ -126,7 +126,7 @@ namespace Lectory.Server.Handlers.Transfers
                     await store.UpdateAsync(id, new(TransferPhase.Removed, 0, 0, null), ct);
                 }
 
-                if (job is not null && !await ReleaseAsync(id, job, ct))
+                if (job is not null && !await AcknowledgeSourceAsync(id, job, published: false, ct))
                 {
                     return;
                 }
@@ -136,7 +136,7 @@ namespace Lectory.Server.Handlers.Transfers
             store.ClearRemoval(id);
         }
 
-        private async Task<bool> ReleaseAsync(Guid id, TransferJobState job, CancellationToken ct)
+        private async Task<bool> AcknowledgeSourceAsync(Guid id, TransferJobState job, bool published, CancellationToken ct)
         {
             if (!store.AcknowledgementDue(id))
             {
@@ -147,13 +147,26 @@ namespace Lectory.Server.Handlers.Transfers
             try
             {
                 TransferSource source = await peer.ResolveAsync(Source(job), ct);
-                await peer.ReleaseAsync(source, ct);
+                if (published)
+                {
+                    await peer.CompleteAsync(source, ct);
+                }
+                else
+                {
+                    await peer.ReleaseAsync(source, ct);
+                }
+                return true;
+            }
+            catch (HttpRequestException exception) when (published
+                && exception.StatusCode == System.Net.HttpStatusCode.NotFound && store.ReceiptExpired(id))
+            {
+                logger.LogInformation(exception, "Source no longer has the export for import {ImportId}", id);
                 return true;
             }
             catch (Exception exception) when (exception is HttpRequestException or InvalidDataException
                 || (exception is OperationCanceledException && !ct.IsCancellationRequested))
             {
-                logger.LogWarning(exception, "Will retry release of the source link for import {ImportId}", id);
+                logger.LogWarning(exception, "Will retry {Action} for import {ImportId}", published ? "completion" : "release", id);
                 return false;
             }
         }
@@ -218,28 +231,10 @@ namespace Lectory.Server.Handlers.Transfers
                 await store.UpdateAsync(id, new(TransferPhase.Complete, total, total, id, job.Manifest.Title), ct);
                 store.ClearParts(id);
             }
-            if (!store.AcknowledgementDue(id))
+            if (await AcknowledgeSourceAsync(id, job, published: true, ct))
             {
-                return;
+                store.ClearDownloads(id);
             }
-
-            store.RecordAcknowledgementAttempt(id);
-            try
-            {
-                await peer.CompleteAsync(await peer.ResolveAsync(Source(job), ct), ct);
-            }
-            catch (HttpRequestException exception) when (exception.StatusCode == System.Net.HttpStatusCode.NotFound && store.ReceiptExpired(id))
-            {
-                logger.LogInformation(exception, "Source no longer has the export for import {ImportId}", id);
-            }
-            catch (Exception exception) when (exception is HttpRequestException or InvalidDataException
-                || (exception is OperationCanceledException && !ct.IsCancellationRequested))
-            {
-                logger.LogWarning(exception, "Will retry completion acknowledgement for import {ImportId}", id);
-                return;
-            }
-
-            store.ClearDownloads(id);
         }
     }
 }
