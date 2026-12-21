@@ -1,9 +1,10 @@
 import CloseRounded from "@mui/icons-material/CloseRounded";
 import { Button, IconButton, Stack } from "@mui/material";
 import { useSnackbar } from "notistack";
-import { useEffect } from "react";
+import { useEffect, useTransition } from "react";
 import { useTranslation } from "react-i18next";
 import { useRegisterSW } from "virtual:pwa-register/react";
+import { applyAppUpdate } from "./applyAppUpdate";
 
 function UpdateMessage() {
   const { t } = useTranslation();
@@ -14,13 +15,24 @@ function UpdateActions({
   onUpdate,
   onClose,
 }: {
-  onUpdate: () => void;
+  onUpdate: () => Promise<boolean>;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
+  const { enqueueSnackbar } = useSnackbar();
+  const [updating, startUpdate] = useTransition();
   return (
     <Stack direction="row" sx={{ alignItems: "center", ml: "auto" }}>
-      <Button color="primary" onClick={onUpdate}>
+      <Button
+        loading={updating}
+        onClick={() =>
+          startUpdate(async () => {
+            if (!(await onUpdate().catch(() => false))) {
+              enqueueSnackbar(t("errors.client"), { variant: "error" });
+            }
+          })
+        }
+      >
         {t("pwa.update")}
       </Button>
       <IconButton size="small" aria-label={t("common.close")} onClick={onClose}>
@@ -35,7 +47,12 @@ export default function AppUpdatePrompt() {
   const {
     needRefresh: [needRefresh, setNeedRefresh],
     updateServiceWorker,
-  } = useRegisterSW({ immediate: true });
+  } = useRegisterSW({
+    immediate: true,
+    onNeedReload() {
+      setNeedRefresh(true);
+    },
+  });
 
   useEffect(() => {
     if (!needRefresh) {
@@ -46,7 +63,7 @@ export default function AppUpdatePrompt() {
       persist: true,
       action: (
         <UpdateActions
-          onUpdate={() => void updateServiceWorker()}
+          onUpdate={() => applyAppUpdate(updateServiceWorker)}
           onClose={close}
         />
       ),
