@@ -27,7 +27,7 @@ namespace Lectory.Server.Handlers.Library
             {
                 return custom;
             }
-            string? generated = video.EndsWith(".m4a", StringComparison.OrdinalIgnoreCase)
+            string? generated = video.EndsWith(LessonMediaFormat.AudioExtension, StringComparison.OrdinalIgnoreCase)
                 ? await waveform.PrepareAsync(video, ct)
                 : await previews.PrepareAsync(video, request.Poster, ct);
             return generated is null ? null : await OpenAsync(generated, custom: false, ct);

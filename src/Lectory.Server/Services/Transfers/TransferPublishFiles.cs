@@ -21,16 +21,17 @@ namespace Lectory.Server.Services.Transfers
         {
             string pending = store.DownloadPath(course, asset);
             string extension = Path.GetExtension(asset.Name);
-            if (await previews.ValidateVideoAsync(pending, extension[1..], ct) != VideoFileStatus.Valid)
+            if (LessonMediaFormat.FromExtension(extension) is not { } format
+                || await previews.ValidateMediaAsync(pending, format, ct) != VideoFileStatus.Valid)
             {
                 throw new InvalidDataException("Invalid downloaded video.");
             }
 
             DirectoryInfo directory = MediaLibrary.CreateStorageDirectory(CourseDirectory(course), "lessons");
             DirectoryInfo target = MediaLibrary.CreateStorageDirectory(directory, lesson.ToString("N"));
-            string name = "video" + extension;
+            string name = MediaLibrary.VideoFileName(extension);
             File.Move(pending, Path.Join(target.FullName, name), overwrite: true);
-            return VideoPath(course, lesson, extension);
+            return MediaLibrary.VideoPath(course, lesson, extension);
         }
 
         public async Task SaveQuizAsync(Guid course, Guid lesson, TransferAsset asset, CancellationToken ct)
@@ -67,7 +68,7 @@ namespace Lectory.Server.Services.Transfers
                     continue;
                 }
 
-                string relative = VideoPath(course, TransferIds.Ordered(course, index), Path.GetExtension(asset.Name));
+                string relative = MediaLibrary.VideoPath(course, TransferIds.Ordered(course, index), Path.GetExtension(asset.Name));
                 if (media.ResolveFile(relative) is string path && new FileInfo(path).Length == asset.Size)
                 {
                     File.Move(path, store.DownloadPath(course, asset), overwrite: true);
@@ -93,9 +94,6 @@ namespace Lectory.Server.Services.Transfers
             DirectoryInfo root = MediaLibrary.CreateStorageDirectory(Directory.CreateDirectory(media.Root), "courses");
             return MediaLibrary.CreateStorageDirectory(root, course.ToString("N"));
         }
-
-        private static string VideoPath(Guid course, Guid lesson, string extension)
-            => $"courses/{course:N}/lessons/{lesson:N}/video{extension}";
 
         private FileStream Open(Guid course, TransferAsset asset) => new(store.DownloadPath(course, asset),
             FileMode.Open, FileAccess.Read, FileShare.Read, bufferSize: 81920, useAsync: true);

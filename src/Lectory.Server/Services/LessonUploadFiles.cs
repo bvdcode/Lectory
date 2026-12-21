@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Vadim Belov <https://belov.us>
 
+using Lectory.Server.Models;
+
 namespace Lectory.Server.Services
 {
     internal class LessonUploadFiles
@@ -9,7 +11,7 @@ namespace Lectory.Server.Services
         private readonly string _partial;
         private readonly string _video;
 
-        public LessonUploadFiles(MediaLibrary media, Guid courseId, Guid id, long size, string extension)
+        public LessonUploadFiles(MediaLibrary media, Guid courseId, Guid id, long size, LessonMediaFormat format)
         {
             DirectoryInfo folder = Directory.CreateDirectory(media.Root);
             foreach (string name in new[] { "courses", courseId.ToString("N"), "lessons", id.ToString("N") })
@@ -17,11 +19,13 @@ namespace Lectory.Server.Services
                 folder = MediaLibrary.CreateStorageDirectory(folder, name);
             }
             _folder = folder.FullName;
-            RelativePath = $"courses/{courseId:N}/lessons/{id:N}/video.{extension}";
-            _video = CheckedPath($"video.{extension}");
-            _partial = CheckedPath(FormattableString.Invariant($"{size}.{extension}.partial"));
+            Format = format;
+            RelativePath = MediaLibrary.VideoPath(courseId, id, format.Extension);
+            _video = CheckedPath(MediaLibrary.VideoFileName(format.Extension));
+            _partial = CheckedPath(FormattableString.Invariant($"{size}{format.Extension}.partial"));
         }
 
+        public LessonMediaFormat Format { get; }
         public string RelativePath { get; }
         public string CompletedFile => File.Exists(_video) ? _video : _partial;
 

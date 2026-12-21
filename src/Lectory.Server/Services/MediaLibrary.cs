@@ -23,7 +23,7 @@ namespace Lectory.Server.Services
                 IgnoreInaccessible = true,
                 AttributesToSkip = FileAttributes.ReparsePoint,
             })
-                .Where(path => ContentType(path) is not null)
+                .Where(path => LessonMediaFormat.FromPath(path) is not null)
                 .Select(path => Path.GetRelativePath(Root, path).Replace(Path.DirectorySeparatorChar, '/'))
                 .Where(path => path.Length <= 1024 && !path.Contains('\\'))
                 .Order(StringComparer.OrdinalIgnoreCase)
@@ -32,9 +32,9 @@ namespace Lectory.Server.Services
 
         public MediaFile? FindFile(string path)
         {
-            string? contentType = ContentType(path);
-            return contentType is not null && ResolveFile(path) is string file
-                ? new MediaFile(file, contentType)
+            LessonMediaFormat? format = LessonMediaFormat.FromPath(path);
+            return format is not null && ResolveFile(path) is string file
+                ? new MediaFile(file, format.ContentType)
                 : null;
         }
 
@@ -76,13 +76,9 @@ namespace Lectory.Server.Services
             return directory;
         }
 
-        private static string? ContentType(string path) => Path.GetExtension(path).ToLowerInvariant() switch
-        {
-            ".mp4" or ".m4v" => "video/mp4",
-            ".m4a" => "audio/mp4",
-            ".webm" => "video/webm",
-            ".ogv" => "video/ogg",
-            _ => null,
-        };
+        internal static string VideoFileName(string extension) => "video" + extension;
+
+        internal static string VideoPath(Guid courseId, Guid lessonId, string extension)
+            => $"courses/{courseId:N}/lessons/{lessonId:N}/{VideoFileName(extension)}";
     }
 }

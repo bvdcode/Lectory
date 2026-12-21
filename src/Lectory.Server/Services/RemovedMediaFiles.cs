@@ -11,9 +11,14 @@ namespace Lectory.Server.Services
         {
             owner = Guid.Empty;
             string[] parts = path.Split('/');
-            return parts.Length == 5 && parts[0] == "courses" && Guid.TryParseExact(parts[1], "N", out owner)
-                && parts[2] == "lessons" && Guid.TryParseExact(parts[3], "N", out _)
-                && parts[4] is "video.mp4" or "video.m4v" or "video.ogv" or "video.webm" or "video.m4a";
+            if (parts.Length != 5 || parts[0] != "courses" || !Guid.TryParseExact(parts[1], "N", out owner)
+                || parts[2] != "lessons" || !Guid.TryParseExact(parts[3], "N", out _))
+            {
+                return false;
+            }
+
+            string extension = Path.GetExtension(parts[4]);
+            return parts[4] == MediaLibrary.VideoFileName(extension) && LessonMediaFormat.FromExtension(extension) is not null;
         }
 
         internal IEnumerable<string> UploadFolders(string course)

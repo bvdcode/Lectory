@@ -24,7 +24,8 @@ namespace Lectory.Server.Handlers.Library
     {
         public async Task<UploadPosition> Handle(TransferLessonVideo request, CancellationToken ct)
         {
-            if (request.Id == Guid.Empty || request.Size <= 0 || request.Extension is not ("mp4" or "webm" or "m4v" or "ogv" or "m4a"))
+            if (request.Id == Guid.Empty || request.Size <= 0
+                || LessonMediaFormat.FromExtension("." + request.Extension) is not { } format)
             {
                 return new(StatusCodes.Status400BadRequest);
             }
@@ -34,7 +35,7 @@ namespace Lectory.Server.Handlers.Library
             }
             try
             {
-                LessonUploadFiles files = new(media, request.CourseId, request.Id, request.Size, request.Extension);
+                LessonUploadFiles files = new(media, request.CourseId, request.Id, request.Size, format);
                 using FileStream lease = files.Lock();
                 long offset = files.Length;
                 if (!files.MatchesDescriptor(request.Size) || offset > request.Size)
@@ -107,7 +108,7 @@ namespace Lectory.Server.Handlers.Library
             {
                 return new(StatusCodes.Status412PreconditionFailed);
             }
-            VideoFileStatus validation = await previews.ValidateVideoAsync(files.CompletedFile, request.Extension, ct);
+            VideoFileStatus validation = await previews.ValidateMediaAsync(files.CompletedFile, files.Format, ct);
             if (validation != VideoFileStatus.Valid)
             {
                 return new(StatusCodes.Status422UnprocessableEntity, Rejection: validation);
@@ -122,7 +123,7 @@ namespace Lectory.Server.Handlers.Library
             {
                 await db.SaveChangesAsync(ct);
                 await transaction.CommitAsync(ct);
-                if (request.Extension != "m4a")
+                if (!files.Format.AudioOnly)
                 {
                     await previews.PrepareAsync(files.RelativePath, poster: false, ct);
                 }

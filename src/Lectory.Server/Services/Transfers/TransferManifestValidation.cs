@@ -95,7 +95,7 @@ namespace Lectory.Server.Services.Transfers
             {
                 TransferFileKind.Cover => asset.Size <= CourseInput.MaximumCoverBytes && extension is ".jpg" or ".png" or ".webp" or ".avif",
                 TransferFileKind.LessonCover => asset.Size <= CourseInput.MaximumCoverBytes && asset.Name == "lesson-cover",
-                TransferFileKind.Video => extension is ".mp4" or ".m4v" or ".webm" or ".ogv" or ".m4a",
+                TransferFileKind.Video => LessonMediaFormat.FromExtension(extension) is not null,
                 TransferFileKind.Quiz => asset.Size <= QuizPackages.MaxPackageBytes && extension == ".zip",
                 TransferFileKind.Attachment => true,
                 _ => false,

@@ -34,7 +34,8 @@ namespace Lectory.Server.Handlers.Library
             {
                 return new(LibraryWriteStatus.InvalidInput);
             }
-            if (video.ContentType == "audio/mp4" && await previews.ValidateVideoAsync(video.PhysicalPath, "m4a", ct) is not VideoFileStatus.Valid)
+            if (video.ContentType == LessonMediaFormat.Audio.ContentType
+                && await previews.ValidateMediaAsync(video.PhysicalPath, LessonMediaFormat.Audio, ct) is not VideoFileStatus.Valid)
             {
                 return new(LibraryWriteStatus.InvalidInput);
             }

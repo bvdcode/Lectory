@@ -34,6 +34,8 @@ namespace Lectory.Tests
                 await CompleteOpenIdAsync(member, provider, "upload-reader", "reader");
                 using HttpResponseMessage denied = await member.GetAsync(url);
                 Assert.That(denied.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
+                using HttpResponseMessage uppercase = await admin.GetAsync($"{courseUrl}/uploads/{id}/{video.Length}/MP4");
+                Assert.That(uppercase.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
                 using HttpResponseMessage first = await UploadBytesAsync(admin, session, url, 0, video[..3]);
                 Assert.That(first.StatusCode, Is.EqualTo(HttpStatusCode.OK));
                 JsonElement saved = await admin.GetFromJsonAsync<JsonElement>(url);
@@ -124,6 +126,8 @@ namespace Lectory.Tests
                 Assert.That(range.StatusCode, Is.EqualTo(HttpStatusCode.PartialContent));
                 Assert.That(await range.Content.ReadAsByteArrayAsync(), Is.EqualTo(video[2..5]));
                 LessonDto adminLesson = (await admin.GetFromJsonAsync<LessonDto>($"/api/library/lessons/{id}"))!;
+                CourseShelfDto adminShelf = (await admin.GetFromJsonAsync<CourseShelfDto>(courseUrl))!;
+                Assert.That(adminShelf.Lessons.Single().VideoPath, Is.Null);
                 string storedVideo = Path.Combine(media.FullName, adminLesson.VideoPath!);
                 File.Move(storedVideo, storedVideo + ".bak");
                 try

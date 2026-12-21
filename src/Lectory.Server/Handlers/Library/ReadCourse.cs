@@ -15,6 +15,7 @@ namespace Lectory.Server.Handlers.Library
     {
         public async Task<CourseShelfDto?> Handle(ReadCourse request, CancellationToken ct)
         {
+            IQueryable<LessonDto> lessons = db.Lessons.SelectDetails(db, includeVideoPath: false);
             CourseShelfDto? result = await db.Courses.AsNoTracking().AsSplitQuery().Where(course => course.Id == request.Id)
                 .Select(course => new CourseShelfDto(
                     new CourseDto
@@ -30,24 +31,12 @@ namespace Lectory.Server.Handlers.Library
                         HasSensitiveContent = course.HasSensitiveContent,
                         LessonCount = course.Lessons.Count,
                     },
-                    course.Lessons.OrderBy(lesson => lesson.Title).ThenBy(lesson => lesson.Id)
-                        .Select(lesson => new LessonDto
-                        {
-                            Id = lesson.Id,
-                            CourseId = course.Id,
-                            CourseTitle = course.Title,
-                            CourseHasSensitiveContent = course.HasSensitiveContent,
-                            HasSensitiveContent = lesson.HasSensitiveContent,
-                            Title = lesson.Title,
-                            QuizVersion = lesson.QuizVersion,
-                            IsText = lesson.QuizVersion == null && lesson.VideoPath == null,
-                            IsAudio = lesson.VideoPath != null && lesson.VideoPath.ToLower().EndsWith(".m4a"),
-                            BlockId = lesson.BlockId,
-                            UpdatedAtVersion = lesson.UpdatedAt,
-                            Description = lesson.Description,
-                            AttachmentCount = db.LessonAttachments.Count(file => file.LessonId == lesson.Id),
-                        }).ToArray(),
-                    course.Blocks.OrderBy(b => b.Position).ThenBy(b => b.Id).Select(b => new CourseBlockDto { Id=b.Id, Title=b.Title, Position=b.Position }).ToArray())).SingleOrDefaultAsync(ct);
+                    lessons.Where(lesson => lesson.CourseId == course.Id)
+                        .OrderBy(lesson => lesson.Title).ThenBy(lesson => lesson.Id).ToArray(),
+                    course.Blocks.OrderBy(block => block.Position).ThenBy(block => block.Id)
+                        .Select(block => new CourseBlockDto { Id = block.Id, Title = block.Title, Position = block.Position })
+                        .ToArray()))
+                .SingleOrDefaultAsync(ct);
             if (result is not null)
             {
                 foreach (LessonDto lesson in result.Lessons.Where(lesson => lesson.QuizVersion is null && !lesson.IsText))

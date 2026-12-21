@@ -182,19 +182,17 @@ namespace Lectory.Server.Services
             finally { _workers.Release(); }
         }
 
-        public async Task<VideoFileStatus> ValidateVideoAsync(string file, string extension, CancellationToken ct)
+        public async Task<VideoFileStatus> ValidateMediaAsync(string file, LessonMediaFormat format, CancellationToken ct)
         {
-            string expected = extension switch { "mp4" or "m4v" or "m4a" => "mp4", "ogv" => "ogg", "webm" => "webm",
-                _ => throw new ArgumentOutOfRangeException(nameof(extension)) };
             try
             {
                 await using RandomAccessStreamByteSource source = new(File.OpenRead(file));
                 await using ContainerSession container = await _engine.OpenContainerAsync(source,new MediaOpenOptions { BufferBudgetBytes=Budget },ct);
-                if (container.Info.FormatId != expected)
+                if (container.Info.FormatId != format.ContainerId)
                 {
                     return VideoFileStatus.ContainerMismatch;
                 }
-                if (extension == "m4a")
+                if (format.AudioOnly)
                 {
                     return container.Streams.Count == 1 && container.Streams[0] is { Kind: MediaKind.Audio, CodecId: "aac" }
                         ? VideoFileStatus.Valid : VideoFileStatus.InvalidAudioTracks;
