@@ -21,6 +21,8 @@ namespace Lectory.Server.Controllers
     [Route("api/library")]
     public class LibraryController(IMediator mediator) : ControllerBase
     {
+        private const int ImmutableAssetCacheSeconds = 365 * 24 * 60 * 60;
+
         [HttpGet("search")]
         public Task<LibrarySearchHitDto[]> SearchAsync(
             [FromQuery, MaxLength(LibrarySearchQuery.MaxLength)] string? q, CancellationToken ct)
@@ -48,6 +50,7 @@ namespace Lectory.Server.Controllers
             => await mediator.Send(new ReadCourse(id), ct) is { } course ? Ok(course) : NotFound();
 
         [HttpGet("categories/{id:guid}/cover")]
+        [ResponseCache(Duration = ImmutableAssetCacheSeconds, Location = ResponseCacheLocation.Any)]
         public async Task<IActionResult> ReadCourseCoverAsync(Guid id, CancellationToken ct)
         {
             MediaFile? cover = await mediator.Send(new ReadCourseCover(id), ct);
@@ -130,6 +133,7 @@ namespace Lectory.Server.Controllers
             => WriteResult(new(await mediator.Send(new DeleteLesson(id), ct)));
 
         [HttpGet("lessons/{id:guid}/preview")]
+        [ResponseCache(Duration = ImmutableAssetCacheSeconds, Location = ResponseCacheLocation.Any)]
         public async Task<IActionResult> PreviewAsync(Guid id, [FromQuery] bool poster, CancellationToken ct)
         {
             if (await mediator.Send(new ReadLessonPreview(id, poster), ct) is not LessonPreviewFile file)
@@ -158,6 +162,7 @@ namespace Lectory.Server.Controllers
                 : NotFound();
 
         [HttpGet("lessons/{id:guid}/timeline/{index:int}")]
+        [ResponseCache(Duration = ImmutableAssetCacheSeconds, Location = ResponseCacheLocation.Any)]
         public async Task<IActionResult> ReadTimelineFrameAsync(Guid id, int index, string? revision, CancellationToken ct)
             => await mediator.Send(new ReadLessonTimelineFrame(id, index, revision), ct) is string file
                 ? PhysicalFile(file, "image/png")

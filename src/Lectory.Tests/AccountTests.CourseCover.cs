@@ -55,6 +55,8 @@ namespace Lectory.Tests
                 await CompleteOpenIdAsync(reader, provider, "cover-reader", "cover-viewer");
                 using HttpResponseMessage cover = await reader.GetAsync(coverUrl);
                 Assert.That(cover.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+                Assert.That(cover.Headers.CacheControl?.Public, Is.True);
+                Assert.That(cover.Headers.CacheControl?.MaxAge, Is.EqualTo(TimeSpan.FromDays(365)));
                 Assert.That(cover.Content.Headers.ContentType?.MediaType, Is.EqualTo("image/png"));
                 Assert.That(await cover.Content.ReadAsByteArrayAsync(), Is.EqualTo(Convert.FromBase64String(png)));
 
