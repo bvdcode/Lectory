@@ -123,6 +123,7 @@
   "profile": {
     "learning": {
       "heading": "Обучение",
+      "myCourses": "Мои курсы",
       "completed": "Завершённые курсы",
       "completedMenu": "Завершённое",
       "empty": "Пока нет завершённых курсов.",

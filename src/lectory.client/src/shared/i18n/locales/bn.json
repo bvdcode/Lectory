@@ -123,6 +123,7 @@
   "profile": {
     "learning": {
       "heading": "শেখা",
+      "myCourses": "আমার কোর্স",
       "completed": "সম্পন্ন কোর্স",
       "completedMenu": "সম্পন্ন",
       "empty": "এখনো কোনো কোর্স সম্পন্ন হয়নি।",

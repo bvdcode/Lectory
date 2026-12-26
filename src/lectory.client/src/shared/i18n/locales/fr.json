@@ -123,6 +123,7 @@
   "profile": {
     "learning": {
       "heading": "Apprentissage",
+      "myCourses": "Mes cours",
       "completed": "Cours terminés",
       "completedMenu": "Terminés",
       "empty": "Aucun cours terminé pour le moment.",

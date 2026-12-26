@@ -65,6 +65,8 @@ export default function CatalogHeading({
 
 function catalogHeading(scope: CatalogScope, filtered: boolean) {
   switch (scope) {
+    case "mine":
+      return "profile.learning.myCourses";
     case "favorites":
       return "library.catalog.favorites";
     case "completed":

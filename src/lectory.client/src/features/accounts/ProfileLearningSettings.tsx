@@ -1,4 +1,3 @@
-import EmojiEventsOutlined from "@mui/icons-material/EmojiEventsOutlined";
 import RestartAltRounded from "@mui/icons-material/RestartAltRounded";
 import VisibilityOffOutlined from "@mui/icons-material/VisibilityOffOutlined";
 import {
@@ -20,10 +19,8 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useSnackbar } from "notistack";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "react-router-dom";
 import { apiErrorMessage } from "../../shared/apiErrorMessage";
 import { resetStudyQueries } from "../library/studyApi";
-import { completedPath } from "../library/catalogLocation";
 import { changeAccount, sessionKey } from "./accountsApi";
 
 const actions = {
@@ -91,12 +88,6 @@ export default function ProfileLearningSettings({
           "& .MuiListItemIcon-root": { minWidth: 36 },
         }}
       >
-        <ListItemButton component={Link} to={completedPath}>
-          <ListItemIcon>
-            <EmojiEventsOutlined fontSize="small" />
-          </ListItemIcon>
-          <ListItemText primary={t("profile.learning.completed")} />
-        </ListItemButton>
         <ListItemButton onClick={() => select("progress")}>
           <ListItemIcon>
             <RestartAltRounded fontSize="small" />

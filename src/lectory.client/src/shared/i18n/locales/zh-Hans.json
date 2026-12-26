@@ -123,6 +123,7 @@
   "profile": {
     "learning": {
       "heading": "学习",
+      "myCourses": "我的课程",
       "completed": "已完成课程",
       "completedMenu": "已完成",
       "empty": "暂无已完成的课程。",

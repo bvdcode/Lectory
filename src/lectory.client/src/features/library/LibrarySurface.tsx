@@ -71,7 +71,7 @@ export default function LibrarySurface({
         })}
       >
         <Container
-          maxWidth="lg"
+          maxWidth="xl"
           sx={{
             px: pagePadding,
             pt: { xs: 2, sm: 3 },

@@ -2,9 +2,8 @@ import { catalogFilterNames, type CatalogFilters } from "./courseCatalog";
 import { libraryPath } from "./libraryRoutes";
 
 export const catalogQueryLength = 120;
-export const favoritesPath = `${libraryPath}?favorites=1`;
-export const completedPath = `${libraryPath}?completed=1`;
-export type CatalogScope = "all" | "favorites" | "completed";
+export const myCoursesPath = `${libraryPath}?mine=1`;
+export type CatalogScope = "all" | "mine" | "favorites" | "completed";
 
 export function readCatalogLocation(params: URLSearchParams) {
   const filters: CatalogFilters = {
@@ -40,7 +39,20 @@ export function catalogDestination(
   return search ? `${libraryPath}?${search}` : libraryPath;
 }
 
+export function catalogPageDestination(params: URLSearchParams, page: number) {
+  const next = new URLSearchParams(params);
+  if (page > 1) {
+    next.set("page", String(page));
+  } else {
+    next.delete("page");
+  }
+  return next;
+}
+
 function catalogScope(params: URLSearchParams): CatalogScope {
+  if (params.get("mine") === "1") {
+    return "mine";
+  }
   if (params.get("favorites") === "1") {
     return "favorites";
   }

@@ -123,6 +123,7 @@
   "profile": {
     "learning": {
       "heading": "التعلّم",
+      "myCourses": "دوراتي",
       "completed": "الدورات المكتملة",
       "completedMenu": "المكتملة",
       "empty": "لم تكتمل أي دورة بعد.",

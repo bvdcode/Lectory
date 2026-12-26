@@ -1,7 +1,6 @@
 import AdminPanelSettingsOutlined from "@mui/icons-material/AdminPanelSettingsOutlined";
 import CheckRounded from "@mui/icons-material/CheckRounded";
 import EditOutlined from "@mui/icons-material/EditOutlined";
-import EmojiEventsOutlined from "@mui/icons-material/EmojiEventsOutlined";
 import LogoutOutlined from "@mui/icons-material/LogoutOutlined";
 import PersonOutlined from "@mui/icons-material/PersonOutlined";
 import {
@@ -26,8 +25,7 @@ import { useState, type Ref } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router-dom";
 import Brand from "../../shared/Brand";
-import { pageMaxWidth, pagePadding } from "../../shared/pageLayout";
-import { completedPath } from "../library/catalogLocation";
+import { pagePadding } from "../../shared/pageLayout";
 import { libraryApiKey } from "../library/libraryApi";
 import { useLibraryEditMode } from "../library/libraryEditMode";
 import LibraryToolbarSearch from "../library/LibraryToolbarSearch";
@@ -105,7 +103,7 @@ export default function AccountHeader({
       }}
     >
       <Container
-        maxWidth={expanded ? "xl" : pageMaxWidth}
+        maxWidth="xl"
         sx={{ px: pagePadding }}
       >
         <Toolbar
@@ -217,17 +215,6 @@ export default function AccountHeader({
                 <PersonOutlined fontSize="small" />
               </ListItemIcon>
               <ListItemText>{t("auth.profileSettings")}</ListItemText>
-            </MenuItem>
-            <MenuItem
-              component={Link}
-              to={completedPath}
-              onClick={close}
-              disabled={logout.isPending}
-            >
-              <ListItemIcon>
-                <EmojiEventsOutlined fontSize="small" />
-              </ListItemIcon>
-              <ListItemText>{t("profile.learning.completedMenu")}</ListItemText>
             </MenuItem>
             {user.isAdmin && (
               <MenuItem

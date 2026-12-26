@@ -20,7 +20,7 @@ import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router-dom";
 import { apiErrorMessage } from "../../shared/apiErrorMessage";
 import CatalogFiltersDialog from "./CatalogFiltersDialog";
-import CatalogFavoritesShortcut from "./CatalogFavoritesShortcut";
+import CatalogMyCoursesShortcut from "./CatalogMyCoursesShortcut";
 import LibrarySearchOption from "./LibrarySearchOption";
 import {
   catalogDestination,
@@ -120,7 +120,7 @@ export default function LibraryToolbarSearch({ userId }: { userId: string }) {
     >
       <Box>
         <Stack direction="row" sx={{ alignItems: "center" }}>
-          {!expanded && <CatalogFavoritesShortcut selection={selection} />}
+          {!expanded && <CatalogMyCoursesShortcut selection={selection} />}
           {!expanded && <Tooltip title={filterLabel}>{filterButton}</Tooltip>}
           <Tooltip title={expanded ? "" : label} disableFocusListener>
             <IconButton

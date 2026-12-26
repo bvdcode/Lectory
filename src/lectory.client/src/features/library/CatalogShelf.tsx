@@ -13,10 +13,21 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import PageProgress from "../../shared/PageProgress";
 import { apiErrorMessage } from "../../shared/apiErrorMessage";
 import type { SessionUser } from "../accounts/accountsApi";
-import { browseCatalog, catalogHomeShelves } from "./courseCatalog";
+import {
+  browseCatalog,
+  catalogHomeShelves,
+  type CatalogFilters,
+} from "./courseCatalog";
 import CatalogHeading from "./CatalogHeading";
-import CatalogCourseTile from "./CatalogCourseTile";
-import { catalogDestination, readCatalogLocation } from "./catalogLocation";
+import CatalogShelfError from "./CatalogShelfError";
+import { catalogEmptyMessage } from "./catalogEmptyMessage";
+import { renderCatalogShelfTile } from "./catalogShelfTileRenderer";
+import { catalogMyShelves } from "./catalogMyShelves";
+import {
+  catalogDestination,
+  catalogPageDestination,
+  readCatalogLocation,
+} from "./catalogLocation";
 import { useCourseFavorites } from "./favoriteApi";
 import type { ImportCard } from "./courseTransferApi";
 import { LibraryTile, LibraryTiles } from "./LibraryTiles";
@@ -50,6 +61,7 @@ export default function CatalogShelf({
   const { query, filters, scope } = readCatalogLocation(params);
   const favorites = scope === "favorites";
   const completed = scope === "completed";
+  const personal = scope === "mine";
   const heading = useRef<HTMLHeadingElement>(null);
   const columns = useCatalogColumns();
   const addedAt = useCourseAddedAt();
@@ -70,15 +82,8 @@ export default function CatalogShelf({
   const favoriteIds = useMemo(() => new Set(bookmarks.data), [bookmarks.data]);
   const hasFilters = Object.values(filters).some(Boolean);
   const searching = Boolean(query) || hasFilters;
-  const showingResults = searching || scope !== "all";
-  const noResults =
-    favorites && !query && !hasFilters
-      ? "library.catalog.emptyFavorites"
-      : completed && !searching
-        ? "profile.learning.empty"
-        : query
-          ? "library.noResults"
-          : "library.catalog.noMatches";
+  const showingResults = searching || (scope !== "all" && !personal);
+  const noResults = catalogEmptyMessage(scope, query, hasFilters);
   const requestedPage = Number(params.get("page"));
   const page = browseCatalog(
     (entries ?? []).filter(
@@ -104,7 +109,19 @@ export default function CatalogShelf({
       ),
     [entries, progress.data, i18n.language, columns],
   );
-  const homeShelves = !showingResults && page.page === 1 ? shelves : [];
+  const myShelves = useMemo(
+    () =>
+      catalogMyShelves(
+        entries ?? [],
+        progress.data ?? [],
+        favoriteIds,
+        i18n.language,
+        columns,
+      ),
+    [entries, progress.data, favoriteIds, i18n.language, columns],
+  );
+  const homeShelves =
+    !showingResults && page.page === 1 ? (personal ? myShelves : shelves) : [];
   const ids = [
     ...new Set([
       ...page.entries.map((entry) => entry.id),
@@ -150,57 +167,45 @@ export default function CatalogShelf({
     searching,
   ]);
 
-  function changePage(page: number) {
-    const next = new URLSearchParams(params);
-    if (page > 1) {
-      next.set("page", String(page));
-    } else {
-      next.delete("page");
-    }
-    setParams(next);
-  }
-  function tile(id: string, to = coursePath(id)) {
+  const onHeadingChange = (value: string, selection: CatalogFilters) =>
+    void navigate(catalogDestination(value, selection, scope));
+  const headingView = (
+    <CatalogHeading
+      heading={heading}
+      query={query}
+      filters={filters}
+      scope={scope}
+      onChange={onHeadingChange}
+    />
+  );
+  const tile = (id: string, to = coursePath(id)) => {
     const course = details.get(id);
-    if (!course) {
-      return null;
-    }
-    return (
-      <CatalogCourseTile
-        key={id}
-        to={to}
-        course={course}
-        user={user}
-        token={token}
-        editable={editable}
-        completionMedal={completed}
-        addedAt={
-          user.isAdmin && (names.get(course.title) ?? 0) > 1
-            ? addedAt(course.createdAt)
-            : undefined
-        }
-        percent={
-          progress.data
-            ? coursePercent(progress.data, id, course.lessonCount)
-            : undefined
-        }
-      />
-    );
-  }
+    const isCompleted =
+      progress.data !== undefined &&
+      course !== undefined &&
+      coursePercent(progress.data, id, course.lessonCount) === 100;
+    return renderCatalogShelfTile({
+      id,
+      to,
+      course,
+      user,
+      token,
+      editable,
+      names,
+      addedAt,
+      progress: progress.data,
+      completionMedal: completed || isCompleted,
+    });
+  };
   const pendingImports = imports.filter(
     (item) => !entries?.some((entry) => item.id === entry.id),
   );
   if (catalog.isError) {
     return (
-      <Alert
-        severity="error"
-        action={
-          <Button onClick={() => void catalog.refetch()}>
-            {t("common.retry")}
-          </Button>
-        }
-      >
-        {apiErrorMessage(catalog.error, t)}
-      </Alert>
+      <CatalogShelfError
+        error={catalog.error}
+        retry={() => void catalog.refetch()}
+      />
     );
   }
   if (!entries) {
@@ -221,6 +226,7 @@ export default function CatalogShelf({
           ))}
         </LibraryTiles>
       )}
+      {personal && !showingResults && headingView}
       {cards.data &&
         homeShelves.map(
           ({ title, courses }) =>
@@ -235,17 +241,9 @@ export default function CatalogShelf({
               </Stack>
             ),
         )}
-      {(entries.length > 0 || showingResults) && (
+      {(entries.length > 0 || showingResults) && (!personal || showingResults) && (
         <Stack component="section" spacing={1.5}>
-          <CatalogHeading
-            heading={heading}
-            query={query}
-            filters={filters}
-            scope={scope}
-            onChange={(value, selection) =>
-              void navigate(catalogDestination(value, selection, scope))
-            }
-          />
+          {headingView}
           {matches.isError && (
             <Alert
               severity={page.entries.length ? "warning" : "error"}
@@ -288,7 +286,7 @@ export default function CatalogShelf({
                 siblingCount={columns > 1 ? 1 : 0}
                 count={page.pages}
                 page={page.page}
-                onChange={(_, n) => changePage(n)}
+                onChange={(_, n) => setParams(catalogPageDestination(params, n))}
               />
             </Box>
           )}

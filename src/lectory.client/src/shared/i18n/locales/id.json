@@ -123,6 +123,7 @@
   "profile": {
     "learning": {
       "heading": "Pembelajaran",
+      "myCourses": "Kursus saya",
       "completed": "Kursus yang selesai",
       "completedMenu": "Selesai",
       "empty": "Belum ada kursus yang selesai.",

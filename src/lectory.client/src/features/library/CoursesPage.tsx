@@ -30,7 +30,13 @@ export default function CoursesPage({ user, session }: AccountPage) {
   const [params, setParams] = useSearchParams();
   const { scope } = readCatalogLocation(params);
   usePageTitle(
-    t(scope === "completed" ? "profile.learning.completed" : "library.heading"),
+    t(
+      scope === "mine"
+        ? "profile.learning.myCourses"
+        : scope === "completed"
+          ? "profile.learning.completed"
+          : "library.heading",
+    ),
   );
   const transferId = params.get("import") ?? "";
   function updateTransferId(id?: string) {
