@@ -50,10 +50,10 @@ namespace Lectory.Server.Services
             string? requestedLanguage = null)
         {
             int initialCount = cues.Count;
-            WhisperTranscript transcript;
             try
             {
-                transcript = await RequestAsync(endpoint, settings, path, requestedLanguage, ct);
+                WhisperTranscript transcript = await RequestAsync(endpoint, settings, path, requestedLanguage, ct);
+                return AppendTranscript(transcript, requestedLanguage, offsetMs, initialCount, cues);
             }
             catch (HttpRequestException exception) when (exception.StatusCode == HttpStatusCode.RequestEntityTooLarge && depth < MaximumSplitDepth)
             {
@@ -62,20 +62,31 @@ namespace Lectory.Server.Services
                 {
                     throw;
                 }
-
-                logger.LogInformation("Whisper returned HTTP 413. Retrying with {Parts} audio segments", parts.Length);
-                string? language = null;
-                bool uncertain = false;
-                foreach ((string item, long start) in parts)
-                {
-                    (string? detected, bool rejected) = await TranscribeAsync(endpoint, settings, item, directory,
-                        cues, offsetMs + start, depth + 1, ct, requestedLanguage);
-                    language ??= detected;
-                    uncertain |= rejected;
-                }
-                return (language, uncertain && cues.Count == initialCount);
+                return await TranscribePartsAsync(endpoint, settings, parts, directory, cues, offsetMs, depth,
+                    initialCount, ct, requestedLanguage);
             }
+        }
 
+        private async Task<(string? Language, bool Uncertain)> TranscribePartsAsync(Uri endpoint, WhisperSettings settings,
+            (string Path, long OffsetMs)[] parts, DirectoryInfo directory, List<SubtitleCue> cues, long offsetMs, int depth,
+            int initialCount, CancellationToken ct, string? requestedLanguage)
+        {
+            logger.LogInformation("Whisper returned HTTP 413. Retrying with {Parts} audio segments", parts.Length);
+            string? language = null;
+            bool uncertain = false;
+            foreach ((string item, long start) in parts)
+            {
+                (string? detected, bool rejected) = await TranscribeAsync(endpoint, settings, item, directory, cues,
+                    offsetMs + start, depth + 1, ct, requestedLanguage);
+                language ??= detected;
+                uncertain |= rejected;
+            }
+            return (language, uncertain && cues.Count == initialCount);
+        }
+
+        private (string? Language, bool Uncertain) AppendTranscript(WhisperTranscript transcript, string? requestedLanguage,
+            long offsetMs, int initialCount, List<SubtitleCue> cues)
+        {
             if (transcript.UncertainSegment() is WhisperSegment segment)
             {
                 logger.LogInformation("Skipping isolated Whisper segment of {SpeechSeconds:F2}s in {Duration:F2}s of audio, no_speech_prob={Probability:F3}",
