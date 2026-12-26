@@ -18,16 +18,23 @@ export default function CatalogHeading({
   filters,
   scope,
   onChange,
+  hideTitle,
 }: {
   heading: Ref<HTMLHeadingElement>;
   query: string;
   filters: CatalogFilters;
   scope: CatalogScope;
   onChange: (query: string, filters: CatalogFilters) => void;
+  hideTitle?: boolean;
 }) {
   const { t } = useTranslation();
   const active = catalogFilterNames.filter((name) => filters[name]);
   const title = catalogHeading(scope, Boolean(query || active.length));
+  const showTitle = !hideTitle;
+
+  if (!showTitle && !query && active.length === 0) {
+    return null;
+  }
 
   return (
     <Stack
@@ -36,9 +43,11 @@ export default function CatalogHeading({
       spacing={1}
       sx={{ alignItems: "center", flexWrap: "wrap" }}
     >
-      <Typography component="h1" variant="h5" ref={heading}>
-        {t(title)}
-      </Typography>
+      {showTitle && (
+        <Typography component="h1" variant="h5" ref={heading}>
+          {t(title)}
+        </Typography>
+      )}
       {query && (
         <Chip
           size="small"

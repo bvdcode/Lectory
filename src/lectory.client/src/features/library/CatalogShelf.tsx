@@ -176,6 +176,7 @@ export default function CatalogShelf({
       filters={filters}
       scope={scope}
       onChange={onHeadingChange}
+      hideTitle={personal}
     />
   );
   const tile = (id: string, to = coursePath(id)) => {
