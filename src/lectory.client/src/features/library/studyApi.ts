@@ -71,7 +71,9 @@ export function coursePercent(
   const total = (entries ?? [])
     .filter((p) => p.courseId === courseId)
     .reduce((sum, p) => sum + countedProgress(p.percent), 0);
-  return countedCourseProgress(total, count);
+  return count > 0 && total > 0
+    ? Math.max(1, Math.min(100, Math.floor(total / count)))
+    : 0;
 }
 export function updateProgress(
   client: QueryClient,

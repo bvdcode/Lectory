@@ -35,9 +35,12 @@ test("brief playback does not count toward lesson or course progress", () => {
   const brief = { courseId: "course", percent: 1 };
   const started = { courseId: "course", percent: 3 };
   expect(coursePercent([brief], "course", 1)).toBe(0);
-  expect(coursePercent([brief, started], "course", 2)).toBe(0);
+  expect(coursePercent([brief, started], "course", 2)).toBe(1);
   expect(coursePercent([started], "course", 1)).toBe(3);
   expect(coursePercent([{ courseId: "course", percent: 4 }], "course", 2)).toBe(
     2,
   );
+  expect(
+    coursePercent([{ courseId: "course", percent: 56 }], "course", 354),
+  ).toBe(1);
 });
