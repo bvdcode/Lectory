@@ -120,8 +120,8 @@ export default function CatalogShelf({
       ),
     [entries, progress.data, favoriteIds, i18n.language, columns],
   );
-  const homeShelves =
-    !showingResults && page.page === 1 ? (personal ? myShelves : shelves) : [];
+  const homeShelves = !showingResults && page.page === 1 ? (personal ? myShelves : shelves) : [];
+  const showMyCoursesEmpty = personal && !showingResults && !progress.isPending && !bookmarks.isPending && !myShelves.some(({ courses }) => courses.length > 0);
   const ids = [
     ...new Set([
       ...page.entries.map((entry) => entry.id),
@@ -227,6 +227,7 @@ export default function CatalogShelf({
         </LibraryTiles>
       )}
       {personal && !showingResults && headingView}
+      {showMyCoursesEmpty && <LibraryEmpty>{t("profile.learning.emptyMyCourses")}</LibraryEmpty>}
       {cards.data &&
         homeShelves.map(
           ({ title, courses }) =>

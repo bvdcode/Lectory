@@ -133,7 +133,8 @@
       "confirmContent": "Content notices will appear again in every marked course and lesson.",
       "reset": "Reset",
       "progressReset": "Learning progress reset.",
-      "contentReset": "Content confirmations reset."
+      "contentReset": "Content confirmations reset.",
+      "emptyMyCourses": "No courses in progress, completed, or saved yet."
     },
     "appearance": "Appearance",
     "security": "Security",

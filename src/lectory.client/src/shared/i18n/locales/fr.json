@@ -133,7 +133,8 @@
       "confirmContent": "Les avertissements réapparaîtront dans tous les cours et leçons concernés.",
       "reset": "Réinitialiser",
       "progressReset": "Progression réinitialisée.",
-      "contentReset": "Confirmations de contenu réinitialisées."
+      "contentReset": "Confirmations de contenu réinitialisées.",
+      "emptyMyCourses": "Aucun cours en cours, terminé ou enregistré pour le moment."
     },
     "appearance": "Apparence",
     "security": "Sécurité",

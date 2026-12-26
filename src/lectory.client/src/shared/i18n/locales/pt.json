@@ -133,7 +133,8 @@
       "confirmContent": "Os avisos voltarão a aparecer em todos os cursos e aulas assinalados.",
       "reset": "Repor",
       "progressReset": "Progresso de aprendizagem reposto.",
-      "contentReset": "Confirmações de conteúdo repostas."
+      "contentReset": "Confirmações de conteúdo repostas.",
+      "emptyMyCourses": "Ainda não há cursos em progresso, concluídos ou guardados."
     },
     "appearance": "Aparência",
     "security": "Segurança",

@@ -93,11 +93,12 @@ test("personal shelves use latest activity and skip completed courses, duplicate
   });
 });
 
-test("personal shelves ignore incidental playback at either progress level", () => {
+test("personal shelves ignore 1% playback and keep a real lesson in large courses", () => {
   const courses = [
     entry(1, { category: "Art" }),
     entry(2, { category: "Art" }),
     entry(3, { category: "Programming" }),
+    entry(4, { lessonCount: 354, category: "Art" }),
   ];
   const progress = {
     courseId: "1",
@@ -105,12 +106,15 @@ test("personal shelves ignore incidental playback at either progress level", () 
     percent: 1,
     lastStudiedAt: "2026-12-08T10:00:00Z",
   };
-  for (const percent of [1, 3]) {
-    expect(studyShelves(courses, [{ ...progress, percent }], "en", 4)).toEqual({
-      continuing: [],
-      recommended: [],
-    });
-  }
+  expect(studyShelves(courses, [progress], "en", 4)).toEqual({
+    continuing: [],
+    recommended: [],
+  });
+  const largeCourseProgress = { ...progress, courseId: "4", percent: 56 };
+  expect(studyShelves(courses, [largeCourseProgress], "en", 4)).toEqual({
+    continuing: [{ id: "4", lesson: largeCourseProgress }],
+    recommended: ["1", "2"],
+  });
   const started = { ...progress, percent: 4 };
   const brief = {
     ...progress,
@@ -119,7 +123,7 @@ test("personal shelves ignore incidental playback at either progress level", () 
   };
   expect(studyShelves(courses, [started, brief], "en", 4)).toEqual({
     continuing: [{ id: "1", lesson: started }],
-    recommended: ["2"],
+    recommended: ["2", "4"],
   });
 });
 

@@ -235,7 +235,7 @@ export function studyShelves(
         return [];
       }
       const percent = countedCourseProgress(history.sum, entry.lessonCount);
-      if (!percent) {
+      if (!entry.lessonCount) {
         return [];
       }
       if (entry.category) {

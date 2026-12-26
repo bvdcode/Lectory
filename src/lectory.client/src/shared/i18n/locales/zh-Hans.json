@@ -133,7 +133,8 @@
       "confirmContent": "所有标记的课程和课时将重新显示内容提示。",
       "reset": "重置",
       "progressReset": "学习进度已重置。",
-      "contentReset": "内容确认记录已清除。"
+      "contentReset": "内容确认记录已清除。",
+      "emptyMyCourses": "还没有进行中、已完成或已保存的课程。"
     },
     "appearance": "外观",
     "security": "安全",

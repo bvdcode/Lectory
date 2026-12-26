@@ -133,7 +133,8 @@
       "confirmContent": "Los avisos volverán a aparecer en todos los cursos y lecciones marcados.",
       "reset": "Restablecer",
       "progressReset": "Se restableció el progreso.",
-      "contentReset": "Se restablecieron las confirmaciones de contenido."
+      "contentReset": "Se restablecieron las confirmaciones de contenido.",
+      "emptyMyCourses": "Aún no hay cursos en curso, completados o guardados."
     },
     "appearance": "Apariencia",
     "security": "Seguridad",
