@@ -226,44 +226,15 @@ namespace Lectory.Server.Handlers.Library
                     return WhisperStep.Stop;
                 }
 
-                LibraryWriteStatus status = await mediator.Send(new SaveWhisperSubtitles(
-                    next, language ?? "und", cues.OrderBy(cue => cue.StartMs).ToArray()), budget.Token);
-                switch (status)
-                {
-                    case LibraryWriteStatus.Saved:
-                        saved = true;
-                        logger.LogInformation("Saved {CueCount} subtitle segments for lesson {LessonId} ({Language})", cues.Count, next.Id, language ?? "und");
-                        break;
-                    case LibraryWriteStatus.Changed:
-                    case LibraryWriteStatus.Missing:
-                        await history.WriteAsync(next.Id, next.Revision, WhisperLogStatus.Skipped, ct);
-                        logger.LogInformation("Discarded generated subtitles for lesson {LessonId}: {Status}", next.Id, status);
-                        break;
-                    default:
-                        await history.WriteAsync(next.Id, next.Revision, WhisperLogStatus.Failed, ct, detail: status.ToString());
-                        logger.LogWarning("Could not store generated subtitles for lesson {LessonId}: {Status}", next.Id, status);
-                        break;
-                }
+                saved = await SaveGeneratedSubtitlesAsync(next, cues, language, budget.Token, ct);
             }
-            catch (Exception exception) when (exception is HttpRequestException
+            catch (Exception exception) when (IsUnavailable(exception, ct))
             {
-                StatusCode: null or HttpStatusCode.Unauthorized
-                    or HttpStatusCode.Forbidden or HttpStatusCode.NotFound or HttpStatusCode.TooManyRequests
+                return await RecordUnavailableAsync(next, queued, exception, ct);
             }
-                || exception is HttpRequestException http && (int?)http.StatusCode >= 500
-                || exception is OperationCanceledException { InnerException: TimeoutException } && !ct.IsCancellationRequested)
+            catch (Exception exception) when (IsProcessingFailure(exception, ct))
             {
-                logger.LogWarning(exception, "Whisper is unavailable while processing lesson {LessonId}", next.Id);
-                WhisperLogStatus status = queued is null ? WhisperLogStatus.Skipped : WhisperLogStatus.Queued;
-                await history.WriteAsync(next.Id, next.Revision, status, ct, next.RequestedLanguage, detail: exception.Message);
-                return WhisperStep.Stop;
-            }
-            catch (Exception exception) when (exception is IOException or InvalidDataException or InvalidOperationException
-                or HttpRequestException or JsonException or ArgumentException or NotSupportedException or UnauthorizedAccessException or OverflowException
-                || (exception is OperationCanceledException && !ct.IsCancellationRequested))
-            {
-                logger.LogWarning(exception, "Automatic subtitles failed for lesson {LessonId} in course {CourseId}", next.Id, next.CourseId);
-                await history.WriteAsync(next.Id, next.Revision, WhisperLogStatus.Failed, ct, detail: exception.Message);
+                await RecordFailureAsync(next, exception, ct);
             }
             finally
             {
@@ -275,5 +246,56 @@ namespace Lectory.Server.Handlers.Library
             }
             return WhisperStep.Processed;
         }
+
+        private async Task<bool> SaveGeneratedSubtitlesAsync(WhisperCandidate next, List<SubtitleCue> cues, string? language,
+            CancellationToken operationToken, CancellationToken historyToken)
+        {
+            string resolvedLanguage = language ?? "und";
+            LibraryWriteStatus status = await mediator.Send(new SaveWhisperSubtitles(
+                next, resolvedLanguage, cues.OrderBy(cue => cue.StartMs).ToArray()), operationToken);
+            switch (status)
+            {
+                case LibraryWriteStatus.Saved:
+                    logger.LogInformation("Saved {CueCount} subtitle segments for lesson {LessonId} ({Language})", cues.Count, next.Id, resolvedLanguage);
+                    return true;
+                case LibraryWriteStatus.Changed:
+                case LibraryWriteStatus.Missing:
+                    await history.WriteAsync(next.Id, next.Revision, WhisperLogStatus.Skipped, historyToken);
+                    logger.LogInformation("Discarded generated subtitles for lesson {LessonId}: {Status}", next.Id, status);
+                    return false;
+                default:
+                    await history.WriteAsync(next.Id, next.Revision, WhisperLogStatus.Failed, historyToken, detail: status.ToString());
+                    logger.LogWarning("Could not store generated subtitles for lesson {LessonId}: {Status}", next.Id, status);
+                    return false;
+            }
+        }
+
+        private async Task<WhisperStep> RecordUnavailableAsync(WhisperCandidate next, WhisperLessonResult? queued,
+            Exception exception, CancellationToken ct)
+        {
+            logger.LogWarning(exception, "Whisper is unavailable while processing lesson {LessonId}", next.Id);
+            WhisperLogStatus status = queued is null ? WhisperLogStatus.Skipped : WhisperLogStatus.Queued;
+            await history.WriteAsync(next.Id, next.Revision, status, ct, next.RequestedLanguage, detail: exception.Message);
+            return WhisperStep.Stop;
+        }
+
+        private async Task RecordFailureAsync(WhisperCandidate next, Exception exception, CancellationToken ct)
+        {
+            logger.LogWarning(exception, "Automatic subtitles failed for lesson {LessonId} in course {CourseId}", next.Id, next.CourseId);
+            await history.WriteAsync(next.Id, next.Revision, WhisperLogStatus.Failed, ct, detail: exception.Message);
+        }
+
+        private static bool IsUnavailable(Exception exception, CancellationToken ct) => exception is HttpRequestException
+        {
+            StatusCode: null or HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden or HttpStatusCode.NotFound
+                or HttpStatusCode.TooManyRequests
+        }
+            || exception is HttpRequestException http && (int?)http.StatusCode >= 500
+            || exception is OperationCanceledException { InnerException: TimeoutException } && !ct.IsCancellationRequested;
+
+        private static bool IsProcessingFailure(Exception exception, CancellationToken ct) => exception is IOException or InvalidDataException
+            or InvalidOperationException or HttpRequestException or JsonException or ArgumentException or NotSupportedException
+            or UnauthorizedAccessException or OverflowException
+            || exception is OperationCanceledException && !ct.IsCancellationRequested;
     }
 }
